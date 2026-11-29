@@ -82,9 +82,9 @@ export default function TeamsSettingsPage() {
       </section>
       <section className="settings-section" aria-labelledby="teams-heading">
         <h2 id="teams-heading">Workspace teams</h2>
-        <QueryState query={users} label="users">
+        <QueryState query={users} label="users" skeleton="settings">
           {userList => (
-            <QueryState query={teams} label="teams">
+            <QueryState query={teams} label="teams" skeleton="settings">
               {teamList => (
                 teamList.length === 0 ? <EmptyState illustration={People} title="No teams yet" description="Teams group people and their work." /> : (
                   <div className="settings-cards">

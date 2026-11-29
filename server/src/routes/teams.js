@@ -2,9 +2,9 @@ import { Router } from 'express'
 import { prisma } from '../db.js'
 import { findVisibleTeam, requireAdmin, visibleTeamsWhere } from '../access.js'
 import { recordAudit } from '../audit.js'
-import { cycleLengths, cycleState, startOfTodayUtc, syncCycles } from '../cycles.js'
+import { addDays, cycleLengths, cycleState, startOfTodayUtc, syncCycles } from '../cycles.js'
 import { HttpError } from '../errors.js'
-import { daysAgo, loadFeed, readSince, summarize } from '../activityFeed.js'
+import { loadFeed, readSince, summarize } from '../activityFeed.js'
 import { calculateProgress } from '../progress.js'
 import { loadProgress } from '../progressQueries.js'
 import { personSelect, serializeCycleRef, toDateString } from '../serializers.js'
@@ -50,7 +50,7 @@ teamsRouter.get('/:key', async (request, response) => {
 
 // Seven counts, oldest day first: how many things a member did on each day of the week.
 function countByDay(events, weekStart) {
-  const days = Array.from({ length: 7 }, (_, index) => daysAgo(-index, weekStart).toISOString())
+  const days = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index).toISOString())
   const counts = days.map(() => 0)
   for (const event of events) {
     const index = days.findLastIndex(start => event.at >= start)
@@ -64,7 +64,7 @@ function countByDay(events, weekStart) {
 teamsRouter.get('/:key/momentum', requireAdmin, async (request, response) => {
   const team = await findVisibleTeam(request.user, request.params.key)
   const todayStart = readSince(request.query.today, startOfTodayUtc())
-  const weekStart = daysAgo(6, todayStart)
+  const weekStart = addDays(todayStart, -6)
   const members = await loadMembers(team.id)
   const teamWhere = { id: team.id }
   const rows = await Promise.all(members.map(async member => {

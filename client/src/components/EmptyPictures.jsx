@@ -146,31 +146,12 @@ export function Activity() {
   )
 }
 
-export function Options() {
-  return (
-    <Picture>
-      <rect className="wash" x="18" y="18" width="47" height="48" rx="5" />
-      <path d="M27 30h28m-28 12h18m-18 12h22" />
-      <g className="motion-select"><circle cx="57" cy="42" r="3" /></g>
-    </Picture>
-  )
-}
-
 export function Access() {
   return (
     <Picture>
       <rect className="wash" x="23" y="35" width="38" height="29" rx="5" />
       <path d="M31 35v-7a11 11 0 0 1 22 0v7" />
       <g className="motion-lock"><circle cx="42" cy="46" r="3" /><path d="M42 49v5" /></g>
-    </Picture>
-  )
-}
-
-export function Chat() {
-  return (
-    <Picture>
-      <path className="wash" d="M16 18h52v37H36L21 66V55h-5z" />
-      <g className="motion-type"><path d="M28 36h14m5 0h7" /></g>
     </Picture>
   )
 }

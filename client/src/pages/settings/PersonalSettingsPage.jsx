@@ -48,7 +48,7 @@ function Profile() {
       <section className="settings-section" aria-labelledby="profile-heading">
         <h2 id="profile-heading">Account details</h2>
         <div className="settings-card">
-          <QueryState query={me} label="your profile">
+          <QueryState query={me} label="your profile" skeleton="profile">
             {user => (
               <dl className="settings-profile">
                 <div className="settings-row settings-pair">

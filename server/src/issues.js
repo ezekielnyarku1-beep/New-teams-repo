@@ -62,8 +62,7 @@ export async function notifyAssignee(tx, { issueId, assigneeId, actorId }) {
   }
 }
 
-// Comment and status notifications are extras: if they cannot be saved (for example before the database migration
-// that adds their types has run), the comment or change itself still goes through and the problem is only logged.
+// Notifications are extras: if they cannot be saved, the comment or change itself still goes through and the problem is only logged.
 export async function notifyPeople(db, { issueId, actorId, type, userIds }) {
   const recipients = [...new Set(userIds.filter(id => id && id !== actorId))]
   if (!recipients.length) return

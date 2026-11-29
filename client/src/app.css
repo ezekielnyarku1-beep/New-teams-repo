@@ -213,8 +213,6 @@
   font-weight: 500;
 }
 
-
-
 .property-button {
   gap: var(--space-2);
 }
@@ -764,46 +762,12 @@ span.priority-icon {
   color: var(--mut);
 }
 
-.project-row {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) 48px minmax(0, 1fr) 120px minmax(200px, 1.4fr);
-  align-items: center;
-  gap: var(--space-4);
-  min-height: var(--row-list);
-  padding: 0 var(--page-padding);
-  border-bottom: 1px solid var(--line);
-}
-
-.project-row:hover {
-  background: var(--hover);
-}
-
-.project-row:focus-visible {
-  background: var(--hover);
-  outline-offset: -2px;
-}
-
-.project-row-name {
-  overflow: hidden;
-  font-weight: var(--weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.project-row-team,
-.project-row-owner,
-.project-row-date {
-  font-size: var(--text-small);
-  color: var(--mut);
-}
-
 .page-header-meta,
 .issue-group-heading,
 .issue-row-id,
 .issue-row-date,
 .issue-detail-id,
 .sidebar-badge,
-.project-row-date,
 .project-summary,
 .progress-ring-label,
 .simple-row.is-cycle,
@@ -823,7 +787,6 @@ span.priority-icon {
   .input,
   .sidebar-item,
   .issue-row,
-  .project-row,
   .simple-row,
   .inbox-link,
   .board-column,
@@ -869,7 +832,6 @@ span.priority-icon {
 
   .issue-list,
   .board,
-  .project-rows,
   .simple-rows,
   .inbox-list,
   .settings-list,
@@ -893,8 +855,6 @@ span.priority-icon {
   .dialog[open]::backdrop {
     animation: fade-in var(--motion) ease-out both;
   }
-
-
 
   @keyframes page-enter {
     from { opacity: 0; translate: 0 4px; }
@@ -940,24 +900,6 @@ span.priority-icon {
 }
 
 .project-summary dd {
-  margin: 0;
-}
-
-.message-page {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-4);
-  max-width: 480px;
-  margin: 0 auto;
-  padding: var(--space-7) var(--page-padding);
-}
-
-.message-page h1 {
-  font-size: var(--text-page-title);
-  font-weight: var(--weight-heading);
-}
-
-.message-page p {
   margin: 0;
 }
 
@@ -1186,7 +1128,6 @@ span.priority-icon {
     grid-template-columns: minmax(0, 1fr);
   }
 
-
   .board {
     grid-auto-columns: 85vw;
     padding: var(--space-4) var(--page-padding);
@@ -1210,22 +1151,6 @@ span.priority-icon {
   .dialog-form-row {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .project-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-1) var(--space-3);
-    padding: var(--space-3) var(--page-padding);
-  }
-
-  .project-row-owner,
-  .project-row-date {
-    display: none;
-  }
-
-  .project-row .progress-ring {
-    grid-column: 1 / -1;
-  }
-
 
   .project-summary {
     padding: var(--space-4) var(--page-padding);
@@ -1302,7 +1227,6 @@ html:has(.navigation-drawer[open]) { overflow: hidden; }
 
 /* Shared states for navigation, secondary actions and selectable rows. */
 .issue-row-title,
-.project-row-name,
 .simple-row-name,
 .overview-issue-text strong,
 .overview-project strong {
@@ -1313,7 +1237,7 @@ html:has(.navigation-drawer[open]) { overflow: hidden; }
   a[href], .button, .icon-button, .property-button, .link-button, .segmented button,
   .auth .password-toggle, .auth-foot a, .auth .field-top a, .auth-resend .link-button,
   .filter-option
-):where(:not(.sidebar-item, .is-danger, .is-primary, .account-access .button, :disabled, [aria-disabled="true"])) {
+):where(:not(.sidebar-item, .is-danger, .is-primary, :disabled, [aria-disabled="true"])) {
   color: var(--mut);
 
   &:is(:focus-visible, :active, [aria-current="page"], [aria-pressed="true"],
@@ -1593,8 +1517,6 @@ html:has(.navigation-drawer[open]) { overflow: hidden; }
     display: none;
   }
 }
-
-
 
 /* A quick pop when an issue is marked Done. */
 @media (prefers-reduced-motion: no-preference) {

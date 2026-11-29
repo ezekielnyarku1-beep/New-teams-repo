@@ -8,7 +8,6 @@ const issueRefSelect = { select: { id: true, number: true, title: true, status: 
 const issueRef = issue => ({ identifier: `${issue.team.key}-${issue.number}`, title: issue.title, status: issue.status })
 const excerpt = text => (text.length > 140 ? `${text.slice(0, 140)}…` : text)
 
-const dayMs = 86400000
 export const maxFeedDays = 30
 
 // Reads an ISO time the browser sends for "start of today" in the viewer's timezone. Falls back to UTC midnight.
@@ -55,7 +54,6 @@ export async function loadFeed({ userId, teamWhere, since, limit = 500 }) {
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit)
 }
 
-export const daysAgo = (days, from = new Date()) => new Date(from.getTime() - days * dayMs)
 
 // Counts for one member: everything they did, and how many issues they moved to Done.
 export function summarize(events, todayStart) {

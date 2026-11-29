@@ -4,6 +4,7 @@ import { Search } from './EmptyPictures.jsx'
 import { useEffect, useId, useState } from 'react'
 import { useNavigate } from 'react-router'
 import Dialog from './Dialog.jsx'
+import Skeleton from './Skeleton.jsx'
 import { useIssues, useProjects, useTeams } from '../lib/queries.js'
 import { useShell } from '../lib/shellContext.js'
 
@@ -108,6 +109,7 @@ export default function CommandMenu({ onClose }) {
           </button>
         </p>
       )}
+      {isLoading && !matches.length && <Skeleton variant="rows-compact" label="search results" count={4} />}
       {!matches.length && !isLoading && <EmptyState illustration={Search} title="No search results" description="Try a different name or issue identifier." compact />}
     </Dialog>
   )

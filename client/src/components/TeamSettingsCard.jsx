@@ -6,14 +6,13 @@ import Avatar from './Avatar.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import ContextLink from './ContextLink.jsx'
 import QueryState from './QueryState.jsx'
-import { formatDateWithYear } from '../lib/format.js'
+import { formatDateWithYear, localDay } from '../lib/format.js'
 import { useAddTeamMember, useRemoveTeamMember, useSetTeamArchived, useTeam, useUpdateTeam } from '../lib/queries.js'
 
-const todayString = () => new Date().toLocaleDateString('en-CA')
 
 function CycleSettings({ team, updateTeam }) {
   const [weeks, setWeeks] = useState('2')
-  const [startDate, setStartDate] = useState(todayString)
+  const [startDate, setStartDate] = useState(localDay)
 
   if (team.cycleWeeks) {
     return (
@@ -98,7 +97,7 @@ export default function TeamSettingsCard({ team, users }) {
         </form>
         <CycleSettings team={team} updateTeam={updateTeam} />
         {error && <p className="settings-feedback inline-error" role="alert">{error.message}</p>}
-        <QueryState query={detail} label="members">
+        <QueryState query={detail} label="members" skeleton="settings" skeletonProps={{ count: 3, bare: true }}>
           {data => {
             const memberIds = new Set(data.members.map(member => member.id))
             const others = users.filter(user => !memberIds.has(user.id) && !user.deactivatedAt)

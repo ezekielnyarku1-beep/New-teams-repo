@@ -101,7 +101,7 @@ export default function ProjectsSettingsPage() {
       <section className="settings-section" aria-labelledby="projects-heading">
         <h2 id="projects-heading">Active projects</h2>
         <p className="muted">Archive a project when it’s finished or dropped. Nothing is deleted.</p>
-        <QueryState query={projects} label="projects">
+        <QueryState query={projects} label="projects" skeleton="settings">
           {data => <ActiveProjects projects={data} />}
         </QueryState>
       </section>

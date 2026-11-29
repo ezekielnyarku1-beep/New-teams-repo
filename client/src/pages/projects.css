@@ -182,20 +182,6 @@ a.projects-row:focus-visible {
   padding: var(--space-5) var(--page-padding);
 }
 
-.skeleton {
-  display: block;
-  background: var(--hover);
-  border-radius: 4px;
-}
-
-.skeleton-line {
-  width: 70%;
-  height: 10px;
-}
-
-.skeleton-line.is-short {
-  width: 40%;
-}
 
 @media (prefers-reduced-motion: no-preference) {
 
@@ -203,18 +189,10 @@ a.projects-row:focus-visible {
   a.projects-row {
     transition: background-color var(--motion-fast) ease-out, color var(--motion-fast) ease-out;
   }
-
-  .skeleton {
-    animation: projects-pulse 1.2s ease-in-out infinite alternate;
-  }
 }
 
 
 
-@keyframes projects-pulse {
-  from { opacity: 1; }
-  to { opacity: 0.5; }
-}
 
 @media (max-width: 768px) {
   .projects-row {

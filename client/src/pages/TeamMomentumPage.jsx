@@ -6,8 +6,8 @@ import ContextLink from '../components/ContextLink.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { People } from '../components/EmptyPictures.jsx'
 import QueryState from '../components/QueryState.jsx'
-import { dayHeading, describeChange, startOfToday, timeAgo } from '../lib/activityText.js'
-import { countOf, formatDateTime } from '../lib/format.js'
+import { dayHeading, describeChange, groupByDay, startOfToday, timeAgo } from '../lib/activityText.js'
+import { countOf, dayMs, formatDateTime } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
 import { useTeamMomentum } from '../lib/queries.js'
 import './momentum.css'
@@ -15,11 +15,9 @@ import './momentum.css'
 const memberLimit = 6
 const eventLimit = 10
 const issueMarker = '\u0000'
-const dayMs = 86400000
 const dateRange = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
 const longDay = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
-const localDay = iso => new Date(iso).toLocaleDateString('en-CA')
 
 // The seven days the counts cover, oldest first, as Dates at local midnight.
 const weekDays = since => Array.from({ length: 7 }, (_, index) => new Date(new Date(since).getTime() + index * dayMs))
@@ -186,12 +184,7 @@ function ActivityItem({ event }) {
 function RecentActivity({ events }) {
   const [expanded, setExpanded] = useState(false)
   const shown = expanded ? events : events.slice(0, eventLimit)
-  const groups = []
-  for (const event of shown) {
-    const day = localDay(event.at)
-    if (groups.at(-1)?.day !== day) groups.push({ day, events: [] })
-    groups.at(-1).events.push(event)
-  }
+  const groups = groupByDay(shown, event => event.at)
 
   return (
     <section className="momentum-section" aria-labelledby="momentum-recent">
@@ -200,11 +193,11 @@ function RecentActivity({ events }) {
       </header>
       {groups.length ? (
         <div id="momentum-event-list" className="momentum-timeline">
-          {groups.map(group => (
-            <div key={group.day} className="momentum-day">
-              <h3>{dayHeading(group.day)}</h3>
+          {groups.map(([day, dayEvents]) => (
+            <div key={day} className="momentum-day">
+              <h3>{dayHeading(day)}</h3>
               <ol role="list">
-                {group.events.map(event => <ActivityItem key={`${event.kind}-${event.id}`} event={event} />)}
+                {dayEvents.map(event => <ActivityItem key={`${event.kind}-${event.id}`} event={event} />)}
               </ol>
             </div>
           ))}
@@ -263,7 +256,7 @@ export default function TeamMomentumPage() {
   const momentum = useTeamMomentum(teamKey, today)
 
   return (
-    <QueryState query={momentum} label="team momentum">
+    <QueryState query={momentum} label="team momentum" skeleton="momentum">
       {data => <Momentum data={data} today={today} key={data.team.key} />}
     </QueryState>
   )

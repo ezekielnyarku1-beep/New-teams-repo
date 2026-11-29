@@ -43,19 +43,9 @@ export async function resetDatabase() {
   if (!databaseName.endsWith('_test')) {
     throw new Error(`Refusing to wipe "${databaseName}". Tests only run on a database whose name ends with _test.`)
   }
-  await prisma.auditEntry.deleteMany()
-  await prisma.notification.deleteMany()
-  await prisma.savedView.deleteMany()
-  await prisma.issueActivity.deleteMany()
-  await prisma.comment.deleteMany()
-  await prisma.issue.deleteMany()
-  await prisma.cycle.deleteMany()
-  await prisma.project.deleteMany()
-  await prisma.teamMember.deleteMany()
-  await prisma.label.deleteMany()
-  await prisma.team.deleteMany()
-  await prisma.user.deleteMany()
-  await prisma.workspace.deleteMany()
+  // One statement, so the wipe never stops halfway on a foreign key. Only one `npm test` can use this database at a time.
+  await prisma.$executeRaw`TRUNCATE "AuditEntry", "Notification", "SavedView", "IssueActivity", "Comment", "IssueBlock", "Issue",
+    "Cycle", "Project", "TeamMember", "Label", "Team", "User", "Workspace" CASCADE`
 }
 
 export const admin = 'admin@test.example'

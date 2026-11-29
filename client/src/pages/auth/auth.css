@@ -1,5 +1,4 @@
-.auth,
-.account-access {
+.auth {
   --auth-surface: var(--panel);
   --auth-ink: var(--tx);
   --auth-muted: var(--mut);
@@ -93,30 +92,7 @@
   padding: var(--space-7) var(--page-padding);
 }
 
-.auth-theme {
-  position: absolute;
-  top: var(--space-5);
-  right: var(--space-5);
-  display: flex;
-  padding: var(--space-1);
-  border: 1px solid var(--auth-border);
-  border-radius: 2rem;
-}
-
-.auth-theme button {
-  min-height: var(--tap-target);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: inherit;
-  color: var(--auth-muted);
-  background: transparent;
-  font-size: var(--text-auth-body);
-  cursor: pointer;
-}
-
-.auth-theme button[aria-pressed="true"],
-.auth .submit-button.is-primary,
-.account-access .button {
+.auth .submit-button.is-primary {
   color: var(--bg);
   background: var(--acc);
   border-color: var(--acc);
@@ -130,8 +106,7 @@
   display: none;
 }
 
-.auth-box h1,
-.message-page.account-access h1 {
+.auth-box h1 {
   margin: 0;
   font-size: var(--text-auth-title);
   line-height: 28px;
@@ -277,8 +252,7 @@
   cursor: default;
 }
 
-.auth .submit-button:hover:enabled,
-.account-access .button:hover {
+.auth .submit-button:hover:enabled {
   color: var(--bg);
   background: var(--acc);
   opacity: 0.88;
@@ -302,18 +276,8 @@
   border-radius: 50%;
 }
 
-.auth :focus-visible,
-.account-access :focus-visible {
+.auth :focus-visible {
   outline-color: var(--acc);
-}
-
-.message-page.account-access {
-  max-width: 560px;
-  gap: var(--space-4);
-}
-
-.account-access .muted {
-  color: var(--auth-muted);
 }
 
 @media (max-width: 899.98px) {
@@ -361,8 +325,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .auth-box,
-  .message-page.account-access {
+  .auth-box {
     animation: auth-enter var(--motion-slow) var(--ease-out) both;
   }
 

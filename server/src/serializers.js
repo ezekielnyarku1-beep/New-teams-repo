@@ -2,7 +2,7 @@ export const toDateString = date => (date ? date.toISOString().slice(0, 10) : nu
 
 export const personSelect = { select: { id: true, name: true } }
 export const teamSelect = { select: { id: true, key: true, name: true } }
-export const cycleSelect = { select: { id: true, number: true, startDate: true, endDate: true } }
+const cycleSelect = { select: { id: true, number: true, startDate: true, endDate: true } }
 
 export const serializeCycleRef = cycle => cycle && ({
   id: cycle.id,

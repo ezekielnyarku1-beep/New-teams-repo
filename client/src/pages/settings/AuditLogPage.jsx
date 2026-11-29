@@ -3,7 +3,7 @@ import Avatar from '../../components/Avatar.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import { Search } from '../../components/EmptyPictures.jsx'
 import QueryState from '../../components/QueryState.jsx'
-import { dayHeading, timeAgo } from '../../lib/activityText.js'
+import { dayHeading, groupByDay, timeAgo } from '../../lib/activityText.js'
 import { formatDateTime } from '../../lib/format.js'
 import { iconProps } from '../../lib/icons.js'
 import { useAuditLog } from '../../lib/queries.js'
@@ -34,18 +34,11 @@ function AuditList({ entries }) {
   if (!entries.length) {
     return <EmptyState illustration={Search} title="Nothing recorded yet" description="Changes to people, teams, projects and labels will appear here." />
   }
-  const groups = []
-  for (const entry of entries) {
-    const day = new Date(entry.createdAt).toLocaleDateString('en-CA')
-    if (groups.at(-1)?.day !== day) groups.push({ day, entries: [] })
-    groups.at(-1).entries.push(entry)
-  }
-
-  return groups.map(group => (
-    <section key={group.day} className="settings-section" aria-label={dayHeading(group.day)}>
-      <h2 className="audit-day">{dayHeading(group.day)}</h2>
+  return groupByDay(entries, entry => entry.createdAt).map(([day, dayEntries]) => (
+    <section key={day} className="settings-section" aria-label={dayHeading(day)}>
+      <h2 className="audit-day">{dayHeading(day)}</h2>
       <ol className="settings-card settings-list">
-        {group.entries.map(entry => {
+        {dayEntries.map(entry => {
           const Icon = icons[entry.action] ?? Pencil
           return (
             <li key={entry.id} className="settings-row audit-row">
@@ -73,7 +66,7 @@ export default function AuditLogPage() {
         <h1>Audit log</h1>
         <p className="muted settings-lede">Changes to roles, people, teams, projects and labels, deleted issues, and comments removed by admins. Shows the latest 100.</p>
       </div>
-      <QueryState query={log} label="the audit log">
+      <QueryState query={log} label="the audit log" skeleton="settings" skeletonProps={{ count: 6 }}>
         {entries => <AuditList entries={entries} />}
       </QueryState>
     </>

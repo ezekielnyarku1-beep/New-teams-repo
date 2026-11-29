@@ -6,14 +6,13 @@ import { Activity } from '../components/EmptyPictures.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import QueryState from '../components/QueryState.jsx'
 import StatusIcon from '../components/StatusIcon.jsx'
-import { dayHeading, describeChange } from '../lib/activityText.js'
+import { dayHeading, describeChange, groupByDay } from '../lib/activityText.js'
 import { countOf } from '../lib/format.js'
 import { useMe, usePerson } from '../lib/queries.js'
 import './activity.css'
 
 const issueMark = '\u0000'
 
-// One line of the feed, with the issue identifier as a link.
 function EventText({ event }) {
   const { identifier } = event.issue
   const issue = (
@@ -28,16 +27,6 @@ function EventText({ event }) {
   return <>{before}{issue}{after}</>
 }
 
-function groupByDay(events) {
-  const days = new Map()
-  for (const event of events) {
-    const day = new Date(event.at).toLocaleDateString('en-CA')
-    if (!days.has(day)) days.set(day, [])
-    days.get(day).push(event)
-  }
-  return [...days]
-}
-
 // What one member did in the app over the last 14 days, recorded automatically from their issues, changes and comments.
 export default function PersonPage() {
   const { userId } = useParams()
@@ -47,9 +36,9 @@ export default function PersonPage() {
 
   return (
     <div className="activity-page">
-      <QueryState query={person} label="this person's activity">
+      <QueryState query={person} label="this person's activity" skeleton="feed">
         {data => {
-          const days = groupByDay(data.events)
+          const days = groupByDay(data.events, event => event.at)
           const done = data.events.filter(event => event.field === 'status' && event.toValue === 'DONE').length
           const comments = data.events.filter(event => event.kind === 'commented').length
           return (

@@ -55,7 +55,6 @@ export const getProjects = filters => request('GET', `/api/projects${toQueryStri
 export const getProject = id => request('GET', `/api/projects/${encode(id)}`)
 export const getIssues = filters => request('GET', `/api/issues${toQueryString(filters)}`)
 export const getIssue = identifier => request('GET', `/api/issues/${encode(identifier)}`)
-export const getIssueStats = scope => request('GET', `/api/issues/stats${scope === 'team' ? '?scope=team' : ''}`)
 export const addBlocker = (identifier, blocker) => request('POST', `/api/issues/${encode(identifier)}/blocked-by`, { identifier: blocker })
 export const removeBlocker = (identifier, blocker) => request('DELETE', `/api/issues/${encode(identifier)}/blocked-by/${encode(blocker)}`)
 export const createIssue = fields => request('POST', '/api/issues', fields)

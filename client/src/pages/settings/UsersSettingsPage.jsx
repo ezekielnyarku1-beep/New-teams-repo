@@ -112,7 +112,7 @@ export default function UsersSettingsPage() {
   return (
     <>
       <h1>Users and roles</h1>
-      <QueryState query={users} label="users">
+      <QueryState query={users} label="users" skeleton="settings" skeletonProps={{ count: 6 }}>
         {data => data.length === 0
           ? <EmptyState illustration={People} title="No users yet" description="Workspace members and their roles appear here." />
           : <UserLists users={data} meId={me.data?.id} />}

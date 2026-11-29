@@ -53,7 +53,6 @@ export const useLabels = () => useQuery(labelsQuery)
 export const useUsers = () => useQuery({ queryKey: ['users'], queryFn: api.getUsers })
 export const useWorkspace = () => useQuery({ queryKey: ['workspace'], queryFn: api.getWorkspace })
 export const useIsAdmin = () => useMe().data?.role === 'ADMIN'
-export const useIssueStats = scope => useQuery({ queryKey: ['issue-stats', scope], queryFn: () => api.getIssueStats(scope) })
 
 function useSaving(mutationFn, keysToRefresh) {
   const client = useQueryClient()
@@ -90,7 +89,7 @@ export const useSaveProject = () => useSaving(
   ['projects', 'project'],
 )
 
-const workDataKeys = ['issues', 'issue', 'issue-stats', 'projects', 'project', 'teams', 'team', 'cycles', 'person', 'momentum']
+const workDataKeys = ['issues', 'issue', 'projects', 'project', 'teams', 'team', 'cycles', 'person', 'momentum']
 const fieldsShownRightAway = ['status', 'priority', 'title', 'description', 'dueDate']
 
 function useRefreshWorkData() {

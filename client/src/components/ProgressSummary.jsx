@@ -1,7 +1,6 @@
 import ProgressRing from './ProgressRing.jsx'
 import { progressCaption } from '../lib/progress.js'
 
-// A progress ring with its counts underneath, for project and cycle summaries and the overview cards.
 export default function ProgressSummary({ progress }) {
   return (
     <span className="progress-summary">

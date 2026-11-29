@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { prisma } from '../db.js'
 import { findVisibleIssue, findVisibleTeam, isAdmin, teamKeyOf, visibleTeamsWhere } from '../access.js'
 import { recordAudit } from '../audit.js'
-import { startOfTodayUtc, syncCycles } from '../cycles.js'
+import { syncCycles } from '../cycles.js'
 import { HttpError } from '../errors.js'
 import { IssuePriority, IssueStatus } from '../generated/prisma/enums.ts'
 import { checkIssueReferences, createIssue, describeChanges, findMentions, notifyAboutComment, notifyAssignee, notifyPeople } from '../issues.js'
@@ -61,49 +61,6 @@ issuesRouter.get('/', async (request, response) => {
     orderBy: [{ status: 'asc' }, { number: 'desc' }],
   })
   response.json(issues.map(serializeIssue))
-})
-
-const openStatuses = ['TODO', 'IN_PROGRESS']
-const statsWeeks = 8
-const dayMs = 24 * 60 * 60 * 1000
-const weekStart = date => {
-  const day = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()))
-  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7))
-  return day
-}
-
-// Numbers for the Overview: open work, overdue issues, and issues finished per week (Monday to Sunday, UTC) over
-// the last 8 weeks. "me" counts issues assigned to you; "team" counts every issue you can see.
-issuesRouter.get('/stats', async (request, response) => {
-  const where = { team: visibleTeamsWhere(request.user), ...(request.query.scope !== 'team' && { assigneeId: request.user.id }) }
-  const today = startOfTodayUtc()
-  const firstWeek = new Date(weekStart(today).getTime() - (statsWeeks - 1) * 7 * dayMs)
-  const [open, inProgress, overdue, finished] = await Promise.all([
-    prisma.issue.count({ where: { ...where, status: { in: openStatuses } } }),
-    prisma.issue.count({ where: { ...where, status: 'IN_PROGRESS' } }),
-    prisma.issue.count({ where: { ...where, status: { in: openStatuses }, dueDate: { lt: today } } }),
-    prisma.issueActivity.findMany({
-      where: { field: 'status', toValue: 'DONE', createdAt: { gte: firstWeek }, issue: { ...where, status: 'DONE' } },
-      select: { issueId: true, createdAt: true },
-      orderBy: { createdAt: 'asc' },
-    }),
-  ])
-  // An issue moved to Done more than once counts once, on the last time.
-  const doneAt = new Map(finished.map(event => [event.issueId, event.createdAt]))
-  const weeks = Array.from({ length: statsWeeks }, (_, index) => new Date(firstWeek.getTime() + index * 7 * dayMs))
-  const counts = weeks.map(() => 0)
-  let doneLast7Days = 0
-  for (const date of doneAt.values()) {
-    counts[Math.floor((weekStart(date) - firstWeek) / (7 * dayMs))] += 1
-    if (Date.now() - date.getTime() < 7 * dayMs) doneLast7Days += 1
-  }
-  response.json({
-    open,
-    inProgress,
-    overdue,
-    doneLast7Days,
-    donePerWeek: weeks.map((start, index) => ({ weekStart: start.toISOString().slice(0, 10), count: counts[index] })),
-  })
 })
 
 issuesRouter.get('/:identifier', async (request, response) => {
@@ -234,7 +191,6 @@ async function findComment(user, identifier, commentId) {
   return comment
 }
 
-// Only the author can edit what they wrote.
 issuesRouter.patch('/:identifier/comments/:commentId', async (request, response) => {
   const comment = await findComment(request.user, request.params.identifier, request.params.commentId)
   if (comment.authorId !== request.user.id) throw new HttpError(403, 'Only the person who wrote this comment can edit it.')

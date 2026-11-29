@@ -153,7 +153,7 @@ function IssueEditor({ issue }) {
 export default function IssueDetail({ identifier }) {
   const issue = useIssue(identifier)
   return (
-    <QueryState query={issue} label="the issue">
+    <QueryState query={issue} label="the issue" skeleton="issue">
       {data => <IssueEditor key={data.id} issue={data} />}
     </QueryState>
   )

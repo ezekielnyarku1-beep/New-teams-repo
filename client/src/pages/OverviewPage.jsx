@@ -9,7 +9,7 @@ import ProgressSummary from '../components/ProgressSummary.jsx'
 import ProjectActionLink from '../components/ProjectActionLink.jsx'
 import QueryState from '../components/QueryState.jsx'
 import StatusIcon from '../components/StatusIcon.jsx'
-import { closedStatuses, priorities, priorityLabel, statusLabel } from '../lib/issueOptions.js'
+import { closedStatuses, isOverdue, priorities, priorityLabel, statusLabel } from '../lib/issueOptions.js'
 import { formatShortDate } from '../lib/format.js'
 import { useIsAdmin, useIssues, useProjects } from '../lib/queries.js'
 import { useShell } from '../lib/shellContext.js'
@@ -30,8 +30,6 @@ export default function OverviewPage() {
   const projects = useProjects()
   const isAdmin = useIsAdmin()
   const { openCreateIssue } = useShell()
-  const today = new Date().toLocaleDateString('en-CA')
-  const overdue = issue => Boolean(issue.dueDate && issue.dueDate < today)
 
   const setParam = useCallback((key, value) => {
     setParams(current => {
@@ -60,11 +58,11 @@ export default function OverviewPage() {
               <h2 id="priorities-heading">{teamView ? 'Team priorities' : 'My priorities'}</h2>
               {!teamView && <Link to="/my-issues">View all my issues</Link>}
             </div>
-            <QueryState query={issues} label="priorities">
+            <QueryState query={issues} label="priorities" skeleton="rows-compact">
               {data => {
                 const open = data.filter(issue => !closedStatuses.includes(issue.status))
                 const sorted = [...open].sort((a, b) =>
-                  Number(overdue(b)) - Number(overdue(a))
+                  Number(isOverdue(b)) - Number(isOverdue(a))
                   || priorityOrder[a.priority] - priorityOrder[b.priority]
                   || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999')
                   || a.identifier.localeCompare(b.identifier),
@@ -86,8 +84,8 @@ export default function OverviewPage() {
                               {' · '}{issue.identifier} · {statusLabel(issue.status)}{issue.project ? ' · ' + issue.project.name : ''}
                             </span>
                           </span>
-                          <span className={overdue(issue) ? 'overview-due is-overdue' : issue.dueDate ? 'overview-due' : 'overview-due is-empty'}>
-                            {overdue(issue) && 'Overdue · '}{issue.dueDate ? formatShortDate(issue.dueDate) : 'No due date'}
+                          <span className={isOverdue(issue) ? 'overview-due is-overdue' : issue.dueDate ? 'overview-due' : 'overview-due is-empty'}>
+                            {isOverdue(issue) && 'Overdue · '}{issue.dueDate ? formatShortDate(issue.dueDate) : 'No due date'}
                           </span>
                         </IssueLink>
                       </li>
@@ -115,7 +113,7 @@ export default function OverviewPage() {
               <h2 id="progress-heading">Project progress</h2>
               <Link to="/projects">View all</Link>
             </div>
-            <QueryState query={projects} label="projects">
+            <QueryState query={projects} label="projects" skeleton="cards">
               {data => {
                 // Every project with work left, including new ones with no issues yet (the ring's caption says "No issues yet").
                 // Only finished projects, where every issue is done, are left out.

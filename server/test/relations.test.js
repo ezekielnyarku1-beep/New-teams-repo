@@ -124,26 +124,3 @@ test('mentions: "@Name" notifies a team member once, as a mention instead of a c
   const adminInbox = (await server.call('GET', '/api/notifications', { as: admin })).body.notifications
   assert.deepEqual(adminInbox.map(item => item.type), ['MENTIONED'])
 })
-
-test('stats: open, in progress, overdue and issues done per week, for you or your teams', async () => {
-  const mine = { assigneeId: fixtures.engUser.id }
-  await addIssue(fixtures.eng, fixtures.engUser, { title: 'Open', status: 'TODO', ...mine })
-  await addIssue(fixtures.eng, fixtures.engUser, { title: 'Late', status: 'TODO', dueDate: new Date('2020-01-01'), ...mine })
-  await addIssue(fixtures.eng, fixtures.engUser, { title: 'Busy', status: 'IN_PROGRESS', ...mine })
-  await addIssue(fixtures.eng, fixtures.engUser, { title: 'Not mine', status: 'TODO' })
-  const finished = await addIssue(fixtures.eng, fixtures.engUser, { title: 'Finish me', status: 'TODO', ...mine })
-  await server.call('PATCH', `/api/issues/${key(finished)}`, { as: engMember, body: { status: 'DONE' } })
-  await server.call('PATCH', `/api/issues/${key(finished)}`, { as: engMember, body: { status: 'TODO' } })
-  await server.call('PATCH', `/api/issues/${key(finished)}`, { as: engMember, body: { status: 'DONE' } })
-
-  const me = (await server.call('GET', '/api/issues/stats', { as: engMember })).body
-  assert.deepEqual([me.open, me.inProgress, me.overdue, me.doneLast7Days], [3, 1, 1, 1])
-  assert.equal(me.donePerWeek.length, 8)
-  assert.equal(me.donePerWeek.at(-1).count, 1, 'counted once, in this week')
-  assert.equal(me.donePerWeek.reduce((total, week) => total + week.count, 0), 1)
-
-  const team = (await server.call('GET', '/api/issues/stats?scope=team', { as: engMember })).body
-  assert.equal(team.open, 4)
-  const design = (await server.call('GET', '/api/issues/stats?scope=team', { as: desMember })).body
-  assert.equal(design.open, 0, 'other teams are not counted')
-})

@@ -1,3 +1,5 @@
+import { localDay } from './format.js'
+
 export const statuses = [
   { value: 'TODO', label: 'Todo' },
   { value: 'IN_PROGRESS', label: 'In progress' },
@@ -16,7 +18,7 @@ export const closedStatuses = ['DONE']
 
 // Past its due date and not finished yet. Dates are compared as YYYY-MM-DD strings in local time.
 export const isOverdue = issue =>
-  Boolean(issue.dueDate && issue.status !== 'DONE' && issue.dueDate < new Date().toLocaleDateString('en-CA'))
+  Boolean(issue.dueDate && issue.status !== 'DONE' && issue.dueDate < localDay())
 
 // Statuses that were removed still appear in older issue history, so they keep a readable name.
 const removedStatusLabels = { BACKLOG: 'Backlog', CANCELED: 'Canceled' }

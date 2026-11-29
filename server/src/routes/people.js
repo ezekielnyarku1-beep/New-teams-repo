@@ -1,7 +1,8 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
 import { isAdmin, visibleTeamsWhere } from '../access.js'
-import { daysAgo, loadFeed, maxFeedDays, readSince } from '../activityFeed.js'
+import { loadFeed, maxFeedDays, readSince } from '../activityFeed.js'
+import { addDays } from '../cycles.js'
 import { HttpError } from '../errors.js'
 import { teamSelect } from '../serializers.js'
 import { isId } from '../validation.js'
@@ -28,8 +29,8 @@ peopleRouter.get('/:id', async (request, response) => {
   })
   if (!person) throw new HttpError(404, 'Person not found.')
 
-  const since = readSince(request.query.since, daysAgo(14))
-  if (since < daysAgo(maxFeedDays + 1)) throw new HttpError(400, `Activity goes back at most ${maxFeedDays} days.`)
+  const since = readSince(request.query.since, addDays(new Date(), -14))
+  if (since < addDays(new Date(), -(maxFeedDays + 1))) throw new HttpError(400, `Activity goes back at most ${maxFeedDays} days.`)
   const events = await loadFeed({ userId: person.id, teamWhere: visibleTeamsWhere(viewer), since })
 
   response.json({

@@ -26,6 +26,19 @@ const icons = {
 
 const mobileNavigation = window.matchMedia('(max-width: 768px)')
 
+function SidebarSkeleton({ label, count = 3 }) {
+  return (
+    <div className="sidebar-skeleton" role="status">
+      <span className="visually-hidden">Loading {label}…</span>
+      {Array.from({ length: count }, (_, index) => (
+        <span key={index} className="sidebar-skeleton-row" aria-hidden="true">
+          <span className="skeleton skeleton-dot" style={{ width: 16, height: 16 }} />
+          <span className="skeleton skeleton-line" style={{ width: `${[60, 45, 70][index % 3]}%` }} />
+        </span>
+      ))}
+    </div>
+  )
+}
 function subscribeToNavigationWidth(onChange) {
   mobileNavigation.addEventListener('change', onChange)
   return () => mobileNavigation.removeEventListener('change', onChange)
@@ -175,6 +188,7 @@ export default function Sidebar() {
               </button>
             </p>
           )}
+          {teams.isPending && <SidebarSkeleton label="teams" />}
           {teams.data?.length === 0 && <EmptyState illustration={People} title="No teams yet" description="Your teams appear here." compact />}
           <ul className="sidebar-links">
             {(teams.data ?? []).map(team => {
@@ -224,6 +238,7 @@ export default function Sidebar() {
         </Section>
 
         <Section id="views" title="Views" closed={closedSections.has('views')} onToggle={() => closedSections.toggle('views')}>
+          {views.isPending && <SidebarSkeleton label="views" count={2} />}
           {views.data?.length === 0 && <EmptyState illustration={SavedViewsPicture} title="No saved views" description="Save issue filters to see them here." compact />}
           <ul className="sidebar-links">
             {(views.data ?? []).map(view => (

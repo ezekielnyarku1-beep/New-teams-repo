@@ -38,7 +38,7 @@ export default function WorkspaceSettingsPage() {
       <h1>Workspace</h1>
       <section className="settings-section" aria-labelledby="workspace-heading">
         <h2 id="workspace-heading">General</h2>
-        <QueryState query={workspace} label="the workspace">
+        <QueryState query={workspace} label="the workspace" skeleton="settings" skeletonProps={{ count: 1 }}>
           {data => <WorkspaceForm key={data.name} currentName={data.name} />}
         </QueryState>
       </section>

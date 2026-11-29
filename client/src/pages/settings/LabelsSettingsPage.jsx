@@ -61,7 +61,7 @@ export default function LabelsSettingsPage() {
       </section>
       <section className="settings-section" aria-labelledby="labels-heading">
         <h2 id="labels-heading">Workspace labels</h2>
-        <QueryState query={labels} label="labels">
+        <QueryState query={labels} label="labels" skeleton="settings">
           {data =>
             data.length === 0 ? (
               <EmptyState illustration={Tag} title="No labels yet" description="Use labels to organize issues across teams." />

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
-import { Navigate, Outlet, matchPath, useLocation, useNavigationType, useSearchParams } from 'react-router'
+import { Outlet, matchPath, useLocation, useNavigationType } from 'react-router'
 import CommandMenu from './CommandMenu.jsx'
 import CreateIssueDialog from './CreateIssueDialog.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
@@ -43,8 +43,6 @@ function useScrollMemory() {
 
 export default function Shell() {
   const { pathname } = useLocation()
-  const [searchParams] = useSearchParams()
-  const legacyIssue = searchParams.get('issue')
   const [createIssue, setCreateIssue] = useState({ open: false, teamKey: '', cycleId: null })
   const [commandMenuOpen, setCommandMenuOpen] = useState(false)
   const [toast, setToast] = useState(null)
@@ -82,7 +80,6 @@ export default function Shell() {
 
   useScrollMemory()
 
-  if (legacyIssue) return <Navigate to={`/issue/${encodeURIComponent(legacyIssue)}`} replace />
 
   return (
     <ShellContext.Provider value={shell}>

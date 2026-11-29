@@ -36,7 +36,7 @@ Open two terminals.
 
 ## Put it online
 
-- Website (Vercel or Netlify): set the project folder to `client`, the build command to `npm run build` and the output folder to `dist`. Add two environment variables: `VITE_NEON_AUTH_URL` (the Neon Auth URL) and `VITE_API_URL` (the server's address). Redeploy after changing them, because they are built into the site. `client/vercel.json` and `client/public/_redirects` make every page address open the app.
+- Website (Vercel): set the project folder to `client`, the build command to `npm run build` and the output folder to `dist`. Add two environment variables: `VITE_NEON_AUTH_URL` (the Neon Auth URL) and `VITE_API_URL` (the server's address). Redeploy after changing them, because they are built into the site. `client/vercel.json` makes every page address open the app.
 - Server (Vercel, free): create a second Vercel project from this repository with the project folder set to `server`; `server/api/index.js` and `server/vercel.json` run the Express app as a Vercel function. Add `DATABASE_URL`, `DIRECT_URL`, `NEON_AUTH_URL` and `CLIENT_ORIGIN` (every website address that may call the server, separated by commas).
 - Neon Auth: every website address must be in the allowed domains (`neon neon-auth domain add https://your-site`).
 

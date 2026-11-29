@@ -10,7 +10,7 @@ import PageHeader from '../components/PageHeader.jsx'
 import ProjectActionLink from '../components/ProjectActionLink.jsx'
 import ProjectFormDialog from '../components/ProjectFormDialog.jsx'
 import QueryState from '../components/QueryState.jsx'
-import { formatShortDate } from '../lib/format.js'
+import { dayMs, formatShortDate, localDay } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
 import { useIsAdmin, useProjects } from '../lib/queries.js'
 import './projects.css'
@@ -30,13 +30,11 @@ const columns = [
   { key: 'issues', label: 'Issues', value: project => project.progress.issueCount },
 ]
 
-const dayMs = 86400000
-const todayString = () => new Date().toLocaleDateString('en-CA')
 const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / dayMs)
 const plural = (count, word) => `${count} ${count === 1 ? word : `${word}s`}`
 
 function dueNote(targetDate, done) {
-  const days = daysBetween(todayString(), targetDate)
+  const days = daysBetween(localDay(), targetDate)
   if (days === 0) return { text: 'Due today', overdue: false }
   if (days > 0) return { text: `In ${plural(days, 'day')}`, overdue: false }
   return done ? { text: `${plural(-days, 'day')} ago`, overdue: false } : { text: `Overdue by ${plural(-days, 'day')}`, overdue: true }
@@ -155,7 +153,7 @@ export default function ProjectsPage() {
       </PageHeader>
       {creating && <ProjectFormDialog teamKey={teamKey} onClose={() => setCreating(false)} />}
       {projects.isPending && <SkeletonRows />}
-      <QueryState query={projects} label="projects">
+      <QueryState query={projects} label="projects" skeleton={false}>
         {() =>
           inScope.length === 0 ? (
             <EmptyState illustration={Folder} title={teamKey ? `No projects in ${teamKey} yet` : 'No projects yet'} description="Admins can create projects for their teams.">
