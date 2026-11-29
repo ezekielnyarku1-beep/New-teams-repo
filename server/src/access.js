@@ -10,8 +10,15 @@ export function requireAdmin(request, response, next) {
   next()
 }
 
+// Archived teams are hidden from everyone, admins included; Settings lists them separately so they can be restored.
 export function visibleTeamsWhere(user) {
-  return isAdmin(user) ? {} : { members: { some: { userId: user.id } } }
+  return isAdmin(user) ? { archivedAt: null } : { archivedAt: null, members: { some: { userId: user.id } } }
+}
+
+// Runs after sign-in: a deactivated person keeps their history but can no longer use the app.
+export function rejectDeactivated(request, response, next) {
+  if (request.user.deactivatedAt) throw new HttpError(403, 'Your account has been deactivated. Ask an admin to restore it.')
+  next()
 }
 
 export async function findVisibleTeam(user, key) {

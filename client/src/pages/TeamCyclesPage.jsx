@@ -3,7 +3,8 @@ import { Cycle } from '../components/EmptyPictures.jsx'
 import { Link, useParams } from 'react-router'
 import ContextLink from '../components/ContextLink.jsx'
 import PageHeader from '../components/PageHeader.jsx'
-import ProgressBar from '../components/ProgressBar.jsx'
+import ProgressRing from '../components/ProgressRing.jsx'
+import { progressCaption } from '../lib/progress.js'
 import QueryState from '../components/QueryState.jsx'
 import { formatDateRange, countOf } from '../lib/format.js'
 import { useCycles, useTeam } from '../lib/queries.js'
@@ -37,7 +38,7 @@ export default function TeamCyclesPage() {
                         <span className="simple-row-name">Cycle {cycle.number}</span>
                         <span className={`cycle-state is-${cycle.state}`}>{stateLabels[cycle.state]}</span>
                         <span className="simple-row-meta">{formatDateRange(cycle.startDate, cycle.endDate)}</span>
-                        <ProgressBar progress={cycle.progress} />
+                        <ProgressRing done={cycle.progress.donePercent} inProgress={cycle.progress.inProgressPercent} title={progressCaption(cycle.progress)} />
                       </ContextLink>
                     </li>
                   ))}

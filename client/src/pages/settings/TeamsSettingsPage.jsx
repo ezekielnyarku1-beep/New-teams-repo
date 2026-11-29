@@ -3,7 +3,36 @@ import { People } from '../../components/EmptyPictures.jsx'
 import { useState } from 'react'
 import QueryState from '../../components/QueryState.jsx'
 import TeamSettingsCard from '../../components/TeamSettingsCard.jsx'
-import { useCreateTeam, useTeams, useUsers } from '../../lib/queries.js'
+import { formatDayOf } from '../../lib/format.js'
+import { useArchived, useCreateTeam, useSetTeamArchived, useTeams, useUsers } from '../../lib/queries.js'
+
+function ArchivedTeams() {
+  const archived = useArchived()
+  const setArchived = useSetTeamArchived()
+  const teams = archived.data?.teams ?? []
+  if (!teams.length) return null
+
+  return (
+    <section className="settings-section" aria-labelledby="archived-teams-heading">
+      <h2 id="archived-teams-heading">Archived teams <span className="muted">{teams.length}</span></h2>
+      {setArchived.isError && <p className="inline-error" role="alert">{setArchived.error.message}</p>}
+      <ul className="settings-card settings-list">
+        {teams.map(team => (
+          <li key={team.key} className="settings-row is-inactive">
+            <span className="settings-row-main">
+              <span className="settings-row-title">{team.name} <span className="muted">{team.key}</span></span>
+              <span className="settings-description">Archived {formatDayOf(team.archivedAt)}</span>
+            </span>
+            <button type="button" className="button" disabled={setArchived.isPending}
+              onClick={() => setArchived.mutate({ key: team.key, archived: false })}>
+              Restore<span className="visually-hidden"> {team.name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
 
 export default function TeamsSettingsPage() {
   const teams = useTeams()
@@ -69,6 +98,7 @@ export default function TeamsSettingsPage() {
           )}
         </QueryState>
       </section>
+      <ArchivedTeams />
     </>
   )
 }

@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
 import { findVisibleTeam, requireAdmin, visibleTeamsWhere } from '../access.js'
+import { recordAudit } from '../audit.js'
 import { HttpError } from '../errors.js'
 import { loadProgress } from '../progressQueries.js'
 import { personSelect, serializeProject, teamSelect } from '../serializers.js'
@@ -48,7 +49,7 @@ projectsRouter.get('/', async (request, response) => {
   const teamFilter = visibleTeamsWhere(request.user)
   if (typeof request.query.team === 'string') teamFilter.key = request.query.team
   const projects = await prisma.project.findMany({
-    where: { team: teamFilter },
+    where: { team: teamFilter, archivedAt: null },
     include: projectInclude,
     orderBy: { createdAt: 'asc' },
   })
@@ -66,7 +67,11 @@ projectsRouter.post('/', requireAdmin, async (request, response) => {
   const team = await findVisibleTeam(request.user, readTeamKey(body.teamKey))
   const fields = readProjectFields(body, { creating: true })
   await checkProjectFields(team.id, fields)
-  const project = await prisma.project.create({ data: { ...fields, teamId: team.id }, include: projectInclude })
+  const project = await prisma.$transaction(async tx => {
+    const created = await tx.project.create({ data: { ...fields, teamId: team.id }, include: projectInclude })
+    await recordAudit(tx, request.user, 'project.created', `Created project ${created.name} in ${team.name}`)
+    return created
+  })
   const [serialized] = await serializeWithProgress([project])
   response.status(201).json(serialized)
 })
@@ -84,3 +89,21 @@ projectsRouter.patch('/:id', requireAdmin, async (request, response) => {
   const [serialized] = await serializeWithProgress([updated])
   response.json(serialized)
 })
+
+// Archived projects leave the project lists and pickers; their page still opens, and their issues keep the project.
+async function setArchived(request, response, archived) {
+  const project = await findVisibleProject(request.user, request.params.id)
+  if (Boolean(project.archivedAt) === archived) {
+    throw new HttpError(409, archived ? 'This project is already archived.' : 'This project is not archived.')
+  }
+  const [updated] = await prisma.$transaction([
+    prisma.project.update({ where: { id: project.id }, data: { archivedAt: archived ? new Date() : null }, include: projectInclude }),
+    recordAudit(prisma, request.user, archived ? 'project.archived' : 'project.restored',
+      `${archived ? 'Archived' : 'Restored'} project ${project.name} in ${project.team.name}`),
+  ])
+  const [serialized] = await serializeWithProgress([updated])
+  response.json(serialized)
+}
+
+projectsRouter.post('/:id/archive', requireAdmin, (request, response) => setArchived(request, response, true))
+projectsRouter.post('/:id/restore', requireAdmin, (request, response) => setArchived(request, response, false))

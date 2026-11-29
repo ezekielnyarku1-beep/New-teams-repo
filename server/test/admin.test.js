@@ -1,0 +1,139 @@
+import { after, before, beforeEach, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { prisma } from '../src/db.js'
+import { addIssue, admin, createFixtures, desMember, engMember, resetDatabase, startServer } from './helpers.js'
+
+let server
+let fixtures
+
+before(async () => {
+  server = await startServer()
+})
+
+beforeEach(async () => {
+  await resetDatabase()
+  fixtures = await createFixtures()
+})
+
+after(async () => {
+  await server.close()
+  await prisma.$disconnect()
+})
+
+const auditActions = async () => (await server.call('GET', '/api/admin/audit', { as: admin })).body.map(entry => entry.action)
+
+test('only admins can archive a team, which hides it and its issues until it is restored', async () => {
+  await addIssue(fixtures.eng, fixtures.engUser, { title: 'Hidden with the team', status: 'TODO' })
+  const denied = await server.call('POST', '/api/teams/ENG/archive', { as: engMember })
+  assert.equal(denied.status, 403)
+
+  const archived = await server.call('POST', '/api/teams/ENG/archive', { as: admin })
+  assert.equal(archived.status, 200)
+  const adminTeams = await server.call('GET', '/api/teams', { as: admin })
+  assert.deepEqual(adminTeams.body.map(team => team.key), ['DES'])
+  assert.equal((await server.call('GET', '/api/teams', { as: engMember })).body.length, 0)
+  assert.equal((await server.call('GET', '/api/issues/ENG-1', { as: admin })).status, 404)
+  const list = await server.call('GET', '/api/admin/archived', { as: admin })
+  assert.deepEqual(list.body.teams.map(team => team.key), ['ENG'])
+  assert.equal((await server.call('GET', '/api/admin/archived', { as: engMember })).status, 403)
+
+  const restored = await server.call('POST', '/api/teams/ENG/restore', { as: admin })
+  assert.equal(restored.status, 200)
+  assert.equal((await server.call('GET', '/api/issues/ENG-1', { as: engMember })).status, 200)
+  assert.equal((await server.call('POST', '/api/teams/ENG/restore', { as: admin })).status, 404)
+  assert.deepEqual(await auditActions(), ['team.restored', 'team.archived'])
+})
+
+test('an archived project leaves the lists and cannot be picked for an issue, and can be restored', async () => {
+  const issue = await addIssue(fixtures.eng, fixtures.engUser, { title: 'Keeps its project', status: 'TODO', projectId: fixtures.engProject.id })
+  assert.equal((await server.call('POST', `/api/projects/${fixtures.engProject.id}/archive`, { as: engMember })).status, 403)
+  const archived = await server.call('POST', `/api/projects/${fixtures.engProject.id}/archive`, { as: admin })
+  assert.ok(archived.body.archivedAt)
+
+  const listed = await server.call('GET', '/api/projects?team=ENG', { as: engMember })
+  assert.deepEqual(listed.body, [])
+  assert.equal((await server.call('GET', `/api/projects/${fixtures.engProject.id}`, { as: engMember })).status, 200)
+  const kept = await server.call('GET', `/api/issues/ENG-${issue.number}`, { as: engMember })
+  assert.equal(kept.body.project.id, fixtures.engProject.id)
+  const other = await addIssue(fixtures.eng, fixtures.engUser, { title: 'Wants the project', status: 'TODO' })
+  const picked = await server.call('PATCH', `/api/issues/ENG-${other.number}`, { as: engMember, body: { projectId: fixtures.engProject.id } })
+  assert.equal(picked.status, 400)
+  const archivedList = await server.call('GET', '/api/admin/archived', { as: admin })
+  assert.deepEqual(archivedList.body.projects.map(project => project.name), ['Eng project'])
+
+  assert.equal((await server.call('POST', `/api/projects/${fixtures.engProject.id}/archive`, { as: admin })).status, 409)
+  const restored = await server.call('POST', `/api/projects/${fixtures.engProject.id}/restore`, { as: admin })
+  assert.equal(restored.body.archivedAt, null)
+  assert.equal((await server.call('GET', '/api/projects?team=ENG', { as: engMember })).body.length, 1)
+})
+
+test('a deactivated person is removed from their teams and cannot use the app until reactivated', async () => {
+  const self = await server.call('POST', `/api/users/${fixtures.adminUser.id}/deactivate`, { as: admin })
+  assert.equal(self.status, 400)
+  assert.equal((await server.call('POST', `/api/users/${fixtures.desUser.id}/deactivate`, { as: engMember })).status, 403)
+
+  const deactivated = await server.call('POST', `/api/users/${fixtures.engUser.id}/deactivate`, { as: admin })
+  assert.equal(deactivated.status, 200)
+  assert.ok(deactivated.body.deactivatedAt)
+  assert.deepEqual(deactivated.body.teams, [])
+  const blocked = await server.call('GET', '/api/me', { as: engMember })
+  assert.equal(blocked.status, 403)
+  const readd = await server.call('POST', '/api/teams/ENG/members', { as: admin, body: { userId: fixtures.engUser.id } })
+  assert.equal(readd.status, 400)
+  assert.equal((await server.call('POST', `/api/users/${fixtures.engUser.id}/deactivate`, { as: admin })).status, 409)
+
+  const reactivated = await server.call('POST', `/api/users/${fixtures.engUser.id}/reactivate`, { as: admin })
+  assert.equal(reactivated.body.deactivatedAt, null)
+  assert.equal((await server.call('GET', '/api/me', { as: engMember })).status, 200)
+  assert.deepEqual(await auditActions(), ['user.reactivated', 'user.deactivated'])
+})
+
+test('the last active admin cannot be deactivated or demoted by another admin', async () => {
+  const second = await prisma.user.create({ data: { email: 'second@test.example', name: 'Second Admin', role: 'ADMIN' } })
+  const first = await server.call('POST', `/api/users/${fixtures.adminUser.id}/deactivate`, { as: 'second@test.example' })
+  assert.equal(first.status, 200)
+  const demote = await server.call('PATCH', `/api/users/${second.id}`, { as: 'second@test.example', body: { role: 'MEMBER' } })
+  assert.equal(demote.status, 400)
+})
+
+test('only admins can delete a label, which takes it off every issue', async () => {
+  const issue = await addIssue(fixtures.eng, fixtures.engUser, { title: 'Tagged', status: 'TODO', labelIds: [fixtures.bug.id] })
+  assert.equal((await server.call('DELETE', `/api/labels/${fixtures.bug.id}`, { as: engMember })).status, 403)
+  const deleted = await server.call('DELETE', `/api/labels/${fixtures.bug.id}`, { as: admin })
+  assert.equal(deleted.status, 204)
+  const read = await server.call('GET', `/api/issues/ENG-${issue.number}`, { as: engMember })
+  assert.deepEqual(read.body.labels, [])
+  const [entry] = (await server.call('GET', '/api/admin/audit', { as: admin })).body
+  assert.equal(entry.summary, 'Deleted label Bug (removed from 1 issue)')
+  assert.equal(entry.actor.name, 'Admin Person')
+})
+
+test('authors edit and delete their own comments; admins can delete anyone’s', async () => {
+  const issue = await addIssue(fixtures.eng, fixtures.engUser, { title: 'Discussed', status: 'TODO' })
+  const path = `/api/issues/ENG-${issue.number}/comments`
+  const written = await server.call('POST', path, { as: engMember, body: { body: 'First draft' } })
+  const commentPath = `${path}/${written.body.id}`
+
+  assert.equal((await server.call('PATCH', commentPath, { as: admin, body: { body: 'Not mine' } })).status, 403)
+  const edited = await server.call('PATCH', commentPath, { as: engMember, body: { body: 'Second draft' } })
+  assert.equal(edited.body.body, 'Second draft')
+  assert.equal((await server.call('DELETE', commentPath, { as: desMember })).status, 404)
+
+  const removed = await server.call('DELETE', commentPath, { as: admin })
+  assert.equal(removed.status, 204)
+  const read = await server.call('GET', `/api/issues/ENG-${issue.number}`, { as: engMember })
+  assert.deepEqual(read.body.comments, [])
+  assert.deepEqual(await auditActions(), ['comment.deleted'])
+
+  const own = await server.call('POST', path, { as: engMember, body: { body: 'Mine to remove' } })
+  assert.equal((await server.call('DELETE', `${path}/${own.body.id}`, { as: engMember })).status, 204)
+  assert.deepEqual(await auditActions(), ['comment.deleted'])
+})
+
+test('the audit log is admin-only and lists the newest actions first', async () => {
+  assert.equal((await server.call('GET', '/api/admin/audit', { as: engMember })).status, 403)
+  await server.call('PATCH', `/api/users/${fixtures.engUser.id}`, { as: admin, body: { role: 'ADMIN' } })
+  await server.call('POST', '/api/teams', { as: admin, body: { key: 'OPS', name: 'Operations' } })
+  const entries = (await server.call('GET', '/api/admin/audit', { as: admin })).body
+  assert.deepEqual(entries.map(entry => entry.summary), ['Created team Operations (OPS)', 'Changed Eng Person’s role to Admin'])
+})

@@ -173,31 +173,7 @@ a.projects-row:focus-visible {
   min-width: 0;
 }
 
-.projects-progress-track {
-  display: flex;
-  flex: 1;
-  height: 6px;
-  overflow: hidden;
-  background: var(--hover);
-  border-radius: 999px;
-}
-
-.projects-progress-done {
-  background: var(--progress-done);
-}
-
-.projects-progress-active {
-  background: var(--progress-active);
-}
-
-.projects-progress-percent {
-  min-width: 3ch;
-  font-size: var(--text-small);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-/* The thin bar under the name only shows on narrow screens. */
+/* Compact progress appears beneath the name on narrow screens. */
 .projects-progress.is-compact {
   display: none;
 }
@@ -222,10 +198,6 @@ a.projects-row:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .projects-progress-track {
-    transform-origin: left;
-    animation: projects-bar-in var(--motion-slow) var(--ease-out) both;
-  }
 
   .projects-chip,
   a.projects-row {
@@ -237,10 +209,7 @@ a.projects-row:focus-visible {
   }
 }
 
-@keyframes projects-bar-in {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
+
 
 @keyframes projects-pulse {
   from { opacity: 1; }
@@ -259,10 +228,6 @@ a.projects-row:focus-visible {
   .projects-progress.is-compact {
     display: flex;
     margin-top: var(--space-1);
-  }
-
-  .projects-progress.is-compact .projects-progress-track {
-    height: 3px;
   }
 }
 

@@ -1,0 +1,47 @@
+import { Router } from 'express'
+import { prisma } from '../db.js'
+import { requireAdmin } from '../access.js'
+import { personSelect, teamSelect, toDateString } from '../serializers.js'
+
+// Admin-only reads for Settings: what is archived (so it can be restored) and the audit log.
+export const adminRouter = Router()
+
+adminRouter.use(requireAdmin)
+
+const auditPageSize = 100
+
+adminRouter.get('/archived', async (request, response) => {
+  const [teams, projects] = await Promise.all([
+    prisma.team.findMany({ where: { archivedAt: { not: null } }, orderBy: { archivedAt: 'desc' } }),
+    prisma.project.findMany({
+      where: { archivedAt: { not: null }, team: { archivedAt: null } },
+      include: { team: teamSelect },
+      orderBy: { archivedAt: 'desc' },
+    }),
+  ])
+  response.json({
+    teams: teams.map(team => ({ id: team.id, key: team.key, name: team.name, archivedAt: team.archivedAt })),
+    projects: projects.map(project => ({
+      id: project.id,
+      name: project.name,
+      team: project.team,
+      targetDate: toDateString(project.targetDate),
+      archivedAt: project.archivedAt,
+    })),
+  })
+})
+
+adminRouter.get('/audit', async (request, response) => {
+  const entries = await prisma.auditEntry.findMany({
+    include: { actor: personSelect },
+    orderBy: { createdAt: 'desc' },
+    take: auditPageSize,
+  })
+  response.json(entries.map(entry => ({
+    id: entry.id,
+    action: entry.action,
+    summary: entry.summary,
+    createdAt: entry.createdAt,
+    actor: entry.actor,
+  })))
+})

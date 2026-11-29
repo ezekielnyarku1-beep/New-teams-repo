@@ -23,7 +23,9 @@ import TeamMomentumPage from './pages/TeamMomentumPage.jsx'
 import PersonPage from './pages/PersonPage.jsx'
 import ViewPage from './pages/ViewPage.jsx'
 import ViewsPage from './pages/ViewsPage.jsx'
+import AuditLogPage from './pages/settings/AuditLogPage.jsx'
 import LabelsSettingsPage from './pages/settings/LabelsSettingsPage.jsx'
+import ProjectsSettingsPage from './pages/settings/ProjectsSettingsPage.jsx'
 import PersonalSettingsPage from './pages/settings/PersonalSettingsPage.jsx'
 import SettingsLayout from './pages/settings/SettingsLayout.jsx'
 import TeamsSettingsPage from './pages/settings/TeamsSettingsPage.jsx'
@@ -65,7 +67,9 @@ export default function App() {
               <Route path="workspace" element={<WorkspaceSettingsPage />} />
               <Route path="users" element={<UsersSettingsPage />} />
               <Route path="teams" element={<TeamsSettingsPage />} />
+              <Route path="projects" element={<ProjectsSettingsPage />} />
               <Route path="labels" element={<LabelsSettingsPage />} />
+              <Route path="audit" element={<AuditLogPage />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFoundPage />} />

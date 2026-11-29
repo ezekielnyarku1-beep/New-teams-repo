@@ -2,7 +2,7 @@
 import { Search } from '../../components/EmptyPictures.jsx'
 import { useId, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
-import { ArrowLeft, Building2, ChevronDown, Settings2, Tags, UserRound, UsersRound, Network } from 'lucide-react'
+import { ArrowLeft, Building2, ChevronDown, FolderKanban, ScrollText, Settings2, Tags, UserRound, UsersRound, Network } from 'lucide-react'
 import Popover from '../../components/Popover.jsx'
 import { useMe } from '../../lib/queries.js'
 import { iconProps } from '../../lib/icons.js'
@@ -14,7 +14,9 @@ const destinations = [
   { path: '/settings/workspace', label: 'Workspace details', icon: Building2, admin: true },
   { path: '/settings/users', label: 'Users and roles', icon: UsersRound, admin: true },
   { path: '/settings/teams', label: 'Teams', icon: Network, admin: true },
+  { path: '/settings/projects', label: 'Projects', icon: FolderKanban, admin: true },
   { path: '/settings/labels', label: 'Labels', icon: Tags, admin: true },
+  { path: '/settings/audit', label: 'Audit log', icon: ScrollText, admin: true },
 ]
 
 function SettingsDirectory({ current, items, onChoose, className }) {

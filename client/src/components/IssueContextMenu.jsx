@@ -1,3 +1,4 @@
+import ProgressRing from './ProgressRing.jsx'
 import EmptyState from './EmptyState.jsx'
 import { Search } from './EmptyPictures.jsx'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
@@ -65,7 +66,7 @@ function useSubmenuOptions(issue, key) {
     })),
     project: [
       { value: null, label: 'No project', selected: !issue.project },
-      ...(projects.data ?? []).map(project => ({ value: project.id, label: project.name, selected: issue.project?.id === project.id })),
+      ...(projects.data ?? []).map(project => ({ value: project.id, label: project.name, icon: <ProgressRing done={project.progress.donePercent} inProgress={project.progress.inProgressPercent} size={16} showLabel={false} />, selected: issue.project?.id === project.id })),
     ],
     copy: [
       { value: 'id', label: 'Copy ID' },

@@ -1,3 +1,4 @@
+import ProgressRing from './ProgressRing.jsx'
 import EmptyState from './EmptyState.jsx'
 import { Search } from './EmptyPictures.jsx'
 import { useEffect, useId, useState } from 'react'
@@ -26,7 +27,7 @@ export default function CommandMenu({ onClose }) {
       id: `team-${team.key}`, group: 'Team', label: team.name, hint: team.key, run: () => navigate(`/team/${team.key}`),
     })),
     ...(projects.data ?? []).map(project => ({
-      id: `project-${project.id}`, group: 'Project', label: project.name, hint: project.team.key, run: () => navigate(`/projects/${project.id}`),
+      id: `project-${project.id}`, group: 'Project', label: project.name, progress: project.progress, hint: project.team.key, run: () => navigate(`/projects/${project.id}`),
     })),
     ...(issues.data ?? []).map(issue => ({
       id: `issue-${issue.id}`, group: 'Issue', label: issue.title, hint: issue.identifier, run: () => navigate(`/issue/${issue.identifier}`),
@@ -88,6 +89,7 @@ export default function CommandMenu({ onClose }) {
             }}
             onClick={() => run(command)}
           >
+            {command.progress && <ProgressRing done={command.progress.donePercent} inProgress={command.progress.inProgressPercent} size={16} showLabel={false} />}
             <span className="command-label">{command.label}</span>
             {command.hint && <span className="command-hint">{command.hint}</span>}
             <span className="command-group">{command.group}</span>

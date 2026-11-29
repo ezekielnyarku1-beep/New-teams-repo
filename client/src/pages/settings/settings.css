@@ -170,3 +170,36 @@
   .settings-directory-panel .settings-nav-group a { min-height: var(--tap-target); }
   .settings-directory-panel .settings-nav-group a[aria-current="page"] { font-weight: var(--weight-semibold); }
 }
+
+/* Admin controls: quiet red buttons for archive, deactivate and delete; muted rows for what is archived or deactivated. */
+.button.settings-danger { color: var(--danger); }
+.button.settings-danger:hover { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.settings-row.is-inactive { color: var(--mut); }
+.settings-row.is-inactive .avatar { opacity: 0.6; }
+.settings-section h2 > .muted,
+.settings-team h3 > .muted { font-weight: var(--weight-regular); }
+.settings-lede { margin: var(--space-1) 0 0; }
+.confirm-body { display: grid; gap: var(--space-2); }
+.confirm-body p { margin: 0; }
+
+.audit-day {
+  color: var(--mut);
+  font-size: 11px !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.audit-row { align-items: flex-start; }
+.audit-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--mut);
+  background: var(--hover);
+  border-radius: 50%;
+}
+.audit-icon.is-destructive { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.audit-actor { display: inline-flex; align-items: center; gap: var(--space-1); margin-top: 2px; }
+.audit-actor .avatar { width: 16px; height: 16px; font-size: 9px; }
+.audit-row time { padding-top: 4px; white-space: nowrap; }

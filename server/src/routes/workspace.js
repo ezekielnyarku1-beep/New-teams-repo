@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
 import { requireAdmin } from '../access.js'
+import { recordAudit } from '../audit.js'
 import { readBody, readText } from '../validation.js'
 
 export const workspaceRouter = Router()
@@ -15,10 +16,12 @@ workspaceRouter.get('/', async (request, response) => {
 
 workspaceRouter.patch('/', requireAdmin, async (request, response) => {
   const name = readText(readBody(request).name, 'Workspace name', { max: 60 })
+  const before = await prisma.workspace.findUnique({ where: { id: workspaceId } })
   const workspace = await prisma.workspace.upsert({
     where: { id: workspaceId },
     create: { id: workspaceId, name },
     update: { name },
   })
+  if (before?.name !== name) await recordAudit(prisma, request.user, 'workspace.renamed', `Renamed the workspace to ${name}`)
   response.json({ name: workspace.name })
 })

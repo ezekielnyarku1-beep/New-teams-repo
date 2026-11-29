@@ -1,3 +1,5 @@
+import ProgressRing from '../components/ProgressRing.jsx'
+import { progressCaption } from '../lib/progress.js'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { ArrowDown, ArrowUp, Folder as FolderIcon } from 'lucide-react'
@@ -53,16 +55,9 @@ function sortProjects(list, { key, direction }) {
 }
 
 function ProgressCell({ progress, compact = false }) {
-  const { donePercent, inProgressPercent } = progress
-  return (
-    <span className={compact ? 'projects-progress is-compact' : 'projects-progress'}>
-      <span className="projects-progress-track" aria-hidden="true">
-        {donePercent > 0 && <span className="projects-progress-done" style={{ width: `${donePercent}%` }} />}
-        {inProgressPercent > 0 && <span className="projects-progress-active" style={{ width: `${inProgressPercent}%` }} />}
-      </span>
-      {!compact && <span className="projects-progress-percent">{donePercent}%</span>}
-    </span>
-  )
+  return <span className={compact ? 'projects-progress is-compact' : 'projects-progress'}>
+    <ProgressRing done={progress.donePercent} inProgress={progress.inProgressPercent} showLabel={!compact} title={progressCaption(progress)} />
+  </span>
 }
 
 function ProjectRow({ project, canEdit }) {

@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
 import { findVisibleTeam, requireAdmin, visibleTeamsWhere } from '../access.js'
+import { recordAudit } from '../audit.js'
 import { cycleLengths, cycleState, startOfTodayUtc, syncCycles } from '../cycles.js'
 import { HttpError } from '../errors.js'
 import { daysAgo, loadFeed, readSince, summarize } from '../activityFeed.js'
@@ -47,6 +48,17 @@ teamsRouter.get('/:key', async (request, response) => {
   response.json({ ...serializeTeam(team, progress.get(team.id)), members })
 })
 
+// Seven counts, oldest day first: how many things a member did on each day of the week.
+function countByDay(events, weekStart) {
+  const days = Array.from({ length: 7 }, (_, index) => daysAgo(-index, weekStart).toISOString())
+  const counts = days.map(() => 0)
+  for (const event of events) {
+    const index = days.findLastIndex(start => event.at >= start)
+    if (index >= 0) counts[index] += 1
+  }
+  return counts
+}
+
 // Team momentum for managers: what each member did in this team today and over the last 7 days,
 // and when they were last active. `today` is the start of today in the viewer's timezone. Admins only.
 teamsRouter.get('/:key/momentum', requireAdmin, async (request, response) => {
@@ -62,7 +74,13 @@ teamsRouter.get('/:key/momentum', requireAdmin, async (request, response) => {
       prisma.comment.findFirst({ where: { authorId: member.id, issue: { teamId: team.id } }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
     ])
     const last = [lastActivity?.createdAt, lastComment?.createdAt].filter(Boolean).sort((a, b) => b - a)[0]
-    return { ...member, ...summarize(events, todayStart), lastActiveAt: last ? last.toISOString() : null, recent: events.slice(0, 3) }
+    return {
+      ...member,
+      ...summarize(events, todayStart),
+      daily: countByDay(events, weekStart),
+      lastActiveAt: last ? last.toISOString() : null,
+      recent: events.slice(0, 8),
+    }
   }))
   response.json({ team: { key: team.key, name: team.name }, since: weekStart.toISOString(), members: rows })
 })
@@ -82,7 +100,11 @@ teamsRouter.get('/:key/cycles', async (request, response) => {
 
 teamsRouter.post('/', requireAdmin, async (request, response) => {
   const body = readBody(request)
-  const team = await prisma.team.create({ data: { key: readTeamKey(body.key), name: readTeamName(body.name) } })
+  const team = await prisma.$transaction(async tx => {
+    const created = await tx.team.create({ data: { key: readTeamKey(body.key), name: readTeamName(body.name) } })
+    await recordAudit(tx, request.user, 'team.created', `Created team ${created.name} (${created.key})`)
+    return created
+  })
   response.status(201).json({ ...serializeTeam(team, calculateProgress({})), members: [] })
 })
 
@@ -99,6 +121,9 @@ teamsRouter.patch('/:key', requireAdmin, async (request, response) => {
     if (data.cycleWeeks === null) {
       await tx.cycle.deleteMany({ where: { teamId: team.id, startDate: { gt: startOfTodayUtc() } } })
     }
+    if (data.name && data.name !== team.name) {
+      await recordAudit(tx, request.user, 'team.renamed', `Renamed team ${team.key} from ${team.name} to ${data.name}`)
+    }
     return tx.team.update({ where: { id: team.id }, data })
   }, { maxWait: 10000, timeout: 20000 })
   const progress = await loadProgress('teamId', [team.id])
@@ -110,9 +135,13 @@ teamsRouter.post('/:key/members', requireAdmin, async (request, response) => {
   const team = await findVisibleTeam(request.user, request.params.key)
   const user = await prisma.user.findUnique({ where: { id: userId } })
   if (!user) throw new HttpError(404, 'User not found.')
+  if (user.deactivatedAt) throw new HttpError(400, `${user.name} is deactivated. Reactivate them in Users and roles first.`)
   const existing = await prisma.teamMember.findUnique({ where: { teamId_userId: { teamId: team.id, userId } } })
   if (existing) throw new HttpError(409, `${user.name} is already in this team.`)
-  await prisma.teamMember.create({ data: { teamId: team.id, userId } })
+  await prisma.$transaction([
+    prisma.teamMember.create({ data: { teamId: team.id, userId } }),
+    recordAudit(prisma, request.user, 'team.member-added', `Added ${user.name} to ${team.name}`),
+  ])
   response.status(201).json(await loadMembers(team.id))
 })
 
@@ -125,6 +154,28 @@ teamsRouter.delete('/:key/members/:userId', requireAdmin, async (request, respon
     const { count } = await tx.teamMember.deleteMany({ where: { teamId: team.id, userId } })
     if (!count) throw notMember
     await tx.savedView.deleteMany({ where: { teamId: team.id, ownerId: userId, owner: { role: 'MEMBER' } } })
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { name: true } })
+    await recordAudit(tx, request.user, 'team.member-removed', `Removed ${user.name} from ${team.name}`)
   }, { maxWait: 10000, timeout: 20000 })
   response.json(await loadMembers(team.id))
+})
+
+// Archiving hides a team, its issues and its projects from everyone. Nothing is deleted, and Settings can restore it.
+teamsRouter.post('/:key/archive', requireAdmin, async (request, response) => {
+  const team = await findVisibleTeam(request.user, request.params.key)
+  const [archived] = await prisma.$transaction([
+    prisma.team.update({ where: { id: team.id }, data: { archivedAt: new Date() } }),
+    recordAudit(prisma, request.user, 'team.archived', `Archived team ${team.name} (${team.key})`),
+  ])
+  response.json({ key: archived.key, name: archived.name, archivedAt: archived.archivedAt })
+})
+
+teamsRouter.post('/:key/restore', requireAdmin, async (request, response) => {
+  const team = await prisma.team.findFirst({ where: { key: request.params.key, archivedAt: { not: null } } })
+  if (!team) throw new HttpError(404, 'Archived team not found.')
+  const [restored] = await prisma.$transaction([
+    prisma.team.update({ where: { id: team.id }, data: { archivedAt: null } }),
+    recordAudit(prisma, request.user, 'team.restored', `Restored team ${team.name} (${team.key})`),
+  ])
+  response.json({ key: restored.key, name: restored.name, archivedAt: null })
 })

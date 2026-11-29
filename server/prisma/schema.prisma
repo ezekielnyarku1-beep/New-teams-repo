@@ -39,6 +39,7 @@ model User {
   email          String          @unique
   name           String
   role           Role            @default(MEMBER)
+  deactivatedAt  DateTime?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   memberships    TeamMember[]
@@ -49,6 +50,7 @@ model User {
   savedViews     SavedView[]
   notifications  Notification[]  @relation("NotificationRecipient")
   sentNotices    Notification[]  @relation("NotificationActor")
+  auditEntries   AuditEntry[]
 }
 
 model Team {
@@ -58,6 +60,7 @@ model Team {
   nextIssueNumber Int          @default(1)
   cycleWeeks      Int?
   cycleStartDate  DateTime?    @db.Date
+  archivedAt      DateTime?
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
   members         TeamMember[]
@@ -98,6 +101,7 @@ model Project {
   ownerId     String?
   startDate   DateTime? @db.Date
   targetDate  DateTime? @db.Date
+  archivedAt  DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   team        Team      @relation(fields: [teamId], references: [id])
@@ -221,4 +225,17 @@ model Notification {
   issue     Issue            @relation(fields: [issueId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+// What admins did to the workspace's structure and people. The summary is written when the action happens,
+// so it still reads correctly after the team, project or person it names is renamed or archived.
+model AuditEntry {
+  id        String   @id @default(uuid())
+  actorId   String
+  action    String
+  summary   String
+  createdAt DateTime @default(now())
+  actor     User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
 }

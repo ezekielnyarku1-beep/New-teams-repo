@@ -23,7 +23,7 @@ const views = [
   { value: 'board', label: 'Board' },
 ]
 
-export default function IssuesView({ title, filters, teamKey, cycleId, summary, initialFilter = emptyFilter, actions }) {
+export default function IssuesView({ title, filters, teamKey, cycleId, summary, initialFilter = emptyFilter, actions, headerProgress }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const [filter, setFilter] = useState(() => recall('filter', location.key) ?? initialFilter)
@@ -54,7 +54,7 @@ export default function IssuesView({ title, filters, teamKey, cycleId, summary, 
   return (
     <div className="issues-view">
       <div className="issues-view-main">
-        <PageHeader title={title} meta={meta}>
+        <PageHeader title={title} meta={meta} progress={headerProgress}>
           <IssueFilters issues={issues.data ?? []} filter={filter} onChange={setFilter} />
           <div className="segmented" role="group" aria-label="View">
             {views.map(option => (

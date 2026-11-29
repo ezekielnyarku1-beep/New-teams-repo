@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import ProgressBar from './ProgressBar.jsx'
+import ProgressSummary from './ProgressSummary.jsx'
 import ProjectFormDialog from './ProjectFormDialog.jsx'
 import { formatDateWithYear } from '../lib/format.js'
 import { useIsAdmin } from '../lib/queries.js'
@@ -22,7 +22,7 @@ export default function ProjectSummary({ project }) {
         </dd>
         <dt>Progress</dt>
         <dd>
-          <ProgressBar progress={project.progress} />
+          <ProgressSummary progress={project.progress} />
         </dd>
       </dl>
       {isAdmin && (

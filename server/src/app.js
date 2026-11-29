@@ -1,6 +1,8 @@
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
+import { rejectDeactivated } from './access.js'
+import { adminRouter } from './routes/admin.js'
 import { errorHandler, notFoundHandler } from './errors.js'
 import { issuesRouter } from './routes/issues.js'
 import { labelsRouter } from './routes/labels.js'
@@ -23,7 +25,7 @@ export function createApp({ clientOrigin, authenticate }) {
     response.json({ status: 'ok' })
   })
 
-  app.use('/api', express.json({ limit: '100kb' }), authenticate)
+  app.use('/api', express.json({ limit: '100kb' }), authenticate, rejectDeactivated)
   app.use('/api/me', meRouter)
   app.use('/api/teams', teamsRouter)
   app.use('/api/projects', projectsRouter)
@@ -34,6 +36,7 @@ export function createApp({ clientOrigin, authenticate }) {
   app.use('/api/views', viewsRouter)
   app.use('/api/notifications', notificationsRouter)
   app.use('/api/people', peopleRouter)
+  app.use('/api/admin', adminRouter)
 
   app.use(notFoundHandler)
   app.use(errorHandler)

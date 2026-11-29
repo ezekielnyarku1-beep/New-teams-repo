@@ -63,8 +63,8 @@ function useSaving(mutationFn, keysToRefresh) {
   })
 }
 
-export const useUpdateWorkspace = () => useSaving(api.updateWorkspace, ['workspace'])
-export const useUpdateUserRole = () => useSaving(({ id, role }) => api.updateUserRole(id, role), ['users', 'me'])
+export const useUpdateWorkspace = () => useSaving(api.updateWorkspace, ['workspace', 'audit'])
+export const useUpdateUserRole = () => useSaving(({ id, role }) => api.updateUserRole(id, role), ['users', 'me', 'audit'])
 export const useCreateTeam = () => useSaving(api.createTeam, ['teams', 'users'])
 export const useUpdateTeam = () => useSaving(({ key, fields }) => api.updateTeam(key, fields), ['teams', 'team', 'cycles', 'issues', 'issue'])
 export const useAddTeamMember = () => useSaving(({ key, userId }) => api.addTeamMember(key, userId), ['team', 'teams', 'users'])
@@ -156,4 +156,30 @@ export function useAddComment(identifier) {
     mutationFn: body => api.addComment(identifier, body),
     onSuccess: () => client.invalidateQueries({ queryKey: ['issue', identifier] }),
   })
+}
+
+// Admin controls in Settings. Each refreshes the lists it changes and the audit log.
+export const useArchived = () => useQuery({ queryKey: ['archived'], queryFn: api.getArchived })
+export const useAuditLog = () => useQuery({ queryKey: ['audit'], queryFn: api.getAuditLog, staleTime: 0 })
+export const useDeleteLabel = () => useSaving(api.deleteLabel, ['labels', 'issues', 'issue', 'audit'])
+export const useSetTeamArchived = () => useSaving(
+  ({ key, archived }) => (archived ? api.archiveTeam(key) : api.restoreTeam(key)),
+  [...workDataKeys, 'archived', 'audit', 'views'],
+)
+export const useSetProjectArchived = () => useSaving(
+  ({ id, archived }) => (archived ? api.archiveProject(id) : api.restoreProject(id)),
+  ['projects', 'project', 'archived', 'audit'],
+)
+export const useSetUserActive = () => useSaving(
+  ({ id, active }) => (active ? api.reactivateUser(id) : api.deactivateUser(id)),
+  ['users', 'team', 'teams', 'momentum', 'audit'],
+)
+
+export function useCommentActions(identifier) {
+  const client = useQueryClient()
+  const refresh = () => client.invalidateQueries({ queryKey: ['issue', identifier] })
+  return {
+    edit: useMutation({ mutationFn: ({ id, body }) => api.editComment(identifier, id, body), onSettled: refresh }),
+    remove: useMutation({ mutationFn: id => api.deleteComment(identifier, id), onSettled: () => Promise.all([refresh(), client.invalidateQueries({ queryKey: ['audit'] })]) }),
+  }
 }

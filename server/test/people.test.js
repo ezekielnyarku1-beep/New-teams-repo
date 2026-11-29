@@ -80,10 +80,12 @@ test('team momentum counts each member’s work today and this week', async () =
   assert.equal(row.commentsThisWeek, 1)
   assert.ok(row.lastActiveAt)
   assert.equal(row.recent.length, 3)
+  assert.deepEqual(row.daily, [0, 0, 0, 0, 0, 0, 3])
 
   const later = await server.call('GET', `/api/teams/ENG/momentum?today=${encodeURIComponent(new Date(Date.now() + 60000).toISOString())}`, { as: admin })
   assert.equal(later.body.members[0].actionsToday, 0)
   assert.equal(later.body.members[0].actionsThisWeek, 3)
+  assert.deepEqual(later.body.members[0].daily, [0, 0, 0, 0, 0, 3, 0])
 })
 
 test('only admins can see momentum, even for their own team, and a bad start time is a 400', async () => {

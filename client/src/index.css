@@ -11,10 +11,12 @@
   --priority-medium: light-dark(#876000, #edc457);
   --priority-low: light-dark(#237078, #76c9cf);
   --status-todo: light-dark(#7255a0, #b8a2e2);
+  /* Status colours are also used for text, so they keep text contrast; the brighter progress colours are for fills only. */
   --status-active: light-dark(#2862ad, #84b9ff);
   --status-done: light-dark(#257447, #75ce94);
-  --progress-done: light-dark(#08603b, #13a167);
-  --progress-active: light-dark(#184da4, #4788ed);
+  --progress-track: color-mix(in srgb, var(--mut) 28%, transparent);
+  --progress-done: light-dark(#1a9a4a, #24e56a);
+  --progress-active: light-dark(#245bff, #5495ff);
   --google-fill: light-dark(#ffffff, #131314);
   --google-stroke: light-dark(#747775, #8e918f);
   --google-text: light-dark(#1f1f1f, #e3e3e3);
@@ -305,3 +307,16 @@ kbd {
     min-width: var(--tap-target);
   }
 }
+
+.progress-ring { display: inline-flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
+.progress-ring svg { flex: none; overflow: visible; }
+.progress-ring-label { font-size: var(--text-small); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
+.progress-ring.is-complete .progress-ring-label { color: var(--status-done); }
+.progress-summary { display: grid; gap: var(--space-1); min-width: 0; }
+.progress-summary-caption { color: var(--mut); font-size: var(--text-small); }
+.project-header-progress { display: grid; gap: var(--space-1); font-size: var(--text-small); color: var(--mut); }
+@media (prefers-reduced-motion: no-preference) {
+  .progress-ring-done, .progress-ring-active { transition: stroke-dasharray 300ms ease, stroke-dashoffset 300ms ease; animation: ring-draw 800ms ease backwards; }
+  .progress-ring-active { animation-delay: 100ms; }
+}
+@keyframes ring-draw { from { stroke-dasharray: var(--empty-arc); } }

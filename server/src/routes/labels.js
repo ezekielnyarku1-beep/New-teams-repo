@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
 import { requireAdmin } from '../access.js'
+import { recordAudit } from '../audit.js'
 import { HttpError } from '../errors.js'
 import { isId, readBody, readColor, readText } from '../validation.js'
 
@@ -15,9 +16,10 @@ labelsRouter.get('/', async (request, response) => {
 
 labelsRouter.post('/', requireAdmin, async (request, response) => {
   const body = readBody(request)
-  const label = await prisma.label.create({
-    data: { name: readLabelName(body.name), color: readColor(body.color) },
-    select: labelSelect,
+  const label = await prisma.$transaction(async tx => {
+    const created = await tx.label.create({ data: { name: readLabelName(body.name), color: readColor(body.color) }, select: labelSelect })
+    await recordAudit(tx, request.user, 'label.created', `Created label ${created.name}`)
+    return created
   })
   response.status(201).json(label)
 })
@@ -29,5 +31,27 @@ labelsRouter.patch('/:id', requireAdmin, async (request, response) => {
   const data = {}
   if ('name' in body) data.name = readLabelName(body.name)
   if ('color' in body) data.color = readColor(body.color)
-  response.json(await prisma.label.update({ where: { id: label.id }, data, select: labelSelect }))
+  const [updated] = await prisma.$transaction([
+    prisma.label.update({ where: { id: label.id }, data, select: labelSelect }),
+    ...(data.name && data.name !== label.name
+      ? [recordAudit(prisma, request.user, 'label.renamed', `Renamed label ${label.name} to ${data.name}`)]
+      : []),
+  ])
+  response.json(updated)
+})
+
+// Deleting a label takes it off every issue that has it. The issues themselves stay as they are.
+labelsRouter.delete('/:id', requireAdmin, async (request, response) => {
+  const label = isId(request.params.id) && await prisma.label.findUnique({
+    where: { id: request.params.id },
+    include: { _count: { select: { issues: true } } },
+  })
+  if (!label) throw new HttpError(404, 'Label not found.')
+  const used = label._count.issues
+  const fromIssues = used ? ` (removed from ${used} issue${used === 1 ? '' : 's'})` : ''
+  await prisma.$transaction([
+    prisma.label.delete({ where: { id: label.id } }),
+    recordAudit(prisma, request.user, 'label.deleted', `Deleted label ${label.name}${fromIssues}`),
+  ])
+  response.status(204).end()
 })

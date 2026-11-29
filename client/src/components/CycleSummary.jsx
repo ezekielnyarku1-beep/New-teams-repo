@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import ProgressBar from './ProgressBar.jsx'
+import ProgressSummary from './ProgressSummary.jsx'
 import { formatDateRange } from '../lib/format.js'
 
 const stateLabels = { current: 'Current cycle', upcoming: 'Upcoming cycle', past: 'Finished cycle' }
@@ -20,7 +20,7 @@ export default function CycleSummary({ teamKey, cycle, showLinks }) {
         </dd>
         <dt>Progress</dt>
         <dd>
-          <ProgressBar progress={cycle.progress} />
+          <ProgressSummary progress={cycle.progress} />
         </dd>
       </dl>
     </section>

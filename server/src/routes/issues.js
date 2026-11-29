@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
 import { findVisibleIssue, findVisibleTeam, isAdmin, teamKeyOf, visibleTeamsWhere } from '../access.js'
+import { recordAudit } from '../audit.js'
 import { startOfTodayUtc, syncCycles } from '../cycles.js'
 import { HttpError } from '../errors.js'
 import { IssuePriority, IssueStatus } from '../generated/prisma/enums.ts'
@@ -15,6 +16,7 @@ import {
   serializeIssueDetail,
 } from '../serializers.js'
 import {
+  isId,
   readBody,
   readChoice,
   readId,
@@ -169,7 +171,10 @@ issuesRouter.delete('/:identifier', async (request, response) => {
   if (!isAdmin(request.user) && issue.activities[0]?.actorId !== request.user.id) {
     throw new HttpError(403, 'Only admins and the person who created this issue can delete it.')
   }
-  await prisma.issue.delete({ where: { id: issue.id } })
+  await prisma.$transaction([
+    prisma.issue.delete({ where: { id: issue.id } }),
+    recordAudit(prisma, request.user, 'issue.deleted', `Deleted issue ${request.params.identifier}: ${issue.title}`),
+  ])
   response.status(204).end()
 })
 
@@ -220,4 +225,32 @@ issuesRouter.post('/:identifier/comments', async (request, response) => {
   await notifyPeople(prisma, { issueId: issue.id, actorId: request.user.id, type: 'MENTIONED', userIds: mentioned })
   await notifyAboutComment(prisma, { issueId: issue.id, commentId: comment.id, actorId: request.user.id, assigneeId: issue.assigneeId, skipUserIds: mentioned })
   response.status(201).json(serializeComment(comment))
+})
+
+async function findComment(user, identifier, commentId) {
+  const issue = await findVisibleIssue(user, identifier)
+  const comment = isId(commentId) && await prisma.comment.findFirst({ where: { id: commentId, issueId: issue.id }, include: { author: personSelect } })
+  if (!comment) throw new HttpError(404, 'Comment not found.')
+  return comment
+}
+
+// Only the author can edit what they wrote.
+issuesRouter.patch('/:identifier/comments/:commentId', async (request, response) => {
+  const comment = await findComment(request.user, request.params.identifier, request.params.commentId)
+  if (comment.authorId !== request.user.id) throw new HttpError(403, 'Only the person who wrote this comment can edit it.')
+  const body = readText(readBody(request).body, 'Comment', { max: 5000 })
+  const updated = await prisma.comment.update({ where: { id: comment.id }, data: { body }, include: { author: personSelect } })
+  response.json(serializeComment(updated))
+})
+
+// The author can delete their own comment; admins can delete anyone's, and that goes in the audit log.
+issuesRouter.delete('/:identifier/comments/:commentId', async (request, response) => {
+  const comment = await findComment(request.user, request.params.identifier, request.params.commentId)
+  const own = comment.authorId === request.user.id
+  if (!own && !isAdmin(request.user)) throw new HttpError(403, 'Only admins and the person who wrote this comment can delete it.')
+  await prisma.$transaction([
+    prisma.comment.delete({ where: { id: comment.id } }),
+    ...(own ? [] : [recordAudit(prisma, request.user, 'comment.deleted', `Deleted a comment by ${comment.author.name} on ${request.params.identifier}`)]),
+  ])
+  response.status(204).end()
 })

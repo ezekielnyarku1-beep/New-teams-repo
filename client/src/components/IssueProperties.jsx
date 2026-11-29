@@ -1,3 +1,4 @@
+import ProgressRing from './ProgressRing.jsx'
 import { useState } from 'react'
 import Avatar from './Avatar.jsx'
 import LabelList from './LabelList.jsx'
@@ -28,7 +29,7 @@ export default function IssueProperties({ issue, onSave }) {
   ]
   const projectOptions = [
     { value: noneValue, label: 'No project' },
-    ...(projects.data ?? []).map(project => ({ value: project.id, label: project.name })),
+    ...(projects.data ?? []).map(project => ({ value: project.id, label: project.name, icon: <ProgressRing done={project.progress.donePercent} inProgress={project.progress.inProgressPercent} size={16} showLabel={false} /> })),
   ]
   const cycleOptions = [
     { value: noneValue, label: 'No cycle' },
@@ -107,7 +108,7 @@ export default function IssueProperties({ issue, onSave }) {
             value={issue.project?.id ?? noneValue}
             onChange={projectId => onSave({ projectId: projectId || null })}
             buttonClassName="property-button"
-            buttonContent={issue.project?.name ?? 'No project'}
+            buttonContent={<>{projectOptions.find(option => option.value === issue.project?.id)?.icon}{issue.project?.name ?? 'No project'}</>}
           />
         </dd>
         {(openCycles.length > 0 || issue.cycle) && (

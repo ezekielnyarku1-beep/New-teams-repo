@@ -3,10 +3,11 @@ import EmptyState from './EmptyState.jsx'
 import { People } from './EmptyPictures.jsx'
 import { useState } from 'react'
 import Avatar from './Avatar.jsx'
+import ConfirmDialog from './ConfirmDialog.jsx'
 import ContextLink from './ContextLink.jsx'
 import QueryState from './QueryState.jsx'
 import { formatDateWithYear } from '../lib/format.js'
-import { useAddTeamMember, useRemoveTeamMember, useTeam, useUpdateTeam } from '../lib/queries.js'
+import { useAddTeamMember, useRemoveTeamMember, useSetTeamArchived, useTeam, useUpdateTeam } from '../lib/queries.js'
 
 const todayString = () => new Date().toLocaleDateString('en-CA')
 
@@ -68,6 +69,8 @@ export default function TeamSettingsCard({ team, users }) {
   const removeMember = useRemoveTeamMember()
   const [name, setName] = useState(team.name)
   const [newMemberId, setNewMemberId] = useState('')
+  const [confirmArchive, setConfirmArchive] = useState(false)
+  const setArchived = useSetTeamArchived()
   const error = [updateTeam, addMember, removeMember].find(mutation => mutation.isError)?.error
 
   function saveName(event) {
@@ -98,7 +101,7 @@ export default function TeamSettingsCard({ team, users }) {
         <QueryState query={detail} label="members">
           {data => {
             const memberIds = new Set(data.members.map(member => member.id))
-            const others = users.filter(user => !memberIds.has(user.id))
+            const others = users.filter(user => !memberIds.has(user.id) && !user.deactivatedAt)
             return (
               <>
                 <ul className="settings-list">
@@ -150,7 +153,29 @@ export default function TeamSettingsCard({ team, users }) {
             )
           }}
         </QueryState>
+        <div className="settings-row settings-pair">
+          <div className="settings-row-main">
+            <strong>Archive team</strong>
+            <span className="settings-description">Hides {team.name}, its issues and projects from everyone. Nothing is deleted.</span>
+          </div>
+          <button type="button" className="button settings-danger" onClick={() => setConfirmArchive(true)}>
+            Archive<span className="visually-hidden"> {team.name}</span>
+          </button>
+        </div>
       </div>
+      {confirmArchive && (
+        <ConfirmDialog
+          title={`Archive ${team.name}?`}
+          confirmLabel="Archive team"
+          pending={setArchived.isPending}
+          error={setArchived.error}
+          onClose={() => { setConfirmArchive(false); setArchived.reset() }}
+          onConfirm={() => setArchived.mutate({ key: team.key, archived: true })}
+        >
+          <p>{team.key} issues, projects and cycles will be hidden from everyone, including admins. Nothing is deleted.</p>
+          <p>You can restore the team from this page at any time.</p>
+        </ConfirmDialog>
+      )}
     </article>
   )
 }

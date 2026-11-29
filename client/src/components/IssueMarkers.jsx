@@ -1,4 +1,5 @@
-import { Ban, ListTree } from 'lucide-react'
+import ProgressRing from './ProgressRing.jsx'
+import { Ban } from 'lucide-react'
 import { iconProps } from '../lib/icons.js'
 
 // Small markers shown on issue rows and board cards: blocked by an unfinished issue, and sub-issue progress.
@@ -14,7 +15,7 @@ export default function IssueMarkers({ issue }) {
       )}
       {issue.subIssues && (
         <span className="issue-marker" title={`${issue.subIssues.done} of ${issue.subIssues.total} sub-issues done`}>
-          <ListTree {...iconProps} size={14} />
+          <ProgressRing done={issue.subIssues.total ? Math.round(100 * issue.subIssues.done / issue.subIssues.total) : 0} size={14} showLabel={false} />
           {issue.subIssues.done}/{issue.subIssues.total}
         </span>
       )}

@@ -213,9 +213,7 @@
   font-weight: 500;
 }
 
-.status-icon.is-IN_PROGRESS path {
-  fill: currentColor;
-}
+
 
 .property-button {
   gap: var(--space-2);
@@ -617,6 +615,36 @@ span.priority-icon {
   gap: var(--space-2);
 }
 
+.comment-edited { font-size: var(--text-small); }
+
+/* Edit and delete stay faint until the comment is hovered or focused, so the thread reads cleanly. */
+.comment-actions {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+.comment:is(:hover, :focus-within) .comment-actions { opacity: 1; }
+@media (hover: none) { .comment-actions { opacity: 1; } }
+
+.comment-action {
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  color: var(--mut);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.comment-action:hover { color: var(--tx); background: var(--hover); }
+.comment-action.is-danger:hover { color: var(--danger); }
+
+.comment-edit { margin: var(--space-2) 0 0 calc(20px + var(--space-2)); justify-items: stretch; }
+.comment-edit-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+
 .activity-list {
   display: grid;
   gap: var(--space-2);
@@ -769,94 +797,6 @@ span.priority-icon {
   color: var(--mut);
 }
 
-.progress {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.progress-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.progress-track {
-  display: flex;
-  flex: 1;
-  gap: 2px;
-  min-width: 48px;
-  height: 6px;
-  overflow: hidden;
-  /* Mixed from the muted text colour so the track stays visible on hovered rows and in both themes. */
-  background: color-mix(in srgb, var(--mut) 20%, transparent);
-  border-radius: 999px;
-}
-
-.progress-done,
-.progress-active {
-  flex: none;
-  height: 100%;
-  border-radius: 999px;
-}
-
-.progress-done {
-  background: var(--progress-done);
-}
-
-.progress-active {
-  background: var(--progress-active);
-}
-
-.progress-percent {
-  flex: none;
-  min-width: 4ch;
-  font-size: var(--text-small);
-  font-weight: var(--weight-medium);
-  color: var(--tx);
-  text-align: right;
-}
-
-.progress.is-complete .progress-percent {
-  color: var(--progress-done);
-}
-
-.progress-caption {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  font-size: var(--text-small);
-  color: var(--mut);
-}
-
-.progress-key {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.progress-key::before {
-  content: "";
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-
-.progress-key.is-done::before { background: var(--progress-done); }
-.progress-key.is-active::before { background: var(--progress-active); }
-
-/* Table rows stay one line: bar and percentage only, the counts are in the hover title. */
-.project-row .progress-caption,
-.simple-row .progress-caption {
-  display: none;
-}
-
-.project-row .progress.is-empty .progress-caption,
-.simple-row .progress.is-empty .progress-caption {
-  display: flex;
-}
-
 .page-header-meta,
 .issue-group-heading,
 .issue-row-id,
@@ -865,7 +805,7 @@ span.priority-icon {
 .sidebar-badge,
 .project-row-date,
 .project-summary,
-.progress-percent,
+.progress-ring-label,
 .simple-row.is-cycle,
 .overview-due {
   font-variant-numeric: tabular-nums;
@@ -954,10 +894,7 @@ span.priority-icon {
     animation: fade-in var(--motion) ease-out both;
   }
 
-  .progress-done,
-  .progress-active {
-    transition: width var(--motion-slow) var(--ease-out);
-  }
+
 
   @keyframes page-enter {
     from { opacity: 0; translate: 0 4px; }
@@ -1285,7 +1222,7 @@ span.priority-icon {
     display: none;
   }
 
-  .project-row .progress {
+  .project-row .progress-ring {
     grid-column: 1 / -1;
   }
 
@@ -1301,7 +1238,7 @@ span.priority-icon {
     padding: var(--space-3) var(--page-padding);
   }
 
-  .simple-row .progress {
+  .simple-row .progress-ring {
     grid-column: 1 / -1;
   }
 
@@ -1657,13 +1594,15 @@ html:has(.navigation-drawer[open]) { overflow: hidden; }
   }
 }
 
+
+
 /* A quick pop when an issue is marked Done. */
 @media (prefers-reduced-motion: no-preference) {
   .status-icon.is-just-done {
     animation: done-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform-origin: center;
   }
 }
-
 @keyframes done-pop {
   0% { transform: scale(1); }
   40% { transform: scale(1.45); }

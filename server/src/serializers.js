@@ -39,7 +39,7 @@ export const issueDetailInclude = {
 }
 
 export function serializeUser(user) {
-  return { id: user.id, name: user.name, email: user.email, role: user.role }
+  return { id: user.id, name: user.name, email: user.email, role: user.role, deactivatedAt: user.deactivatedAt ?? null }
 }
 
 export function serializeIssue(issue) {
@@ -90,7 +90,9 @@ export function serializeIssueDetail(issue) {
 }
 
 export function serializeComment(comment) {
-  return { id: comment.id, body: comment.body, createdAt: comment.createdAt, author: comment.author }
+  // Edited when it changed more than a second after it was written (createdAt and updatedAt differ slightly on create).
+  const edited = comment.updatedAt && comment.updatedAt - comment.createdAt > 1000
+  return { id: comment.id, body: comment.body, createdAt: comment.createdAt, edited: Boolean(edited), author: comment.author }
 }
 
 export function serializeProject(project, progress) {
@@ -102,6 +104,7 @@ export function serializeProject(project, progress) {
     targetDate: toDateString(project.targetDate),
     team: project.team,
     owner: project.owner,
+    archivedAt: project.archivedAt ?? null,
     progress,
   }
 }

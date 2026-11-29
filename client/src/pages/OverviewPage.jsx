@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router'
 import IssueLink from '../components/IssueLink.jsx'
 import IssueContextMenu from '../components/IssueContextMenu.jsx'
 import PriorityIcon from '../components/PriorityIcon.jsx'
-import ProgressBar from '../components/ProgressBar.jsx'
+import ProgressSummary from '../components/ProgressSummary.jsx'
 import ProjectActionLink from '../components/ProjectActionLink.jsx'
 import QueryState from '../components/QueryState.jsx'
 import StatusIcon from '../components/StatusIcon.jsx'
@@ -117,7 +117,7 @@ export default function OverviewPage() {
             </div>
             <QueryState query={projects} label="projects">
               {data => {
-                // Every project with work left, including new ones with no issues yet (the bar says "No issues yet").
+                // Every project with work left, including new ones with no issues yet (the ring's caption says "No issues yet").
                 // Only finished projects, where every issue is done, are left out.
                 const active = data.filter(({ progress }) => progress.issueCount === 0 || progress.doneCount < progress.activeCount)
                 return active.length ? (
@@ -127,7 +127,7 @@ export default function OverviewPage() {
                         <ProjectActionLink className="overview-project" project={project} canEdit={isAdmin}>
                           <strong>{project.name}</strong>
                           <span className="overview-project-team">{project.team.name}</span>
-                          <ProgressBar progress={project.progress} />
+                          <ProgressSummary progress={project.progress} />
                         </ProjectActionLink>
                       </li>
                     ))}

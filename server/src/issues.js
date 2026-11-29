@@ -26,8 +26,8 @@ export async function checkIssueReferences(tx, teamId, { assigneeId, projectId, 
     if (!membership) throw new HttpError(400, 'The assignee must be a member of the team.')
   }
   if (projectId) {
-    const project = await tx.project.findFirst({ where: { id: projectId, teamId } })
-    if (!project) throw new HttpError(400, 'The project must belong to the same team.')
+    const project = await tx.project.findFirst({ where: { id: projectId, teamId, archivedAt: null } })
+    if (!project) throw new HttpError(400, 'The project must belong to the same team and not be archived.')
   }
   if (cycleId) {
     const cycle = await tx.cycle.findFirst({

@@ -1,15 +1,23 @@
 import { useState } from 'react'
-import { useUpdateLabel } from '../lib/queries.js'
+import ConfirmDialog from './ConfirmDialog.jsx'
+import { useDeleteLabel, useUpdateLabel } from '../lib/queries.js'
 
 export default function LabelSettingsRow({ label }) {
   const [name, setName] = useState(label.name)
   const [color, setColor] = useState(label.color)
+  const [confirming, setConfirming] = useState(false)
   const update = useUpdateLabel()
+  const remove = useDeleteLabel()
   const changed = name.trim() !== label.name || color !== label.color
 
   function submit(event) {
     event.preventDefault()
     if (name.trim() && changed) update.mutate({ id: label.id, fields: { name: name.trim(), color } })
+  }
+
+  function close() {
+    setConfirming(false)
+    remove.reset()
   }
 
   return (
@@ -37,9 +45,25 @@ export default function LabelSettingsRow({ label }) {
           <button type="submit" className="button" disabled={!changed || !name.trim() || update.isPending}>
             Save
           </button>
+          <button type="button" className="button settings-danger" onClick={() => setConfirming(true)}>
+            Delete<span className="visually-hidden"> {label.name}</span>
+          </button>
         </div>
       </form>
       {update.isError && <p className="settings-feedback inline-error" role="alert">{update.error.message}</p>}
+      {confirming && (
+        <ConfirmDialog
+          title={`Delete the ${label.name} label?`}
+          confirmLabel="Delete label"
+          danger
+          pending={remove.isPending}
+          error={remove.error}
+          onClose={close}
+          onConfirm={() => remove.mutate(label.id)}
+        >
+          <p>It will be taken off every issue that has it. The issues themselves won’t change. This can’t be undone.</p>
+        </ConfirmDialog>
+      )}
     </li>
   )
 }
