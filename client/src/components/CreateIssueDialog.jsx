@@ -7,7 +7,7 @@ import PriorityIcon from './PriorityIcon.jsx'
 import StatusIcon from './StatusIcon.jsx'
 import QueryState from './QueryState.jsx'
 import { priorities, statuses } from '../lib/issueOptions.js'
-import { useCreateIssue, useProjects, useTeams } from '../lib/queries.js'
+import { useCreateIssue, useMe, useProjects, useTeam, useTeams } from '../lib/queries.js'
 
 // Opened from a project page, the dialog starts in that project and its team, so the new issue shows up there.
 function initialTeamKey(teams, defaultTeamKey, project) {
@@ -15,7 +15,7 @@ function initialTeamKey(teams, defaultTeamKey, project) {
   return teams.some(team => team.key === defaultTeamKey) ? defaultTeamKey : teams[0].key
 }
 
-function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, onClose }) {
+function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, assignToMe = false, onClose }) {
   const createIssue = useCreateIssue()
   const [fields, setFields] = useState(() => {
     const startProject = projects.find(project => project.id === projectId)
@@ -28,6 +28,11 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
       priority: 'NO_PRIORITY',
     }
   })
+  const [mine, setMine] = useState(assignToMe)
+  const me = useMe().data
+  const team = useTeam(fields.teamKey)
+  // Only team members can be assigned, so the option shows for teams the person is in.
+  const canAssignMe = Boolean(me && team.data?.members.some(member => member.id === me.id))
   const set = name => event => setFields(current => ({ ...current, [name]: event.target.value }))
   const teamProjects = projects.filter(project => project.team.key === fields.teamKey)
 
@@ -46,7 +51,12 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
     if (!fields.title.trim() || createIssue.isPending) return
     const inCycle = cycleId && fields.teamKey === defaultTeamKey
     const { projectId: chosenProject, ...rest } = fields
-    createIssue.mutate({ ...rest, ...(chosenProject && { projectId: chosenProject }), ...(inCycle && { cycleId }) }, { onSuccess: onClose })
+    createIssue.mutate({
+      ...rest,
+      ...(chosenProject && { projectId: chosenProject }),
+      ...(inCycle && { cycleId }),
+      ...(mine && canAssignMe && { assigneeId: me.id }),
+    }, { onSuccess: onClose })
   }
 
   return (
@@ -95,6 +105,12 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
           ))}
         </FieldPicker>
       </label>
+      {canAssignMe && (
+        <label className="dialog-checkbox">
+          <input type="checkbox" checked={mine} onChange={event => setMine(event.target.checked)} />
+          Assign to me
+        </label>
+      )}
       <label>
         Title
         <input className="input" value={fields.title} onChange={set('title')} maxLength={200} required autoFocus data-autofocus />
@@ -120,7 +136,7 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
   )
 }
 
-export default function CreateIssueDialog({ defaultTeamKey, cycleId, projectId, onClose }) {
+export default function CreateIssueDialog({ defaultTeamKey, cycleId, projectId, assignToMe, onClose }) {
   const teams = useTeams()
   const projects = useProjects()
   return (
@@ -136,6 +152,7 @@ export default function CreateIssueDialog({ defaultTeamKey, cycleId, projectId, 
                   defaultTeamKey={defaultTeamKey}
                   cycleId={cycleId}
                   projectId={projectId}
+                  assignToMe={assignToMe}
                   onClose={onClose}
                 />
               )}

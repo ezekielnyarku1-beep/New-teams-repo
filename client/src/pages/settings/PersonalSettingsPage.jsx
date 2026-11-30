@@ -1,8 +1,9 @@
 import FieldPicker from '../../components/FieldPicker.jsx'
 import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useOutletContext } from 'react-router'
 import QueryState from '../../components/QueryState.jsx'
-import { appearances, getAppearance, saveAppearance } from '../../lib/appearance.js'
+import { appearances, getAppearance, changeAppearance as switchAppearance } from '../../lib/appearance.js'
 import { useMe } from '../../lib/queries.js'
 
 function Preferences() {
@@ -11,8 +12,12 @@ function Preferences() {
 
   function changeAppearance(event) {
     const selection = event.target.value
-    setAppearance(selection)
-    setSaved(saveAppearance(selection))
+    switchAppearance(selection, saved => {
+      flushSync(() => {
+        setAppearance(selection)
+        setSaved(saved)
+      })
+    }, document.getElementById('appearance'))
   }
 
   return (

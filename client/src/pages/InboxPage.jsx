@@ -7,7 +7,7 @@ import PageHeader from '../components/PageHeader.jsx'
 import QueryState from '../components/QueryState.jsx'
 import StatusIcon from '../components/StatusIcon.jsx'
 import { formatDateTime } from '../lib/format.js'
-import { useMarkAllNotificationsRead, useMarkNotification, useNotifications } from '../lib/queries.js'
+import { useNotifications, useUpdateInbox } from '../lib/queries.js'
 
 const actions = {
   ASSIGNED: 'assigned you',
@@ -18,16 +18,15 @@ const actions = {
 
 export default function InboxPage() {
   const notifications = useNotifications()
-  const mark = useMarkNotification()
-  const markAll = useMarkAllNotificationsRead()
+  const mark = useUpdateInbox()
   const unreadCount = notifications.data?.unreadCount ?? 0
-  const error = mark.error ?? markAll.error
+  const error = mark.error
 
   return (
     <div className="inbox-page">
       <PageHeader title="Inbox" meta={notifications.data && `${unreadCount} unread`}>
         {unreadCount > 0 && (
-          <button type="button" className="button" disabled={markAll.isPending} onClick={() => markAll.mutate()}>
+          <button type="button" className="button" disabled={mark.isPending} onClick={() => mark.mutate()}>
             Mark all as read
           </button>
         )}
@@ -51,7 +50,8 @@ export default function InboxPage() {
                       icon: notification.read ? Circle : Check,
                       run: () => mark.mutate({ id: notification.id, read: !notification.read }),
                     }]}
-                    onClick={() => {
+                    onClick={event => {
+                      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                       if (!notification.read) mark.mutate({ id: notification.id, read: true })
                     }}
                   >
@@ -64,7 +64,7 @@ export default function InboxPage() {
                       </span>
                       <span className="inbox-title">
                         <StatusIcon status={notification.issue.status} />
-                        {notification.issue.title}
+                        <span>{notification.issue.title}</span>
                       </span>
                     </span>
                     <time className="inbox-time" dateTime={notification.createdAt}>

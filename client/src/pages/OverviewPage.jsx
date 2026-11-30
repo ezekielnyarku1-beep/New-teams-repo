@@ -1,6 +1,5 @@
 import EmptyState from '../components/EmptyState.jsx'
 import { Checklist, Folder } from '../components/EmptyPictures.jsx'
-import { useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import IssueLink from '../components/IssueLink.jsx'
 import IssueContextMenu from '../components/IssueContextMenu.jsx'
@@ -31,15 +30,13 @@ export default function OverviewPage() {
   const isAdmin = useIsAdmin()
   const { openCreateIssue } = useShell()
 
-  const setParam = useCallback((key, value) => {
-    setParams(current => {
-      const next = new URLSearchParams(current)
-      if (value) next.set(key, value)
-      else next.delete(key)
-      return next
-    })
-  }, [setParams])
-
+  function changeScope(showTeam) {
+    if (showTeam === teamView) return
+    const next = new URLSearchParams(params)
+    if (showTeam) next.set('scope', 'team')
+    else next.delete('scope')
+    setParams(next)
+  }
 
   return (
     <div className="overview">
@@ -47,8 +44,8 @@ export default function OverviewPage() {
         <header className="overview-header">
           <h1>Overview</h1>
           <div className="segmented" role="group" aria-label="Work scope">
-            <button type="button" aria-pressed={!teamView} onClick={() => setParam('scope', null)}>My work</button>
-            <button type="button" aria-pressed={teamView} onClick={() => setParam('scope', 'team')}>Team</button>
+            <button type="button" aria-pressed={!teamView} onClick={() => changeScope(false)}>My work</button>
+            <button type="button" aria-pressed={teamView} onClick={() => changeScope(true)}>Team</button>
           </div>
           <button type="button" className="button is-primary" onClick={() => openCreateIssue()}>New issue</button>
         </header>
@@ -102,7 +99,7 @@ export default function OverviewPage() {
                 ) : (
                   <EmptyState illustration={Checklist} title="No open priorities" description={teamView ? 'No open issues across your teams.' : 'You have no open assigned issues.'}>
                     <button type="button" className="button is-primary" onClick={() => openCreateIssue()}>New issue</button>
-                    {!teamView && <button type="button" className="button" onClick={() => setParam('scope', 'team')}>See team priorities</button>}
+                    {!teamView && <button type="button" className="button" onClick={() => changeScope(true)}>See team priorities</button>}
                   </EmptyState>
                 )
               }}

@@ -20,6 +20,11 @@
   --google-fill: light-dark(#ffffff, #131314);
   --google-stroke: light-dark(#747775, #8e918f);
   --google-text: light-dark(#1f1f1f, #e3e3e3);
+  --shadow-soft: rgb(0 0 0 / 0.08);
+  --shadow-raised: light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.46));
+  --shadow-menu: rgb(0 0 0 / 0.12);
+  --shadow-mobile: rgb(0 0 0 / 0.06);
+  --backdrop: rgb(0 0 0 / 0.3);
 
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
   --text-base: 13px;
@@ -80,6 +85,20 @@
 
 :root[data-appearance="dark"] {
   color-scheme: dark;
+}
+
+/* Theme switch: themeTransition.js grows the new theme out in a circle, so the default crossfade is turned off. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Hover colour fades would otherwise replay inside the new theme as it is revealed. */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
 }
 
 *,

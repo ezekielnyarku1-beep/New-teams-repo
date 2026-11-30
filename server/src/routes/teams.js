@@ -155,6 +155,15 @@ teamsRouter.delete('/:key/members/:userId', requireAdmin, async (request, respon
     if (!count) throw notMember
     await tx.savedView.deleteMany({ where: { teamId: team.id, ownerId: userId, owner: { role: 'MEMBER' } } })
     const user = await tx.user.findUnique({ where: { id: userId }, select: { name: true } })
+    // Only team members can be assigned. Their issues here are unassigned (and it shows in each issue's history), so they
+    // do not sit with someone who can no longer open them, out of sight of that person's "My issues".
+    const assigned = await tx.issue.findMany({ where: { teamId: team.id, assigneeId: userId }, select: { id: true } })
+    if (assigned.length) {
+      await tx.issue.updateMany({ where: { id: { in: assigned.map(issue => issue.id) } }, data: { assigneeId: null } })
+      await tx.issueActivity.createMany({
+        data: assigned.map(issue => ({ issueId: issue.id, actorId: request.user.id, field: 'assignee', fromValue: user.name, toValue: null })),
+      })
+    }
     await recordAudit(tx, request.user, 'team.member-removed', `Removed ${user.name} from ${team.name}`)
   }, { maxWait: 10000, timeout: 20000 })
   response.json(await loadMembers(team.id))

@@ -82,8 +82,16 @@ export function useDeleteView() {
     onSettled: () => client.invalidateQueries({ queryKey: ['views'] }),
   })
 }
-export const useMarkNotification = () => useSaving(({ id, read }) => api.markNotification(id, read), ['notifications'])
-export const useMarkAllNotificationsRead = () => useSaving(api.markAllNotificationsRead, ['notifications'])
+export function useUpdateInbox() {
+  const client = useQueryClient()
+  return useMutation({
+    scope: { id: 'inbox-read-state' },
+    mutationFn: change => change
+      ? api.markNotification(change.id, change.read)
+      : api.markAllNotificationsRead(),
+    onSettled: () => client.invalidateQueries({ queryKey: ['notifications'] }),
+  })
+}
 export const useSaveProject = () => useSaving(
   ({ id, fields }) => (id ? api.updateProject(id, fields) : api.createProject(fields)),
   ['projects', 'project'],

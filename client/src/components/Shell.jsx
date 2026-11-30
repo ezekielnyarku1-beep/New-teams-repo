@@ -51,11 +51,13 @@ export default function Shell() {
   const pageTeamKey = matchPath('/team/:teamKey', pathname)?.params.teamKey ?? ''
   // On a project page every way of opening "New issue" (button, sidebar, the C shortcut) starts in that project.
   const pageProjectId = matchPath('/projects/:projectId', pathname)?.params.projectId ?? null
+  // On My issues a new issue starts assigned to you, so it shows up in the list you made it from.
+  const onMyIssues = Boolean(matchPath('/my-issues', pathname))
 
   const openCreateIssue = useCallback(
     (teamKey, cycleId = null) =>
-      setCreateIssue({ open: true, teamKey: teamKey ?? pageTeamKey, cycleId, projectId: pageProjectId }),
-    [pageTeamKey, pageProjectId],
+      setCreateIssue({ open: true, teamKey: teamKey ?? pageTeamKey, cycleId, projectId: pageProjectId, assignToMe: onMyIssues }),
+    [pageTeamKey, pageProjectId, onMyIssues],
   )
   const shell = useMemo(() => ({
     openCreateIssue,
@@ -99,6 +101,7 @@ export default function Shell() {
           defaultTeamKey={createIssue.teamKey}
           cycleId={createIssue.cycleId}
           projectId={createIssue.projectId}
+          assignToMe={createIssue.assignToMe}
           onClose={() => setCreateIssue({ open: false, teamKey: '', cycleId: null, projectId: null })}
         />
       )}

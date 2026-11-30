@@ -203,3 +203,60 @@ test('issues say who created them, and only admins or the creator can delete the
   assert.equal((await server.call('DELETE', `/api/issues/ENG-${others.number}`, { as: admin })).status, 204)
   assert.equal(await prisma.comment.count(), 0)
 })
+
+test('my issues: everything assigned to me in my teams, done ones included, and nothing else', async () => {
+  await prisma.teamMember.create({ data: { teamId: fixtures.des.id, userId: fixtures.engUser.id } })
+  const me = fixtures.engUser.id
+  await addIssue(fixtures.eng, fixtures.engUser, { title: 'Eng open', status: 'TODO', assigneeId: me })
+  await addIssue(fixtures.eng, fixtures.engUser, { title: 'Eng done', status: 'DONE', assigneeId: me })
+  await addIssue(fixtures.des, fixtures.desUser, { title: 'Des open', status: 'IN_PROGRESS', assigneeId: me })
+  await addIssue(fixtures.eng, fixtures.engUser, { title: 'Unassigned', status: 'TODO' })
+  await addIssue(fixtures.des, fixtures.desUser, { title: 'Someone else', status: 'TODO', assigneeId: fixtures.desUser.id })
+
+  const mine = await server.call('GET', '/api/issues?assignee=me', { as: engMember })
+  assert.equal(mine.status, 200)
+  assert.deepEqual(mine.body.map(issue => issue.title).sort(), ['Des open', 'Eng done', 'Eng open'])
+  assert.ok(mine.body.every(issue => issue.assignee.id === me))
+
+  // An archived team's issues are hidden everywhere, My issues included.
+  await prisma.team.update({ where: { id: fixtures.des.id }, data: { archivedAt: new Date() } })
+  const afterArchive = await server.call('GET', '/api/issues?assignee=me', { as: engMember })
+  assert.deepEqual(afterArchive.body.map(issue => issue.title).sort(), ['Eng done', 'Eng open'])
+})
+
+test('my issues: an issue created as assigned to me shows up there, and one created without an assignee does not', async () => {
+  const assigned = await server.call('POST', '/api/issues', {
+    as: engMember,
+    body: { teamKey: 'ENG', title: 'Made on My issues', status: 'TODO', assigneeId: fixtures.engUser.id },
+  })
+  assert.equal(assigned.status, 201)
+  await server.call('POST', '/api/issues', { as: engMember, body: { teamKey: 'ENG', title: 'No assignee', status: 'TODO' } })
+  const mine = await server.call('GET', '/api/issues?assignee=me', { as: engMember })
+  assert.deepEqual(mine.body.map(issue => issue.title), ['Made on My issues'])
+  // Assigning to someone outside the team is refused, which is why the dialog only offers "Assign to me" in your teams.
+  const outsider = await server.call('POST', '/api/issues', {
+    as: admin,
+    body: { teamKey: 'ENG', title: 'Admin is not in ENG', status: 'TODO', assigneeId: fixtures.adminUser.id },
+  })
+  assert.equal(outsider.status, 400)
+})
+
+test('my issues: leaving a team unassigns my issues there and notes it in their history, other teams untouched', async () => {
+  await prisma.teamMember.create({ data: { teamId: fixtures.des.id, userId: fixtures.engUser.id } })
+  const me = fixtures.engUser.id
+  const desIssue = await addIssue(fixtures.des, fixtures.desUser, { title: 'Des work', status: 'TODO', assigneeId: me })
+  await addIssue(fixtures.eng, fixtures.engUser, { title: 'Eng work', status: 'TODO', assigneeId: me })
+  await addIssue(fixtures.des, fixtures.desUser, { title: 'Des other', status: 'TODO', assigneeId: fixtures.desUser.id })
+
+  const removed = await server.call('DELETE', `/api/teams/DES/members/${me}`, { as: admin })
+  assert.equal(removed.status, 200)
+
+  const mine = await server.call('GET', '/api/issues?assignee=me', { as: engMember })
+  assert.deepEqual(mine.body.map(issue => issue.title), ['Eng work'])
+  const desList = await server.call('GET', '/api/issues?team=DES', { as: desMember })
+  const byTitle = Object.fromEntries(desList.body.map(issue => [issue.title, issue.assignee?.name ?? null]))
+  assert.deepEqual(byTitle, { 'Des work': null, 'Des other': 'Des Person' })
+
+  const history = await prisma.issueActivity.findMany({ where: { issueId: desIssue.id, field: 'assignee' } })
+  assert.deepEqual(history.map(entry => [entry.fromValue, entry.toValue, entry.actorId]), [['Eng Person', null, fixtures.adminUser.id]])
+})

@@ -1,4 +1,4 @@
-import { dayMs, formatShortDate, localDay } from './format.js'
+import { formatShortDate, localDay } from './format.js'
 import { priorityLabel, statusLabel } from './issueOptions.js'
 
 // Plain-language description of one recorded change, shared by an issue's history and a member's activity feed.
@@ -21,9 +21,10 @@ export function describeChange({ field, fromValue, toValue }, target = 'this') {
 
 // "Today", "Yesterday", or a date, for a local YYYY-MM-DD day.
 export function dayHeading(day) {
-  const now = Date.now()
-  if (day === localDay(now)) return 'Today'
-  if (day === localDay(now - dayMs)) return 'Yesterday'
+  const date = new Date()
+  if (day === localDay(date)) return 'Today'
+  date.setDate(date.getDate() - 1)
+  if (day === localDay(date)) return 'Yesterday'
   return new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
 }
 

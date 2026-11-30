@@ -84,7 +84,7 @@
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 10px;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.08), 0 12px 28px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.46));
+  box-shadow: 0 2px 6px var(--shadow-soft), 0 12px 28px var(--shadow-raised);
 }
 
 .popover-panel {
@@ -397,7 +397,7 @@ span.priority-icon {
   position: relative;
   z-index: 10;
   cursor: grabbing;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.08);
+  box-shadow: 0 4px 12px var(--shadow-soft);
 }
 
 .board-card-top {
@@ -670,7 +670,7 @@ span.priority-icon {
 }
 
 .dialog::backdrop {
-  background: rgb(0 0 0 / 0.3);
+  background: var(--backdrop);
 }
 
 .dialog.is-command {
@@ -693,6 +693,14 @@ span.priority-icon {
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
   color: var(--mut);
+}
+
+.dialog-form label.dialog-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--tx);
+  cursor: pointer;
 }
 
 .issue-field-label {
@@ -822,7 +830,7 @@ span.priority-icon {
 
   .board-card:hover:not(.is-dragging) {
     translate: 0 var(--lift);
-    box-shadow: 0 2px 6px rgb(0 0 0 / 0.06);
+    box-shadow: 0 2px 6px var(--shadow-mobile);
   }
 
   .shell-main > *,
@@ -1011,6 +1019,7 @@ span.priority-icon {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .inbox-text strong {
@@ -1019,14 +1028,13 @@ span.priority-icon {
 
 .inbox-title {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-2);
   min-width: 0;
-  overflow: hidden;
   color: var(--mut);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
+
+.inbox-title svg { flex-shrink: 0; align-self: flex-start; margin-top: 0.15em; }
 
 .inbox-item.is-unread .inbox-title {
   color: var(--tx);
