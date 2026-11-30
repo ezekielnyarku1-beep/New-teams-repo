@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
 import { hideUnseenIssueKeys, isAdmin, visibleTeamKeys, visibleTeamsWhere } from '../access.js'
-import { loadFeed, maxFeedDays, readSince } from '../activityFeed.js'
+import { countFeed, loadFeed, maxFeedDays, readSince } from '../activityFeed.js'
 import { addDays } from '../cycles.js'
 import { HttpError } from '../errors.js'
 import { teamSelect } from '../serializers.js'
@@ -32,7 +32,11 @@ peopleRouter.get('/:id', async (request, response) => {
   const since = readSince(request.query.since, addDays(new Date(), -14))
   if (since < addDays(new Date(), -(maxFeedDays + 1))) throw new HttpError(400, `Activity goes back at most ${maxFeedDays} days.`)
   const visibleKeys = await visibleTeamKeys(viewer)
-  const events = await loadFeed({ userId: person.id, teamWhere: visibleTeamsWhere(viewer), since, hideEntry: entry => hideUnseenIssueKeys(entry, visibleKeys) })
+  const teamWhere = visibleTeamsWhere(viewer)
+  const [events, counts] = await Promise.all([
+    loadFeed({ userId: person.id, teamWhere, since, hideEntry: entry => hideUnseenIssueKeys(entry, visibleKeys) }),
+    countFeed({ userId: person.id, teamWhere, since }),
+  ])
 
   response.json({
     id: person.id,
@@ -41,5 +45,7 @@ peopleRouter.get('/:id', async (request, response) => {
     joinedAt: person.createdAt.toISOString(),
     teams: person.memberships.map(membership => membership.team),
     events,
+    // Totals for the whole period; `events` holds at most the newest 500.
+    counts,
   })
 })

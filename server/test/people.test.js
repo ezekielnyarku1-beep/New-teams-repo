@@ -1,7 +1,7 @@
 import { after, before, beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { prisma } from '../src/db.js'
-import { admin, createFixtures, desMember, engMember, resetDatabase, startServer } from './helpers.js'
+import { addIssue, admin, createFixtures, desMember, engMember, resetDatabase, startServer } from './helpers.js'
 
 let server
 let fixtures
@@ -95,4 +95,58 @@ test('only admins can see momentum, even for their own team, and a bad start tim
   assert.equal(missing.status, 404)
   const bad = await server.call('GET', '/api/teams/ENG/momentum?today=nope', { as: admin })
   assert.equal(bad.status, 400)
+})
+
+test('my activity: totals count everything in the period, even past the 500 events sent', async () => {
+  const me = fixtures.engUser
+  const issue = await addIssue(fixtures.eng, me, { title: 'Busy', status: 'TODO' })
+  const now = Date.now()
+  const changes = Array.from({ length: 520 }, (_, index) => ({
+    issueId: issue.id,
+    actorId: me.id,
+    field: index % 4 === 0 ? 'status' : 'priority',
+    fromValue: 'TODO',
+    toValue: index % 4 === 0 ? 'DONE' : 'HIGH',
+    createdAt: new Date(now - index * 1000),
+  }))
+  await prisma.issueActivity.createMany({ data: changes })
+  await prisma.comment.createMany({ data: [1, 2, 3].map(n => ({ issueId: issue.id, authorId: me.id, body: `Note ${n}` })) })
+
+  const response = await server.call('GET', `/api/people/${me.id}`, { as: engMember })
+  assert.equal(response.status, 200)
+  assert.equal(response.body.events.length, 500)
+  // 520 changes + the "created" entry + 3 comments; 130 of the changes moved it to Done.
+  assert.deepEqual(response.body.counts, { actions: 524, completed: 130, comments: 3, updates: 391 })
+})
+
+test('my activity: the start of the period comes from the page, so only whole days are shown', async () => {
+  const me = fixtures.engUser
+  const issue = await addIssue(fixtures.eng, me, { title: 'Old and new', status: 'TODO' })
+  const start = new Date(Date.now() - 13 * 86400000)
+  start.setUTCHours(0, 0, 0, 0)
+  await prisma.issueActivity.createMany({
+    data: [
+      { issueId: issue.id, actorId: me.id, field: 'title', fromValue: 'A', toValue: 'Before', createdAt: new Date(start.getTime() - 60000) },
+      { issueId: issue.id, actorId: me.id, field: 'title', fromValue: 'B', toValue: 'After', createdAt: new Date(start.getTime() + 60000) },
+    ],
+  })
+  const response = await server.call('GET', `/api/people/${me.id}?since=${encodeURIComponent(start.toISOString())}`, { as: engMember })
+  assert.equal(response.status, 200)
+  const titles = response.body.events.filter(event => event.field === 'title').map(event => event.toValue)
+  assert.deepEqual(titles, ['After'])
+  assert.equal(response.body.counts.actions, response.body.events.length)
+  const tooOld = await server.call('GET', `/api/people/${me.id}?since=${encodeURIComponent(new Date(Date.now() - 40 * 86400000).toISOString())}`, { as: engMember })
+  assert.equal(tooOld.status, 400)
+})
+
+test('my activity: totals only count work in teams the viewer can see', async () => {
+  await prisma.teamMember.create({ data: { teamId: fixtures.des.id, userId: fixtures.engUser.id } })
+  await addIssue(fixtures.eng, fixtures.engUser, { title: 'Eng', status: 'TODO' })
+  await addIssue(fixtures.des, fixtures.engUser, { title: 'Des', status: 'TODO' })
+  const mate = await prisma.user.create({ data: { email: 'mate@test.example', name: 'Team Mate' } })
+  await prisma.teamMember.create({ data: { teamId: fixtures.eng.id, userId: mate.id } })
+  const asMate = await server.call('GET', `/api/people/${fixtures.engUser.id}`, { as: 'mate@test.example' })
+  assert.equal(asMate.body.counts.actions, 1)
+  const asSelf = await server.call('GET', `/api/people/${fixtures.engUser.id}`, { as: engMember })
+  assert.equal(asSelf.body.counts.actions, 2)
 })

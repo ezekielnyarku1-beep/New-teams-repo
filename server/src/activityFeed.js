@@ -56,6 +56,19 @@ export async function loadFeed({ userId, teamWhere, since, limit = 500, hideEntr
 }
 
 
+// True totals for the same period as loadFeed, which stops at `limit` events. Without these, a busy member's page would
+// show the cap (500) as their number of actions.
+export async function countFeed({ userId, teamWhere, since }) {
+  const issue = { team: teamWhere }
+  const activityWhere = { actorId: userId, createdAt: { gte: since }, issue }
+  const [activities, completed, comments] = await Promise.all([
+    prisma.issueActivity.count({ where: activityWhere }),
+    prisma.issueActivity.count({ where: { ...activityWhere, field: 'status', toValue: 'DONE' } }),
+    prisma.comment.count({ where: { authorId: userId, createdAt: { gte: since }, issue } }),
+  ])
+  return { actions: activities + comments, completed, comments, updates: activities - completed }
+}
+
 // Counts for one member: everything they did, and how many issues they moved to Done.
 export function summarize(events, todayStart) {
   const today = todayStart.toISOString()

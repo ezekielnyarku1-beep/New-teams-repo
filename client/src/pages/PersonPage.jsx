@@ -8,7 +8,7 @@ import { Activity } from '../components/EmptyPictures.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import QueryState from '../components/QueryState.jsx'
 import { dayHeading, describeChange, groupByDay } from '../lib/activityText.js'
-import { countOf } from '../lib/format.js'
+import { countOf, localDay } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
 import { useMe, usePerson } from '../lib/queries.js'
 import './activity.css'
@@ -16,12 +16,21 @@ import './activity.css'
 const issueMark = '\u0000'
 const isCompleted = event => event.field === 'status' && event.toValue === 'DONE'
 const isComment = event => event.kind === 'commented'
+// `count` names the server total for each filter, which covers the whole period even past the 500 events sent.
 const filters = [
-  { id: 'all', label: 'All activity', matches: () => true },
-  { id: 'updates', label: 'Updates', matches: event => !isComment(event) && !isCompleted(event) },
-  { id: 'completed', label: 'Completed', matches: isCompleted },
-  { id: 'comments', label: 'Comments', matches: isComment },
+  { id: 'all', label: 'All activity', count: 'actions', matches: () => true },
+  { id: 'updates', label: 'Updates', count: 'updates', matches: event => !isComment(event) && !isCompleted(event) },
+  { id: 'completed', label: 'Completed', count: 'completed', matches: isCompleted },
+  { id: 'comments', label: 'Comments', count: 'comments', matches: isComment },
 ]
+const feedDays = 14
+
+// Midnight, local time, at the start of the oldest of the last 14 days (today included), so every day shown is whole.
+function startOfFeed(today) {
+  const start = new Date(`${today}T00:00:00`)
+  start.setDate(start.getDate() - (feedDays - 1))
+  return start.toISOString()
+}
 
 function EventText({ event }) {
   const { identifier } = event.issue
@@ -41,8 +50,13 @@ function ActivityContent({ data, isMe, refreshError, retry, isFetching }) {
   const selected = filters.find(item => item.id === filter)
   const visible = data.events.filter(selected.matches)
   const days = groupByDay(visible, event => event.at)
-  const done = data.events.filter(isCompleted).length
-  const comments = data.events.filter(isComment).length
+  const countFor = item => data.counts?.[item.count] ?? data.events.filter(item.matches).length
+  const total = countFor(filters[0])
+  const done = countFor(filters[2])
+  const comments = countFor(filters[3])
+  // The server sends at most the newest 500 events; the totals above still count everything.
+  const shownAll = data.events.length >= total
+  const teamNames = data.teams.map(team => team.name).join(' · ')
 
   function showAllActivity() {
     setFilter('all')
@@ -51,7 +65,7 @@ function ActivityContent({ data, isMe, refreshError, retry, isFetching }) {
 
   return (
     <>
-      <PageHeader title={isMe ? 'My activity' : data.name} meta={data.teams.map(team => team.name).join(' · ') || 'No shared teams'} />
+      <PageHeader title={isMe ? 'My activity' : data.name} meta={teamNames || (isMe ? 'Not in a team yet' : 'No shared teams')} />
       <div className="activity-content">
         <section className="activity-overview" aria-label="Activity summary for the last 14 days">
           <div className="activity-overview-heading">
@@ -65,7 +79,7 @@ function ActivityContent({ data, isMe, refreshError, retry, isFetching }) {
             <span className="activity-period"><CalendarDays {...iconProps} />Last 14 days</span>
           </div>
           <dl className="activity-stats">
-            <div><dt><ActivityIcon {...iconProps} />Total actions</dt><dd>{data.events.length}</dd></div>
+            <div><dt><ActivityIcon {...iconProps} />Total actions</dt><dd>{total}</dd></div>
             <div><dt><CheckCheck {...iconProps} />Completed</dt><dd>{done}</dd></div>
             <div><dt><MessageSquare {...iconProps} />Comments</dt><dd>{comments}</dd></div>
           </dl>
@@ -74,12 +88,14 @@ function ActivityContent({ data, isMe, refreshError, retry, isFetching }) {
         <section className="activity-history" aria-labelledby="activity-history-title">
           <div className="activity-history-heading">
             <h2 id="activity-history-title">Activity timeline</h2>
-            <span className="muted" role="status">{countOf(visible.length, 'action')}</span>
+            <span className="muted" role="status">
+              {shownAll ? countOf(visible.length, 'action') : `Showing the latest ${countOf(data.events.length, 'action')} of ${total}`}
+            </span>
           </div>
           <div className="activity-filters" role="group" aria-label="Filter activity">
             {filters.map(item => (
               <button key={item.id} ref={item.id === 'all' ? allActivityButton : undefined} type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>
-                {item.label}<span>{data.events.filter(item.matches).length}</span>
+                {item.label}<span>{countFor(item)}</span>
               </button>
             ))}
           </div>
@@ -141,7 +157,8 @@ function ActivityContent({ data, isMe, refreshError, retry, isFetching }) {
 export default function PersonPage() {
   const { userId } = useParams()
   const me = useMe()
-  const person = usePerson(userId)
+  // Recomputed each render, so after midnight the next refresh moves the window on by a day.
+  const person = usePerson(userId, startOfFeed(localDay()))
   const status = person.error?.status
   const refreshError = person.isRefetchError && (status === undefined || status >= 500) ? person.error : null
   return (
