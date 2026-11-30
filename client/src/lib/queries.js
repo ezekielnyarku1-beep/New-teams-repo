@@ -54,6 +54,19 @@ export const useUsers = () => useQuery({ queryKey: ['users'], queryFn: api.getUs
 export const useWorkspace = () => useQuery({ queryKey: ['workspace'], queryFn: api.getWorkspace })
 export const useIsAdmin = () => useMe().data?.role === 'ADMIN'
 
+// Only team members can be assigned, but admins open every team without being in it. Assigning themselves joins
+// the team, so an admin is always offered as an assignee.
+export function assignablePeople(members, me) {
+  if (!members || !me || me.role !== 'ADMIN' || members.some(member => member.id === me.id)) return members ?? []
+  return [...members, { id: me.id, name: me.name }].sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export function useAssignable(teamKey) {
+  const team = useTeam(teamKey)
+  const me = useMe().data
+  return { team, people: assignablePeople(team.data?.members, me) }
+}
+
 function useSaving(mutationFn, keysToRefresh) {
   const client = useQueryClient()
   return useMutation({
@@ -120,6 +133,7 @@ export function useUpdateIssue() {
       const teamKey = identifier.split('-')[0]
       const labels = client.getQueryData(['labels'])
       const members = client.getQueryData(['team', teamKey])?.members
+        && assignablePeople(client.getQueryData(['team', teamKey]).members, client.getQueryData(['me']))
       const projects = client.getQueryData(['projects', { team: teamKey }])
       const shown = {
         ...Object.fromEntries(Object.entries(changes).filter(([field]) => fieldsShownRightAway.includes(field))),

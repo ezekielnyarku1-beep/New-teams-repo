@@ -1,3 +1,5 @@
+import { isAdmin } from './access.js'
+import { recordAudit } from './audit.js'
 import { startOfTodayUtc } from './cycles.js'
 import { HttpError } from './errors.js'
 import { toDateString } from './serializers.js'
@@ -19,11 +21,13 @@ export async function createIssue(tx, { teamId, actorId, labelIds = [], ...field
   })
 }
 
-export async function checkIssueReferences(tx, teamId, { assigneeId, projectId, cycleId, labelIds, parentId }, { issueId } = {}) {
+export async function checkIssueReferences(tx, teamId, { assigneeId, projectId, cycleId, labelIds, parentId }, { issueId, actor } = {}) {
   if (parentId) await checkParent(tx, teamId, parentId, issueId)
   if (assigneeId) {
     const membership = await tx.teamMember.findUnique({ where: { teamId_userId: { teamId, userId: assigneeId } } })
-    if (!membership) throw new HttpError(400, 'The assignee must be a member of the team.')
+    // Admins see every team without being in it. Assigning themselves joins the team, so assignees stay team members.
+    if (!membership && actor && assigneeId === actor.id && isAdmin(actor)) await joinTeam(tx, teamId, actor)
+    else if (!membership) throw new HttpError(400, 'The assignee must be a member of the team.')
   }
   if (projectId) {
     const project = await tx.project.findFirst({ where: { id: projectId, teamId, archivedAt: null } })
@@ -39,6 +43,13 @@ export async function checkIssueReferences(tx, teamId, { assigneeId, projectId, 
     const found = await tx.label.count({ where: { id: { in: labelIds } } })
     if (found !== labelIds.length) throw new HttpError(400, 'One or more labels do not exist.')
   }
+}
+
+async function joinTeam(tx, teamId, user) {
+  const { count } = await tx.teamMember.createMany({ data: [{ teamId, userId: user.id }], skipDuplicates: true })
+  if (!count) return
+  const team = await tx.team.findUnique({ where: { id: teamId }, select: { name: true } })
+  await recordAudit(tx, user, 'team.member-added', `${user.name} joined ${team.name} by assigning themselves an issue`)
 }
 
 // A parent must be in the same team, and an issue can never end up inside its own sub-issues.

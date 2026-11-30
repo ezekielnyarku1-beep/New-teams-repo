@@ -7,7 +7,7 @@ import PriorityIcon from './PriorityIcon.jsx'
 import StatusIcon from './StatusIcon.jsx'
 import QueryState from './QueryState.jsx'
 import { priorities, statuses } from '../lib/issueOptions.js'
-import { useCreateIssue, useMe, useProjects, useTeam, useTeams } from '../lib/queries.js'
+import { useAssignable, useCreateIssue, useMe, useProjects, useTeams } from '../lib/queries.js'
 
 // Opened from a project page, the dialog starts in that project and its team, so the new issue shows up there.
 function initialTeamKey(teams, defaultTeamKey, project) {
@@ -30,9 +30,9 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
   })
   const [mine, setMine] = useState(assignToMe)
   const me = useMe().data
-  const team = useTeam(fields.teamKey)
-  // Only team members can be assigned, so the option shows for teams the person is in.
-  const canAssignMe = Boolean(me && team.data?.members.some(member => member.id === me.id))
+  const { people } = useAssignable(fields.teamKey)
+  // Only team members can be assigned; an admin can always assign themselves, which adds them to the team.
+  const canAssignMe = Boolean(me && people.some(person => person.id === me.id))
   const set = name => event => setFields(current => ({ ...current, [name]: event.target.value }))
   const teamProjects = projects.filter(project => project.team.key === fields.teamKey)
 

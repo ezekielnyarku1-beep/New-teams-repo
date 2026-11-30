@@ -74,7 +74,7 @@ issuesRouter.post('/', async (request, response) => {
   const team = await findVisibleTeam(request.user, readTeamKey(body.teamKey))
   const fields = readIssueFields(body, { creating: true })
   const issue = await prisma.$transaction(async tx => {
-    await checkIssueReferences(tx, team.id, fields)
+    await checkIssueReferences(tx, team.id, fields, { actor: request.user })
     const created = await createIssue(tx, { ...fields, teamId: team.id, actorId: request.user.id }, issueInclude)
     await notifyAssignee(tx, { issueId: created.id, assigneeId: created.assigneeId, actorId: request.user.id })
     return created
@@ -92,7 +92,7 @@ issuesRouter.patch('/:identifier', async (request, response) => {
     const locked = await tx.$queryRaw`SELECT id FROM "Issue" WHERE id = ${issue.id} FOR UPDATE`
     if (!locked.length) throw new HttpError(404, 'Issue not found.')
     const before = await tx.issue.findUnique({ where: { id: issue.id }, include: issueInclude })
-    await checkIssueReferences(tx, before.teamId, { ...fields, labelIds }, { issueId: before.id })
+    await checkIssueReferences(tx, before.teamId, { ...fields, labelIds }, { issueId: before.id, actor: request.user })
     const updated = await tx.issue.update({
       where: { id: before.id },
       data: { ...fields, ...(labelIds && { labels: { set: labelIds.map(id => ({ id })) } }) },

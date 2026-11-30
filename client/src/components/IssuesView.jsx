@@ -23,7 +23,7 @@ const views = [
   { value: 'board', label: 'Board' },
 ]
 
-export default function IssuesView({ title, filters, teamKey, cycleId, summary, initialFilter = emptyFilter, actions, headerProgress }) {
+export default function IssuesView({ title, filters, teamKey, cycleId, summary, initialFilter = emptyFilter, actions, headerProgress, archived = false }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const [filter, setFilter] = useState(() => recall('filter', location.key) ?? initialFilter)
@@ -82,8 +82,8 @@ export default function IssuesView({ title, filters, teamKey, cycleId, summary, 
             if (!data.length && view === 'board') return <IssueBoard issues={data} onMenu={openIssueMenu} />
             if (!data.length) {
               return (
-                <EmptyState illustration={filters?.assignee ? Checklist : filters?.project ? Folder : filters?.cycle ? Cycle : initialFilter !== emptyFilter ? Layers : Issue} title="No issues here yet" description="Issues in this list will appear here.">
-                  {teams.data?.length > 0 && <button type="button" className="button is-primary" onClick={() => openCreateIssue(teamKey, cycleId)}>
+                <EmptyState illustration={filters?.assignee ? Checklist : filters?.project ? Folder : filters?.cycle ? Cycle : initialFilter !== emptyFilter ? Layers : Issue} title="No issues here yet" description={archived ? 'This project is archived. Restore it in Settings to add issues.' : 'Issues in this list will appear here.'}>
+                  {!archived && teams.data?.length > 0 && <button type="button" className="button is-primary" onClick={() => openCreateIssue(teamKey, cycleId)}>
                     Create an issue
                   </button>}
                 </EmptyState>

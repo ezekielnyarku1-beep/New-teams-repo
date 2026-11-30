@@ -1,12 +1,11 @@
 import EmptyState from './EmptyState.jsx'
-import { People, Layers as SavedViewsPicture } from './EmptyPictures.jsx'
+import { People } from './EmptyPictures.jsx'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { matchPath, useLocation, useSearchParams } from 'react-router'
 import { Activity as ActivityIcon, ChevronDown, CircleDot, Gauge, Folder, Inbox, Layers, LayoutGrid, ListChecks, Menu, Search, SquarePen, X } from 'lucide-react'
 import AccountMenu from './AccountMenu.jsx'
 import ContextLink from './ContextLink.jsx'
 import Dialog from './Dialog.jsx'
-import ViewActionLink from './ViewActionLink.jsx'
 import { prefetchPage, useIsAdmin, useMe, useNotifications, useTeams, useViews } from '../lib/queries.js'
 import { iconProps } from '../lib/icons.js'
 import { useShell } from '../lib/shellContext.js'
@@ -237,20 +236,6 @@ export default function Sidebar() {
           </ul>
         </Section>
 
-        <Section id="views" title="Views" closed={closedSections.has('views')} onToggle={() => closedSections.toggle('views')}>
-          {views.isPending && <SidebarSkeleton label="views" count={2} />}
-          {views.data?.length === 0 && <EmptyState illustration={SavedViewsPicture} title="No saved views" description="Save issue filters to see them here." compact />}
-          <ul className="sidebar-links">
-            {(views.data ?? []).map(view => (
-              <li key={view.id}>
-                <ViewActionLink view={view} className="sidebar-item" aria-current={pathname === `/views/${view.id}` ? 'page' : undefined}>
-                  <Layers {...iconProps} className="sidebar-icon" />
-                  <span className="sidebar-item-text">{view.name}</span>
-                </ViewActionLink>
-              </li>
-            ))}
-          </ul>
-        </Section>
       </div>
     </nav>
   )

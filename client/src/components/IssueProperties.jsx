@@ -7,7 +7,7 @@ import PriorityIcon from './PriorityIcon.jsx'
 import StatusPicker from './StatusPicker.jsx'
 import { formatDateRange } from '../lib/format.js'
 import { priorities, priorityLabel } from '../lib/issueOptions.js'
-import { useCycles, useLabels, useProjects, useTeam } from '../lib/queries.js'
+import { useAssignable, useCycles, useLabels, useProjects } from '../lib/queries.js'
 
 const priorityOptions = priorities.map(priority => ({ ...priority, icon: <PriorityIcon priority={priority.value} /> }))
 const noneValue = ''
@@ -15,7 +15,7 @@ const cycleName = cycle => `Cycle ${cycle.number} · ${formatDateRange(cycle.sta
 
 export default function IssueProperties({ issue, onSave }) {
   const [dueDraft, setDueDraft] = useState(null)
-  const team = useTeam(issue.team.key)
+  const { team, people } = useAssignable(issue.team.key)
   const labels = useLabels()
   const projects = useProjects({ team: issue.team.key })
   const cyclesOn = Boolean(team.data?.cycleWeeks)
@@ -25,7 +25,7 @@ export default function IssueProperties({ issue, onSave }) {
 
   const assigneeOptions = [
     { value: noneValue, label: 'No assignee' },
-    ...(team.data?.members ?? []).map(member => ({ value: member.id, label: member.name, icon: <Avatar name={member.name} /> })),
+    ...people.map(member => ({ value: member.id, label: member.name, icon: <Avatar name={member.name} /> })),
   ]
   const projectOptions = [
     { value: noneValue, label: 'No project' },

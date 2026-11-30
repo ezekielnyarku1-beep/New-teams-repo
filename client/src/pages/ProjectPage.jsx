@@ -18,6 +18,7 @@ export default function ProjectPage() {
           title={data.archivedAt ? `${data.name} (archived)` : data.name}
           filters={{ project: data.id }}
           teamKey={data.team.key}
+          archived={Boolean(data.archivedAt)}
           headerProgress={
             <div className="project-header-progress">
               <ProgressRing done={data.progress.donePercent} inProgress={data.progress.inProgressPercent} size={40} />

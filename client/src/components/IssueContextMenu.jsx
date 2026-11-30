@@ -10,7 +10,7 @@ import Dialog from './Dialog.jsx'
 import PriorityIcon from './PriorityIcon.jsx'
 import StatusIcon from './StatusIcon.jsx'
 import { priorities, priorityLabel, statusLabel, statuses } from '../lib/issueOptions.js'
-import { useDeleteIssue, useLabels, useMe, useProjects, useTeam, useUpdateIssue } from '../lib/queries.js'
+import { useAssignable, useDeleteIssue, useLabels, useMe, useProjects, useUpdateIssue } from '../lib/queries.js'
 import { useShell } from '../lib/shellContext.js'
 import { iconProps } from '../lib/icons.js'
 import './contextMenu.css'
@@ -31,7 +31,7 @@ function placeOnScreen(element, left, top) {
 }
 
 function useSubmenuOptions(issue, key) {
-  const team = useTeam(issue.team.key)
+  const { team, people } = useAssignable(issue.team.key)
   const labels = useLabels()
   const projects = useProjects({ team: issue.team.key })
   const labelIds = issue.labels.map(label => label.id)
@@ -51,7 +51,7 @@ function useSubmenuOptions(issue, key) {
     })),
     assignee: [
       { value: null, label: 'No assignee', selected: !issue.assignee },
-      ...(team.data?.members ?? []).map(member => ({
+      ...people.map(member => ({
         value: member.id,
         label: member.name,
         icon: <Avatar name={member.name} />,

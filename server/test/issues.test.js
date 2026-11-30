@@ -62,6 +62,38 @@ test('assignee and project must belong to the same team', async () => {
   assert.equal(otherProject.status, 400)
 })
 
+test('an admin outside a team can assign themselves, which adds them to the team', async () => {
+  const created = await server.call('POST', '/api/issues', {
+    as: admin,
+    body: { teamKey: 'ENG', title: 'Mine', status: 'TODO', assigneeId: fixtures.adminUser.id },
+  })
+  assert.equal(created.status, 201)
+  assert.equal(created.body.assignee.id, fixtures.adminUser.id)
+  const membership = await prisma.teamMember.findUnique({ where: { teamId_userId: { teamId: fixtures.eng.id, userId: fixtures.adminUser.id } } })
+  assert.ok(membership)
+  assert.equal(await prisma.auditEntry.count({ where: { action: 'team.member-added' } }), 1)
+
+  const desIssue = await addIssue(fixtures.des, fixtures.desUser, { title: 'Des', status: 'TODO' })
+  const assigned = await server.call('PATCH', `/api/issues/DES-${desIssue.number}`, { as: admin, body: { assigneeId: fixtures.adminUser.id } })
+  assert.equal(assigned.status, 200)
+  assert.equal(assigned.body.assignee.id, fixtures.adminUser.id)
+
+  // Joining is only for assigning yourself: an admin still cannot assign someone from outside the team.
+  const other = await server.call('PATCH', `/api/issues/DES-${desIssue.number}`, { as: admin, body: { assigneeId: fixtures.engUser.id } })
+  assert.equal(other.status, 400)
+})
+
+test('a member cannot join another team by assigning themselves', async () => {
+  const response = await server.call('POST', '/api/issues', {
+    as: engMember,
+    body: { teamKey: 'ENG', title: 'X', status: 'TODO', assigneeId: fixtures.engUser.id },
+  })
+  assert.equal(response.status, 201)
+  const desIssue = await addIssue(fixtures.des, fixtures.desUser, { title: 'Des', status: 'TODO' })
+  const blocked = await server.call('PATCH', `/api/issues/DES-${desIssue.number}`, { as: engMember, body: { assigneeId: fixtures.engUser.id } })
+  assert.equal(blocked.status, 404)
+})
+
 test('a member sees only issues of their teams, and can filter them', async () => {
   await addIssue(fixtures.eng, fixtures.engUser, { title: 'Eng mine', status: 'TODO', assigneeId: fixtures.engUser.id })
   await addIssue(fixtures.eng, fixtures.engUser, { title: 'Eng project', status: 'TODO', projectId: fixtures.engProject.id })
@@ -233,12 +265,14 @@ test('my issues: an issue created as assigned to me shows up there, and one crea
   await server.call('POST', '/api/issues', { as: engMember, body: { teamKey: 'ENG', title: 'No assignee', status: 'TODO' } })
   const mine = await server.call('GET', '/api/issues?assignee=me', { as: engMember })
   assert.deepEqual(mine.body.map(issue => issue.title), ['Made on My issues'])
-  // Assigning to someone outside the team is refused, which is why the dialog only offers "Assign to me" in your teams.
-  const outsider = await server.call('POST', '/api/issues', {
+  // An admin outside the team can still assign themselves (it adds them to the team), so their My issues shows it too.
+  const adminMade = await server.call('POST', '/api/issues', {
     as: admin,
-    body: { teamKey: 'ENG', title: 'Admin is not in ENG', status: 'TODO', assigneeId: fixtures.adminUser.id },
+    body: { teamKey: 'ENG', title: 'Admin is not in ENG yet', status: 'TODO', assigneeId: fixtures.adminUser.id },
   })
-  assert.equal(outsider.status, 400)
+  assert.equal(adminMade.status, 201)
+  const adminMine = await server.call('GET', '/api/issues?assignee=me', { as: admin })
+  assert.deepEqual(adminMine.body.map(issue => issue.title), ['Admin is not in ENG yet'])
 })
 
 test('my issues: leaving a team unassigns my issues there and notes it in their history, other teams untouched', async () => {
