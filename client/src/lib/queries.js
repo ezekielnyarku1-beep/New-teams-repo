@@ -52,12 +52,12 @@ export const useIssue = identifier => useQuery({ ...issueQuery(identifier), plac
 export const useLabels = () => useQuery(labelsQuery)
 export const useUsers = () => useQuery({ queryKey: ['users'], queryFn: api.getUsers })
 export const useWorkspace = () => useQuery({ queryKey: ['workspace'], queryFn: api.getWorkspace })
-export const useIsAdmin = () => useMe().data?.role === 'ADMIN'
+export const useIsAdmin = () => ['ADMIN', 'SUPER_ADMIN'].includes(useMe().data?.role)
 
 // Only team members can be assigned, but admins open every team without being in it. Assigning themselves joins
 // the team, so an admin is always offered as an assignee.
 export function assignablePeople(members, me) {
-  if (!members || !me || me.role !== 'ADMIN' || members.some(member => member.id === me.id)) return members ?? []
+  if (!members || !me || !['ADMIN', 'SUPER_ADMIN'].includes(me.role) || members.some(member => member.id === me.id)) return members ?? []
   return [...members, { id: me.id, name: me.name }].sort((a, b) => a.name.localeCompare(b.name))
 }
 

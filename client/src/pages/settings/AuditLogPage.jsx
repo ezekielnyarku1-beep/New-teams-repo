@@ -10,6 +10,7 @@ import { useAuditLog } from '../../lib/queries.js'
 
 const icons = {
   'user.role': ShieldCheck,
+  'user.permissions': ShieldCheck,
   'user.deactivated': UserMinus,
   'user.reactivated': UserPlus,
   'team.created': Plus,

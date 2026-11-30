@@ -2,7 +2,7 @@ import { prisma } from './db.js'
 import { HttpError } from './errors.js'
 
 export function isAdmin(user) {
-  return user.role === 'ADMIN'
+  return ['ADMIN', 'SUPER_ADMIN'].includes(user.role)
 }
 
 export function requireAdmin(request, response, next) {

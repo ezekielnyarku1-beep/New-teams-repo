@@ -96,6 +96,16 @@ test('the last active admin cannot be deactivated or demoted by another admin', 
   assert.equal(demote.status, 400)
 })
 
+test('an admin cannot change their own role, but another admin can', async () => {
+  const second = await prisma.user.create({ data: { email: 'second@test.example', name: 'Second Admin', role: 'ADMIN' } })
+  const self = await server.call('PATCH', `/api/users/${fixtures.adminUser.id}`, { as: admin, body: { role: 'MEMBER' } })
+  assert.equal(self.status, 400)
+  assert.equal(self.body.error, 'You can’t change your own role. Ask another admin.')
+  const byOther = await server.call('PATCH', `/api/users/${second.id}`, { as: admin, body: { role: 'MEMBER' } })
+  assert.equal(byOther.status, 200)
+  assert.equal(byOther.body.role, 'MEMBER')
+})
+
 test('only admins can delete a label, which takes it off every issue', async () => {
   const issue = await addIssue(fixtures.eng, fixtures.engUser, { title: 'Tagged', status: 'TODO', labelIds: [fixtures.bug.id] })
   assert.equal((await server.call('DELETE', `/api/labels/${fixtures.bug.id}`, { as: engMember })).status, 403)

@@ -14,12 +14,12 @@ usersRouter.use(requireAdmin)
 
 const userInclude = { memberships: { include: { team: teamSelect }, orderBy: { team: { name: 'asc' } } } }
 const serializeWithTeams = user => ({ ...serializeUser(user), teams: user.memberships.map(membership => membership.team) })
-const roleNames = { ADMIN: 'Admin', MEMBER: 'Member' }
+const roleNames = { SUPER_ADMIN: 'Super admin', ADMIN: 'Admin', MEMBER: 'Member' }
 const transactionOptions = { maxWait: 10000, timeout: 20000 }
 
 // Locks the admin rows so two admins demoting or deactivating each other at once cannot leave the workspace with none.
 async function lockActiveAdmins(tx) {
-  return tx.$queryRaw`SELECT id FROM "User" WHERE role = 'ADMIN' AND "deactivatedAt" IS NULL FOR UPDATE`
+  return tx.$queryRaw`SELECT id FROM "User" WHERE role IN ('ADMIN', 'SUPER_ADMIN') AND "deactivatedAt" IS NULL FOR UPDATE`
 }
 
 async function findUser(tx, id) {
@@ -38,7 +38,9 @@ usersRouter.patch('/:id', async (request, response) => {
   const updated = await prisma.$transaction(async tx => {
     const admins = await lockActiveAdmins(tx)
     const user = await findUser(tx, request.params.id)
-    if (user.role === 'ADMIN' && role === 'MEMBER' && !user.deactivatedAt && admins.length <= 1) {
+    // Nobody changes their own role; another admin has to do it.
+    if (user.id === request.user.id) throw new HttpError(400, 'You can’t change your own role. Ask another admin.')
+    if (['ADMIN', 'SUPER_ADMIN'].includes(user.role) && role === 'MEMBER' && !user.deactivatedAt && admins.length <= 1) {
       throw new HttpError(400, 'There must be at least one admin.')
     }
     if (role === 'MEMBER') {
@@ -57,7 +59,7 @@ usersRouter.post('/:id/deactivate', async (request, response) => {
     const user = await findUser(tx, request.params.id)
     if (user.id === request.user.id) throw new HttpError(400, 'You can’t deactivate your own account.')
     if (user.deactivatedAt) throw new HttpError(409, `${user.name} is already deactivated.`)
-    if (user.role === 'ADMIN' && admins.length <= 1) throw new HttpError(400, 'There must be at least one admin.')
+    if (['ADMIN', 'SUPER_ADMIN'].includes(user.role) && admins.length <= 1) throw new HttpError(400, 'There must be at least one admin.')
     await tx.teamMember.deleteMany({ where: { userId: user.id } })
     await tx.savedView.deleteMany({ where: { ownerId: user.id } })
     await recordAudit(tx, request.user, 'user.deactivated', `Deactivated ${user.name} (${user.email})`)
@@ -76,15 +78,28 @@ usersRouter.post('/:id/reactivate', async (request, response) => {
   response.json(serializeWithTeams(updated))
 })
 
+const permissionNames = { activity: 'Activity', inbox: 'Inbox', create: 'Create', edit: 'Edit', assign: 'Assign', delete: 'Delete' }
+
+// A permission is on unless it was turned off. The audit entry names only what actually changed.
+function describePermissionChange(before, after) {
+  const changed = permissionKeys.filter(key => (before?.[key] !== false) !== (after[key] !== false))
+  const names = keys => keys.map(key => permissionNames[key] ?? key).join(', ')
+  const on = changed.filter(key => after[key] !== false)
+  const off = changed.filter(key => after[key] === false)
+  return [on.length && `turned on ${names(on)}`, off.length && `turned off ${names(off)}`].filter(Boolean).join('; ')
+}
+
 usersRouter.patch('/:id/permissions', async (request, response) => {
- const permissions = readBody(request)
- if (Object.keys(permissions).some(key => !permissionKeys.includes(key) || typeof permissions[key] !== 'boolean')) throw new HttpError(400, 'Invalid permissions.')
- const updated = await prisma.$transaction(async tx => {
-  const user = await findUser(tx, request.params.id)
-  if (user.role === 'ADMIN') throw new HttpError(400, 'Admins retain full permissions.')
-  const updated = await tx.user.update({ where: { id: user.id }, data: { permissions: { ...user.permissions, ...permissions } }, include: userInclude })
-  await recordAudit(tx, request.user, 'user.permissions', 'Updated permissions for ' + user.name + ': ' + JSON.stringify(permissions))
-  return updated
- })
- response.json(serializeWithTeams(updated))
+  const permissions = readBody(request)
+  if (Object.keys(permissions).some(key => !permissionKeys.includes(key) || typeof permissions[key] !== 'boolean')) throw new HttpError(400, 'Invalid permissions.')
+  const updated = await prisma.$transaction(async tx => {
+    const user = await findUser(tx, request.params.id)
+    if (['ADMIN', 'SUPER_ADMIN'].includes(user.role)) throw new HttpError(400, 'Admins always have full access. Make them a member first to limit it.')
+    const merged = { ...user.permissions, ...permissions }
+    const change = describePermissionChange(user.permissions, merged)
+    const saved = await tx.user.update({ where: { id: user.id }, data: { permissions: merged }, include: userInclude })
+    if (change) await recordAudit(tx, request.user, 'user.permissions', `Permissions for ${user.name}: ${change}`)
+    return saved
+  }, transactionOptions)
+  response.json(serializeWithTeams(updated))
 })

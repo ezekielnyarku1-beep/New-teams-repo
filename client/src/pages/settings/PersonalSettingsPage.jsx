@@ -93,7 +93,7 @@ function Profile() {
                 </div>
                 <div className="settings-row settings-pair">
                   <dt><strong>Role</strong><span className="settings-description">Your access level in this workspace.</span></dt>
-                  <dd>{user.role === 'ADMIN' ? 'Admin' : 'Member'}</dd>
+                  <dd>{user.role === 'SUPER_ADMIN' ? 'Super admin' : user.role === 'ADMIN' ? 'Admin' : 'Member'}</dd>
                 </div>
               </dl>
               </>

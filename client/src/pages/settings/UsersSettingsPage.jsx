@@ -26,9 +26,11 @@ function ActiveUserRow({ user, isSelf, updateRole, onDeactivate }) {
         className="input settings-role"
         aria-label={`Role for ${user.name}`}
         value={user.role}
-        disabled={updateRole.isPending}
+        disabled={isSelf || updateRole.isPending}
+        title={isSelf ? 'Another admin has to change your role.' : undefined}
         onChange={event => updateRole.mutate({ id: user.id, role: event.target.value })}
       >
+        <option value="SUPER_ADMIN">Super admin</option>
         <option value="ADMIN">Admin</option>
         <option value="MEMBER">Member</option>
       </FieldPicker>

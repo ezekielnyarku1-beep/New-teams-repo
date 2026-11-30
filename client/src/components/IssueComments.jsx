@@ -66,7 +66,7 @@ export default function IssueComments({ issue }) {
       <ul className="comment-list">
         {issue.comments?.map(comment => {
           const own = comment.author.id === me?.id
-          const canDelete = own || me?.role === 'ADMIN'
+          const canDelete = own || ['ADMIN', 'SUPER_ADMIN'].includes(me?.role)
           return (
             <li key={comment.id} className="comment">
               <div className="comment-head">

@@ -11,3 +11,9 @@ test('denied actions are blocked at the API, including trailing slash creates', 
   assert.throws(() => enforcePermissions({path,method,body,user:{role:'MEMBER',permissions:{[key]:false}}},{},()=>assert.fail('must not continue')), /Permission disabled/)
  }
 })
+
+test('super admins retain every administrative permission', () => {
+ for (const key of ['activity', 'inbox', 'create', 'edit', 'assign', 'delete']) {
+  assert.equal(allowed({ role: 'SUPER_ADMIN', permissions: { [key]: false } }, key), true)
+ }
+})

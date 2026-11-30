@@ -192,7 +192,7 @@ export default function IssueContextMenu({ issue, x, y, trigger, onClose }) {
   const [active, setActive] = useState(0)
   const [openKey, setOpenKey] = useState(null)
   const [confirming, setConfirming] = useState(false)
-  const canDelete = me.data?.role === 'ADMIN' || issue.creatorId === me.data?.id
+  const canDelete = ['ADMIN', 'SUPER_ADMIN'].includes(me.data?.role) || issue.creatorId === me.data?.id
 
   function dismiss() {
     if (confirming) rootRef.current?.querySelector('dialog[open]')?.close()

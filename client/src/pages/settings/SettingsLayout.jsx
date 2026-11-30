@@ -74,7 +74,7 @@ export default function SettingsLayout() {
   const path = pathname.toLowerCase().replace(/\/$/, '')
   const profile = path === '/settings/personal' && new URLSearchParams(search).get('view') === 'profile'
   const current = path + (profile ? '?view=profile' : '')
-  const items = destinations.filter(item => !item.admin || user?.role === 'ADMIN')
+  const items = destinations.filter(item => !item.admin || ['ADMIN', 'SUPER_ADMIN'].includes(user?.role))
 
   return (
     <div className="settings">
