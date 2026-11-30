@@ -18,7 +18,8 @@ export function readSince(value, fallback) {
   return date
 }
 
-export async function loadFeed({ userId, teamWhere, since, limit = 500 }) {
+// `hideEntry` lets a caller hide issue IDs from teams the viewer cannot see (see hideUnseenIssueKeys in access.js).
+export async function loadFeed({ userId, teamWhere, since, limit = 500, hideEntry = entry => entry }) {
   const issue = { team: teamWhere }
   const [activities, comments] = await Promise.all([
     prisma.issueActivity.findMany({
@@ -35,7 +36,7 @@ export async function loadFeed({ userId, teamWhere, since, limit = 500 }) {
     }),
   ])
   return [
-    ...activities.map(entry => ({
+    ...activities.map(hideEntry).map(entry => ({
       id: entry.id,
       kind: entry.field === null ? 'created' : 'changed',
       at: entry.createdAt.toISOString(),

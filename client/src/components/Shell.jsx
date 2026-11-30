@@ -43,16 +43,19 @@ function useScrollMemory() {
 
 export default function Shell() {
   const { pathname } = useLocation()
-  const [createIssue, setCreateIssue] = useState({ open: false, teamKey: '', cycleId: null })
+  const [createIssue, setCreateIssue] = useState({ open: false, teamKey: '', cycleId: null, projectId: null })
   const [commandMenuOpen, setCommandMenuOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const hideToast = useCallback(() => setToast(null), [])
   const settingsOpen = Boolean(matchPath('/settings/*', pathname))
   const pageTeamKey = matchPath('/team/:teamKey', pathname)?.params.teamKey ?? ''
+  // On a project page every way of opening "New issue" (button, sidebar, the C shortcut) starts in that project.
+  const pageProjectId = matchPath('/projects/:projectId', pathname)?.params.projectId ?? null
 
   const openCreateIssue = useCallback(
-    (teamKey, cycleId = null) => setCreateIssue({ open: true, teamKey: teamKey ?? pageTeamKey, cycleId }),
-    [pageTeamKey],
+    (teamKey, cycleId = null) =>
+      setCreateIssue({ open: true, teamKey: teamKey ?? pageTeamKey, cycleId, projectId: pageProjectId }),
+    [pageTeamKey, pageProjectId],
   )
   const shell = useMemo(() => ({
     openCreateIssue,
@@ -95,7 +98,8 @@ export default function Shell() {
         <CreateIssueDialog
           defaultTeamKey={createIssue.teamKey}
           cycleId={createIssue.cycleId}
-          onClose={() => setCreateIssue({ open: false, teamKey: '', cycleId: null })}
+          projectId={createIssue.projectId}
+          onClose={() => setCreateIssue({ open: false, teamKey: '', cycleId: null, projectId: null })}
         />
       )}
       {commandMenuOpen && <CommandMenu onClose={() => setCommandMenuOpen(false)} />}

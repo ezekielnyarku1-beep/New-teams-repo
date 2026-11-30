@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { findVisibleIssue, findVisibleTeam, isAdmin, teamKeyOf, visibleTeamsWhere } from '../access.js'
+import { findVisibleIssue, findVisibleTeam, hideUnseenIssueKeys, isAdmin, teamKeyOf, visibleTeamKeys, visibleTeamsWhere } from '../access.js'
 import { recordAudit } from '../audit.js'
 import { syncCycles } from '../cycles.js'
 import { HttpError } from '../errors.js'
@@ -66,8 +66,7 @@ issuesRouter.get('/', async (request, response) => {
 issuesRouter.get('/:identifier', async (request, response) => {
   const teamKey = teamKeyOf(request.params.identifier)
   if (teamKey) await syncCycles({ ...visibleTeamsWhere(request.user), key: teamKey })
-  const issue = await findVisibleIssue(request.user, request.params.identifier, issueDetailInclude)
-  response.json(serializeIssueDetail(issue))
+  response.json(await issueDetail(request.user, request.params.identifier))
 })
 
 issuesRouter.post('/', async (request, response) => {
@@ -136,7 +135,14 @@ issuesRouter.delete('/:identifier', async (request, response) => {
 })
 
 const issueId = identifier => readText(identifier, 'Issue ID', { max: 30 }).toUpperCase()
-const issueDetail = (user, identifier) => findVisibleIssue(user, identifier, issueDetailInclude).then(serializeIssueDetail)
+// The full issue as this person may see it: linked issues and history from teams they cannot see are left out.
+async function issueDetail(user, identifier) {
+  const [issue, visibleKeys] = await Promise.all([
+    findVisibleIssue(user, identifier, issueDetailInclude(visibleTeamsWhere(user))),
+    visibleTeamKeys(user),
+  ])
+  return serializeIssueDetail(issue, entry => hideUnseenIssueKeys(entry, visibleKeys))
+}
 
 // Marks this issue as blocked by another one you can see (any team). An issue cannot block itself, and two issues
 // cannot block each other.
@@ -147,16 +153,19 @@ issuesRouter.post('/:identifier/blocked-by', async (request, response) => {
   const blocker = await findVisibleIssue(request.user, blockerKey)
   if (blocker.id === blocked.id) throw new HttpError(400, 'An issue cannot block itself.')
   const pair = { blockerId: blocker.id, blockedId: blocked.id }
-  const reverse = await prisma.issueBlock.findUnique({ where: { blockerId_blockedId: { blockerId: blocked.id, blockedId: blocker.id } } })
-  if (reverse) throw new HttpError(400, `${blockerKey} is already blocked by this issue.`)
-  const existing = await prisma.issueBlock.findUnique({ where: { blockerId_blockedId: pair } })
-  if (!existing) {
-    await prisma.$transaction([
-      prisma.issueBlock.create({ data: pair }),
-      prisma.issueActivity.create({ data: { issueId: blocked.id, actorId: request.user.id, field: 'blockedBy', toValue: blockerKey } }),
-    ])
-  }
-  response.status(existing ? 200 : 201).json(await issueDetail(request.user, request.params.identifier))
+  const created = await prisma.$transaction(async tx => {
+    // Both rows are locked, always in the same order, so two people linking A→B and B→A at once cannot both get in,
+    // and two identical requests at once see each other's link instead of failing.
+    const [first, second] = [blocker.id, blocked.id].sort()
+    await tx.$queryRaw`SELECT id FROM "Issue" WHERE id IN (${first}, ${second}) ORDER BY id FOR UPDATE`
+    const reverse = await tx.issueBlock.findUnique({ where: { blockerId_blockedId: { blockerId: blocked.id, blockedId: blocker.id } } })
+    if (reverse) throw new HttpError(400, `${blockerKey} is already blocked by this issue.`)
+    if (await tx.issueBlock.findUnique({ where: { blockerId_blockedId: pair } })) return false
+    await tx.issueBlock.create({ data: pair })
+    await tx.issueActivity.create({ data: { issueId: blocked.id, actorId: request.user.id, field: 'blockedBy', toValue: blockerKey } })
+    return true
+  })
+  response.status(created ? 201 : 200).json(await issueDetail(request.user, request.params.identifier))
 })
 
 issuesRouter.delete('/:identifier/blocked-by/:blocker', async (request, response) => {

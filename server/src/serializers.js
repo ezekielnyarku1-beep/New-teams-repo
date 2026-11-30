@@ -29,14 +29,17 @@ export const issueInclude = {
   blockedBy: { select: { blocker: { select: { status: true } } } },
 }
 
-export const issueDetailInclude = {
+// Blocker links can cross teams, so the linked issues are limited to teams this viewer can see (`teamWhere`, from
+// visibleTeamsWhere). The total count lets the page say how many blockers are hidden without naming them.
+export const issueDetailInclude = teamWhere => ({
   ...issueInclude,
   children: { select: issueRefSelect, orderBy: { number: 'asc' } },
-  blockedBy: { select: { blocker: { select: issueRefSelect } }, orderBy: { createdAt: 'asc' } },
-  blocking: { select: { blocked: { select: issueRefSelect } }, orderBy: { createdAt: 'asc' } },
+  blockedBy: { where: { blocker: { team: teamWhere } }, select: { blocker: { select: issueRefSelect } }, orderBy: { createdAt: 'asc' } },
+  blocking: { where: { blocked: { team: teamWhere } }, select: { blocked: { select: issueRefSelect } }, orderBy: { createdAt: 'asc' } },
   comments: { include: { author: personSelect }, orderBy: { createdAt: 'asc' } },
   activities: { include: { actor: personSelect }, orderBy: { createdAt: 'asc' } },
-}
+  _count: { select: { blockedBy: { where: { blocker: { status: { notIn: closedStatuses } } } } } },
+})
 
 export function serializeUser(user) {
   return { id: user.id, name: user.name, email: user.email, role: user.role, deactivatedAt: user.deactivatedAt ?? null }
@@ -71,14 +74,20 @@ function countSubIssues(children = []) {
   return children.length ? { total: children.length, done: children.filter(child => child.status === 'DONE').length } : null
 }
 
-export function serializeIssueDetail(issue) {
+// `hideEntry` replaces issue IDs from teams the viewer cannot see (see hideUnseenIssueKeys in access.js).
+export function serializeIssueDetail(issue, hideEntry = entry => entry) {
+  const openBlockers = issue._count.blockedBy
+  const visibleOpenBlockers = issue.blockedBy.filter(({ blocker }) => !closedStatuses.includes(blocker.status)).length
   return {
     ...serializeIssue(issue),
+    // Counts open blockers in every team, as the issue lists do, so both agree even when a blocker is out of sight.
+    blocked: openBlockers > 0,
     comments: issue.comments.map(serializeComment),
     children: issue.children.map(serializeIssueRef),
     blockedBy: issue.blockedBy.map(({ blocker }) => serializeIssueRef(blocker)),
+    hiddenBlockerCount: openBlockers - visibleOpenBlockers,
     blocking: issue.blocking.map(({ blocked }) => serializeIssueRef(blocked)),
-    activity: issue.activities.map(activity => ({
+    activity: issue.activities.map(hideEntry).map(activity => ({
       id: activity.id,
       field: activity.field,
       fromValue: activity.fromValue,

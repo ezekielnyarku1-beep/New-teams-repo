@@ -7,24 +7,46 @@ import PriorityIcon from './PriorityIcon.jsx'
 import StatusIcon from './StatusIcon.jsx'
 import QueryState from './QueryState.jsx'
 import { priorities, statuses } from '../lib/issueOptions.js'
-import { useCreateIssue, useTeams } from '../lib/queries.js'
+import { useCreateIssue, useProjects, useTeams } from '../lib/queries.js'
 
-function CreateIssueForm({ teams, defaultTeamKey, cycleId, onClose }) {
+// Opened from a project page, the dialog starts in that project and its team, so the new issue shows up there.
+function initialTeamKey(teams, defaultTeamKey, project) {
+  if (project && teams.some(team => team.key === project.team.key)) return project.team.key
+  return teams.some(team => team.key === defaultTeamKey) ? defaultTeamKey : teams[0].key
+}
+
+function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, onClose }) {
   const createIssue = useCreateIssue()
-  const [fields, setFields] = useState({
-    teamKey: teams.some(team => team.key === defaultTeamKey) ? defaultTeamKey : teams[0].key,
-    title: '',
-    description: '',
-    status: 'TODO',
-    priority: 'NO_PRIORITY',
+  const [fields, setFields] = useState(() => {
+    const startProject = projects.find(project => project.id === projectId)
+    return {
+      teamKey: initialTeamKey(teams, defaultTeamKey, startProject),
+      projectId: startProject?.id ?? '',
+      title: '',
+      description: '',
+      status: 'TODO',
+      priority: 'NO_PRIORITY',
+    }
   })
   const set = name => event => setFields(current => ({ ...current, [name]: event.target.value }))
+  const teamProjects = projects.filter(project => project.team.key === fields.teamKey)
+
+  // A project belongs to one team, so switching team drops a project from the old one.
+  function setTeam(event) {
+    const teamKey = event.target.value
+    setFields(current => ({
+      ...current,
+      teamKey,
+      projectId: projects.some(project => project.id === current.projectId && project.team.key === teamKey) ? current.projectId : '',
+    }))
+  }
 
   function submit(event) {
     event.preventDefault()
     if (!fields.title.trim() || createIssue.isPending) return
     const inCycle = cycleId && fields.teamKey === defaultTeamKey
-    createIssue.mutate({ ...fields, ...(inCycle && { cycleId }) }, { onSuccess: onClose })
+    const { projectId: chosenProject, ...rest } = fields
+    createIssue.mutate({ ...rest, ...(chosenProject && { projectId: chosenProject }), ...(inCycle && { cycleId }) }, { onSuccess: onClose })
   }
 
   return (
@@ -33,7 +55,7 @@ function CreateIssueForm({ teams, defaultTeamKey, cycleId, onClose }) {
       <div className="dialog-form-row">
         <label>
           Team
-          <FieldPicker label="Team" className="input" value={fields.teamKey} onChange={set('teamKey')}>
+          <FieldPicker label="Team" className="input" value={fields.teamKey} onChange={setTeam}>
             {teams.map(team => (
               <option key={team.key} value={team.key}>
                 {team.name}
@@ -63,6 +85,17 @@ function CreateIssueForm({ teams, defaultTeamKey, cycleId, onClose }) {
         </label>
       </div>
       <label>
+        Project
+        <FieldPicker label="Project" className="input" value={fields.projectId} onChange={set('projectId')}>
+          <option value="">No project</option>
+          {teamProjects.map(project => (
+            <option key={project.id} value={project.id}>
+              {project.name}
+            </option>
+          ))}
+        </FieldPicker>
+      </label>
+      <label>
         Title
         <input className="input" value={fields.title} onChange={set('title')} maxLength={200} required autoFocus data-autofocus />
       </label>
@@ -87,14 +120,26 @@ function CreateIssueForm({ teams, defaultTeamKey, cycleId, onClose }) {
   )
 }
 
-export default function CreateIssueDialog({ defaultTeamKey, cycleId, onClose }) {
+export default function CreateIssueDialog({ defaultTeamKey, cycleId, projectId, onClose }) {
   const teams = useTeams()
+  const projects = useProjects()
   return (
     <Dialog label="New issue" className="is-form" onClose={onClose}>
       <QueryState query={teams} label="teams" skeleton="form">
-        {data =>
-          data.length ? (
-            <CreateIssueForm teams={data} defaultTeamKey={defaultTeamKey} cycleId={cycleId} onClose={onClose} />
+        {teamList =>
+          teamList.length ? (
+            <QueryState query={projects} label="projects" skeleton="form">
+              {projectList => (
+                <CreateIssueForm
+                  teams={teamList}
+                  projects={projectList}
+                  defaultTeamKey={defaultTeamKey}
+                  cycleId={cycleId}
+                  projectId={projectId}
+                  onClose={onClose}
+                />
+              )}
+            </QueryState>
           ) : (
             <EmptyState illustration={People} title="No teams available" description="Join a team before creating an issue." />
           )}

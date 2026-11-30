@@ -163,6 +163,11 @@ function Blockers({ issue }) {
           ))}
         </ul>
       )}
+      {issue.hiddenBlockerCount > 0 && (
+        <p className="relation-note">
+          {blockedBy.length ? 'Also blocked' : 'Blocked'} by {issue.hiddenBlockerCount === 1 ? 'an open issue' : `${issue.hiddenBlockerCount} open issues`} in a team you can't see.
+        </p>
+      )}
       <form className="relation-form" onSubmit={submit}>
         <BlockerInput teamKey={issue.team.key} identifier={identifier} suggestions={suggestions} onChange={setIdentifier} />
         <button type="submit" className="button" disabled={!identifier.trim() || blocker.isPending}>

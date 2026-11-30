@@ -1417,6 +1417,12 @@ html:has(.navigation-drawer[open]) { overflow: hidden; }
   color: var(--mut);
 }
 
+.relation-note {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-small);
+  color: var(--mut);
+}
+
 .relation-subheading {
   margin: var(--space-4) 0 var(--space-2);
   font-size: var(--text-small);

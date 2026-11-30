@@ -107,3 +107,23 @@ test('a project can still be edited after its owner leaves the team', async () =
   const outsider = await server.call('PATCH', path, { as: admin, body: { ownerId: fixtures.desUser.id } })
   assert.equal(outsider.status, 400)
 })
+
+test('an issue created with a project shows up in that project and counts toward its progress', async () => {
+  const projectId = fixtures.engProject.id
+  const created = await server.call('POST', '/api/issues', {
+    as: engMember,
+    body: { teamKey: 'ENG', title: 'Made from the project page', status: 'TODO', projectId },
+  })
+  assert.equal(created.status, 201)
+  assert.equal(created.body.project.id, projectId)
+
+  const inProject = await server.call('GET', `/api/issues?project=${projectId}`, { as: engMember })
+  assert.deepEqual(inProject.body.map(issue => issue.identifier), [created.body.identifier])
+  const project = await server.call('GET', `/api/projects/${projectId}`, { as: engMember })
+  assert.equal(project.body.progress.issueCount, 1)
+
+  // Without a project the issue is only in the team, which is what happened before the dialog offered a project.
+  await server.call('POST', '/api/issues', { as: engMember, body: { teamKey: 'ENG', title: 'No project', status: 'TODO' } })
+  const stillOne = await server.call('GET', `/api/issues?project=${projectId}`, { as: engMember })
+  assert.equal(stillOne.body.length, 1)
+})

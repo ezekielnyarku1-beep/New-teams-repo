@@ -40,3 +40,18 @@ export async function findVisibleIssue(user, identifier, include) {
   if (!issue) throw new HttpError(404, 'Issue not found.')
   return issue
 }
+
+// The keys of every team this person can see, for hiding issue IDs from other teams that turn up in history.
+export async function visibleTeamKeys(user) {
+  const teams = await prisma.team.findMany({ where: visibleTeamsWhere(user), select: { key: true } })
+  return new Set(teams.map(team => team.key))
+}
+
+export const hiddenIssueText = 'an issue in another team'
+
+// "Blocked by" history names the other issue, which may be in a team this viewer cannot see. Those IDs are replaced.
+export function hideUnseenIssueKeys(entry, visibleKeys) {
+  if (entry.field !== 'blockedBy') return entry
+  const hide = value => (value && !visibleKeys.has(teamKeyOf(value)) ? hiddenIssueText : value)
+  return { ...entry, fromValue: hide(entry.fromValue), toValue: hide(entry.toValue) }
+}
