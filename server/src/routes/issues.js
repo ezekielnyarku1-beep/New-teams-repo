@@ -1,3 +1,4 @@
+import { allowed } from '../permissions.js'
 import { Router } from 'express'
 import { prisma } from '../db.js'
 import { findVisibleIssue, findVisibleTeam, hideUnseenIssueKeys, isAdmin, teamKeyOf, visibleTeamKeys, visibleTeamsWhere } from '../access.js'
@@ -78,7 +79,7 @@ issuesRouter.post('/', async (request, response) => {
     const created = await createIssue(tx, { ...fields, teamId: team.id, actorId: request.user.id }, issueInclude)
     await notifyAssignee(tx, { issueId: created.id, assigneeId: created.assigneeId, actorId: request.user.id })
     return created
-  })
+  }, { maxWait: 10000, timeout: 20000 })
   response.status(201).json(serializeIssue(issue))
 })
 
@@ -141,7 +142,9 @@ async function issueDetail(user, identifier) {
     findVisibleIssue(user, identifier, issueDetailInclude(visibleTeamsWhere(user))),
     visibleTeamKeys(user),
   ])
-  return serializeIssueDetail(issue, entry => hideUnseenIssueKeys(entry, visibleKeys))
+  const result = serializeIssueDetail(issue, entry => hideUnseenIssueKeys(entry, visibleKeys))
+  if (!allowed(user, 'activity')) result.activity = []
+  return result
 }
 
 // Marks this issue as blocked by another one you can see (any team). An issue cannot block itself, and two issues

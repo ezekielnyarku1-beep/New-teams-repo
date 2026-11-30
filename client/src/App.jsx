@@ -1,3 +1,4 @@
+import PermissionsPage from './pages/settings/PermissionsPage.jsx'
 import { Navigate, Route, Routes } from 'react-router'
 import GuestOnly from './components/GuestOnly.jsx'
 import RequireAdmin from './components/RequireAdmin.jsx'
@@ -66,6 +67,7 @@ export default function App() {
             <Route element={<RequireAdmin />}>
               <Route path="workspace" element={<WorkspaceSettingsPage />} />
               <Route path="users" element={<UsersSettingsPage />} />
+              <Route path="permissions" element={<PermissionsPage />} />
               <Route path="teams" element={<TeamsSettingsPage />} />
               <Route path="projects" element={<ProjectsSettingsPage />} />
               <Route path="labels" element={<LabelsSettingsPage />} />

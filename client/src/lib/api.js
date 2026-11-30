@@ -46,6 +46,7 @@ function toQueryString(filters) {
 const encode = encodeURIComponent
 
 export const getMe = () => request('GET', '/api/me')
+export const updateMyName = name => request('PATCH', '/api/me', { name })
 export const getTeams = () => request('GET', '/api/teams')
 export const getTeam = key => request('GET', `/api/teams/${encode(key)}`)
 export const getPerson = (id, since) => request('GET', `/api/people/${encode(id)}${since ? `?since=${encode(since)}` : ''}`)
@@ -93,3 +94,5 @@ export const deactivateUser = id => request('POST', `/api/users/${encode(id)}/de
 export const reactivateUser = id => request('POST', `/api/users/${encode(id)}/reactivate`)
 export const getArchived = () => request('GET', '/api/admin/archived')
 export const getAuditLog = () => request('GET', '/api/admin/audit')
+
+export const updatePermissions = (id, fields) => request('PATCH', `/api/users/${encode(id)}/permissions`, fields)

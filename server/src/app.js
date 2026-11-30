@@ -1,3 +1,4 @@
+import { enforcePermissions } from './permissions.js'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
@@ -25,7 +26,7 @@ export function createApp({ clientOrigin, authenticate }) {
     response.json({ status: 'ok' })
   })
 
-  app.use('/api', express.json({ limit: '100kb' }), authenticate, rejectDeactivated)
+  app.use('/api', express.json({ limit: '100kb' }), authenticate, rejectDeactivated, enforcePermissions)
   app.use('/api/me', meRouter)
   app.use('/api/teams', teamsRouter)
   app.use('/api/projects', projectsRouter)

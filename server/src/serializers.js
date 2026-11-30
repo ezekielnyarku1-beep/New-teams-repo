@@ -42,7 +42,7 @@ export const issueDetailInclude = teamWhere => ({
 })
 
 export function serializeUser(user) {
-  return { id: user.id, name: user.name, email: user.email, role: user.role, deactivatedAt: user.deactivatedAt ?? null }
+  return { id: user.id, name: user.name, email: user.email, role: user.role, permissions: user.permissions ?? {}, deactivatedAt: user.deactivatedAt ?? null }
 }
 
 export function serializeIssue(issue) {

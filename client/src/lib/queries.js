@@ -75,7 +75,9 @@ function useSaving(mutationFn, keysToRefresh) {
   })
 }
 
-export const useUpdateWorkspace = () => useSaving(api.updateWorkspace, ['workspace', 'audit'])
+// A name shows up across the app (assignees, members, history), so everything that lists people is refreshed.
+export const useUpdateMyName = () => useSaving(api.updateMyName, ['me', 'users', ...workDataKeys, 'notifications', 'audit'])
+export const useUpdateWorkspace =() => useSaving(api.updateWorkspace, ['workspace', 'audit'])
 export const useUpdateUserRole = () => useSaving(({ id, role }) => api.updateUserRole(id, role), ['users', 'me', 'audit'])
 export const useCreateTeam = () => useSaving(api.createTeam, ['teams', 'users'])
 export const useUpdateTeam = () => useSaving(({ key, fields }) => api.updateTeam(key, fields), ['teams', 'team', 'cycles', 'issues', 'issue'])
@@ -204,3 +206,5 @@ export function useCommentActions(identifier) {
     remove: useMutation({ mutationFn: id => api.deleteComment(identifier, id), onSettled: () => Promise.all([refresh(), client.invalidateQueries({ queryKey: ['audit'] })]) }),
   }
 }
+
+export const useUpdatePermissions = () => useSaving(({ id, fields }) => api.updatePermissions(id, fields), ['users', 'me'])

@@ -1,3 +1,4 @@
+import { permissionKeys } from '../permissions.js'
 import { Router } from 'express'
 import { prisma } from '../db.js'
 import { requireAdmin } from '../access.js'
@@ -73,4 +74,17 @@ usersRouter.post('/:id/reactivate', async (request, response) => {
     return tx.user.update({ where: { id: user.id }, data: { deactivatedAt: null }, include: userInclude })
   }, transactionOptions)
   response.json(serializeWithTeams(updated))
+})
+
+usersRouter.patch('/:id/permissions', async (request, response) => {
+ const permissions = readBody(request)
+ if (Object.keys(permissions).some(key => !permissionKeys.includes(key) || typeof permissions[key] !== 'boolean')) throw new HttpError(400, 'Invalid permissions.')
+ const updated = await prisma.$transaction(async tx => {
+  const user = await findUser(tx, request.params.id)
+  if (user.role === 'ADMIN') throw new HttpError(400, 'Admins retain full permissions.')
+  const updated = await tx.user.update({ where: { id: user.id }, data: { permissions: { ...user.permissions, ...permissions } }, include: userInclude })
+  await recordAudit(tx, request.user, 'user.permissions', 'Updated permissions for ' + user.name + ': ' + JSON.stringify(permissions))
+  return updated
+ })
+ response.json(serializeWithTeams(updated))
 })

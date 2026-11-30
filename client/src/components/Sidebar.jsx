@@ -147,7 +147,7 @@ export default function Sidebar() {
             <SidebarLink to="/overview" active={onPath('/overview')} icon={icons.overview}>Overview</SidebarLink>
           </li>
           <li>
-            <SidebarLink to="/inbox" active={onPath('/inbox')} icon={icons.inbox}>
+            {(me.data?.role === 'ADMIN' || me.data?.permissions?.inbox !== false) && <SidebarLink to="/inbox" active={onPath('/inbox')} icon={icons.inbox}>
               <span className="sidebar-item-text">Inbox</span>
               {unread > 0 && (
                 <span className="sidebar-badge">
@@ -155,12 +155,12 @@ export default function Sidebar() {
                   <span className="visually-hidden"> unread</span>
                 </span>
               )}
-            </SidebarLink>
+            </SidebarLink>}
           </li>
           <li>
             <SidebarLink to="/my-issues" active={onPath('/my-issues')} icon={icons.myIssues}>My issues</SidebarLink>
           </li>
-          {me.data && (
+          {me.data && (me.data.role === 'ADMIN' || me.data.permissions?.activity !== false) && (
             <li>
               <SidebarLink to={`/people/${me.data.id}`} active={pathname === `/people/${me.data.id}`} icon={icons.activity}>My activity</SidebarLink>
             </li>

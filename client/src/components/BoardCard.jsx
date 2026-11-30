@@ -1,4 +1,6 @@
 import { useDraggable } from '@dnd-kit/core'
+import { MoreHorizontal } from 'lucide-react'
+import { iconProps } from '../lib/icons.js'
 import Avatar from './Avatar.jsx'
 import IssueLink from './IssueLink.jsx'
 import IssueMarkers from './IssueMarkers.jsx'
@@ -21,6 +23,11 @@ export default function BoardCard({ issue, onMenu, onStatusChange }) {
         <span className="issue-row-id">{issue.identifier}</span>
         <PriorityIcon priority={issue.priority} />
         <span className="visually-hidden">{priorityLabel(issue.priority)}</span>
+        <button type="button" className="icon-button" aria-label={`Actions for ${issue.identifier}`} aria-haspopup="menu"
+          onMouseDown={event => event.stopPropagation()} onTouchStart={event => event.stopPropagation()}
+          onClick={event => onMenu(issue, event)}>
+          <MoreHorizontal {...iconProps} />
+        </button>
       </div>
       <IssueLink identifier={issue.identifier} className="board-card-title">
         {issue.title}

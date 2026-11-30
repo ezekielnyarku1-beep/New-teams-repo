@@ -64,3 +64,15 @@ test('me returns the signed-in user', async () => {
   assert.equal(response.body.email, admin)
   assert.equal(response.body.role, 'ADMIN')
 })
+
+test('anyone can change their own name, but not to blank, and email and role stay put', async () => {
+  const renamed = await server.call('PATCH', '/api/me', { as: admin, body: { name: '  New Name  ', role: 'MEMBER', email: 'x@y.z' } })
+  assert.equal(renamed.status, 200)
+  assert.equal(renamed.body.name, 'New Name')
+  assert.equal(renamed.body.role, 'ADMIN')
+  assert.equal(renamed.body.email, admin)
+  assert.equal((await server.call('GET', '/api/me', { as: admin })).body.name, 'New Name')
+  assert.equal((await server.call('PATCH', '/api/me', { as: admin, body: { name: '   ' } })).status, 400)
+  assert.equal((await server.call('PATCH', '/api/me', { as: admin, body: { name: 'x'.repeat(81) } })).status, 400)
+  await server.call('PATCH', '/api/me', { as: admin, body: { name: 'Admin Person' } })
+})

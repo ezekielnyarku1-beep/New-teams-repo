@@ -9,6 +9,7 @@ import { iconProps } from '../../lib/icons.js'
 import './settings.css'
 
 const destinations = [
+  { path: '/settings/permissions', label: 'Permissions', icon: UsersRound, admin: true },
   { path: '/settings/personal', label: 'Preferences', icon: Settings2 },
   { path: '/settings/personal?view=profile', label: 'Profile', icon: UserRound },
   { path: '/settings/workspace', label: 'Workspace details', icon: Building2, admin: true },
