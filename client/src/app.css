@@ -77,14 +77,26 @@
 .popover-panel,
 .suggestion-panel {
   margin: 0;
-  padding: 5px;
+  padding: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   color: var(--tx);
   background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: 0 2px 6px var(--shadow-soft), 0 12px 28px var(--shadow-raised);
+  border: 1px solid color-mix(in srgb, var(--line) 85%, var(--mut));
+  border-radius: 12px;
+  box-shadow: 0 1px 2px var(--shadow-soft), 0 8px 24px -4px var(--shadow-raised), 0 24px 48px -12px var(--shadow-raised);
+  scrollbar-width: thin;
+}
+
+/* Menus ease in from their trigger instead of popping. */
+@media (prefers-reduced-motion: no-preference) {
+  .popover-panel:popover-open {
+    animation: popover-in 140ms var(--ease-out);
+  }
+}
+
+@keyframes popover-in {
+  from { opacity: 0; translate: 0 -4px; scale: 0.98; }
 }
 
 .popover-panel {
@@ -104,23 +116,27 @@
 
 .picker {
   display: grid;
-  gap: 2px;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .picker li {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: 34px;
-  padding: 5px var(--space-2);
+  gap: 10px;
+  min-height: 32px;
+  padding: 4px 8px 4px 10px;
   color: var(--tx);
-  border-radius: var(--radius);
+  border-radius: 8px;
   cursor: pointer;
+  transition: background-color 80ms;
 }
 
+/* The chosen option: a check and a little more weight, no grey block that reads like hover. */
 .picker li:is([aria-selected="true"], [aria-checked="true"]) {
-  background: color-mix(in srgb, var(--hover) 65%, var(--panel));
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .picker li.is-active,
@@ -134,15 +150,17 @@
   }
 }
 
-.picker [role="option"].is-active {
-  outline: 1px solid color-mix(in srgb, var(--mut) 55%, var(--line));
-  outline-offset: -1px;
-}
-
 .picker-icon {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   flex: none;
+  min-width: 16px;
+  color: var(--mut);
+}
+
+.picker li:is([aria-selected="true"], [aria-checked="true"], :hover, .is-active) .picker-icon {
+  color: var(--tx);
 }
 
 .picker-label {
@@ -151,15 +169,60 @@
   overflow-wrap: anywhere;
 }
 
+/* Always takes its space, so labels don't shift when the check moves. */
 .picker-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
+  width: 16px;
+  color: var(--tx);
+}
+
+.picker-search {
+  position: sticky;
+  top: -4px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: -4px -4px 4px;
+  padding: 0 12px;
+  min-height: 38px;
+  color: var(--mut);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  border-radius: 12px 12px 0 0;
+}
+
+.picker-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  color: var(--tx);
+  font: inherit;
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+
+.picker-search input::placeholder {
+  color: var(--mut);
+}
+
+.picker-search:focus-within {
   color: var(--tx);
 }
 
 .picker-empty {
   margin: 0;
-  padding: var(--space-3);
+  padding: var(--space-3) 10px;
   color: var(--mut);
+  font-size: var(--text-small);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker li { transition: none; }
 }
 
 .filter-menu {
@@ -1365,6 +1428,8 @@ html:has(.navigation-drawer[open]) { overflow: hidden; }
 .field-picker > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .field-picker > svg { flex: none; color: var(--mut); }
 .field-picker:disabled { opacity: 0.6; cursor: default; }
+.field-picker:hover:not(:disabled) { border-color: color-mix(in srgb, var(--mut) 55%, var(--line)); }
+.field-picker:focus-visible { outline: 2px solid var(--tx); outline-offset: 2px; }
 .field-picker[aria-expanded="true"] { background: var(--hover); border-color: var(--mut); }
 .field-picker[aria-expanded="true"] > svg { rotate: 180deg; }
 .popover:has(> .field-picker) { min-width: 0; max-width: 100%; }
