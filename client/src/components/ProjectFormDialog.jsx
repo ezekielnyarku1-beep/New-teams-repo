@@ -6,14 +6,18 @@ import Dialog from './Dialog.jsx'
 import QueryState from './QueryState.jsx'
 import { useSaveProject, useTeam, useTeams } from '../lib/queries.js'
 
-function OwnerSelect({ teamKey, value, onChange }) {
+// `currentOwner` is listed even if they have since left the team, so the picker shows who it is instead of a blank.
+function OwnerSelect({ teamKey, value, onChange, currentOwner }) {
   const team = useTeam(teamKey)
+  const members = team.data?.members ?? []
+  const formerOwner = currentOwner && value === currentOwner.id && team.data && !members.some(member => member.id === currentOwner.id)
   return (
     <label>
       Owner
       <FieldPicker label="Owner" className="input" value={value} onChange={event => onChange(event.target.value)} disabled={!team.data}>
         <option value="">No owner</option>
-        {(team.data?.members ?? []).map(member => (
+        {formerOwner && <option value={currentOwner.id}>{`${currentOwner.name} (left the team)`}</option>}
+        {members.map(member => (
           <option key={member.id} value={member.id}>
             {member.name}
           </option>
@@ -67,7 +71,7 @@ function ProjectForm({ project, teams, teamKey, onClose }) {
             ))}
           </FieldPicker>
         </label>
-        <OwnerSelect teamKey={fields.teamKey} value={fields.ownerId} onChange={set('ownerId')} />
+        <OwnerSelect teamKey={fields.teamKey} value={fields.ownerId} onChange={set('ownerId')} currentOwner={project?.owner} />
       </div>
       <div className="dialog-form-row">
         <label>

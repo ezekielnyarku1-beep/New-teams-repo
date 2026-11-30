@@ -127,3 +127,21 @@ test('an issue created with a project shows up in that project and counts toward
   const stillOne = await server.call('GET', `/api/issues?project=${projectId}`, { as: engMember })
   assert.equal(stillOne.body.length, 1)
 })
+
+test('a project is only 100% when every issue is done', async () => {
+  const project = fixtures.engProject
+  const issue = { teamId: fixtures.eng.id, projectId: project.id }
+  await prisma.team.update({ where: { id: fixtures.eng.id }, data: { nextIssueNumber: 201 } })
+  await prisma.issue.createMany({
+    data: Array.from({ length: 200 }, (_, index) => ({ ...issue, number: index + 1, title: `Issue ${index + 1}`, status: index === 0 ? 'TODO' : 'DONE' })),
+  })
+  const almost = await server.call('GET', `/api/projects/${project.id}`, { as: engMember })
+  assert.equal(almost.body.progress.donePercent, 99)
+  assert.equal(almost.body.progress.doneCount, 199)
+  const listed = await server.call('GET', '/api/projects', { as: engMember })
+  assert.equal(listed.body.find(item => item.id === project.id).progress.donePercent, 99)
+
+  await prisma.issue.updateMany({ where: { projectId: project.id }, data: { status: 'DONE' } })
+  const finished = await server.call('GET', `/api/projects/${project.id}`, { as: engMember })
+  assert.equal(finished.body.progress.donePercent, 100)
+})

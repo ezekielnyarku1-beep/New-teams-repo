@@ -15,10 +15,12 @@ import { iconProps } from '../lib/icons.js'
 import { useIsAdmin, useProjects } from '../lib/queries.js'
 import './projects.css'
 
+// Complete means every issue is done, counted, not read off a rounded percentage.
+const isComplete = ({ progress }) => progress.issueCount > 0 && progress.doneCount === progress.issueCount
 const filters = [
   { value: 'all', label: 'All projects', keep: () => true },
-  { value: 'active', label: 'In progress', keep: project => project.progress.donePercent < 100 },
-  { value: 'done', label: 'Completed', keep: project => project.progress.donePercent === 100 },
+  { value: 'active', label: 'In progress', keep: project => !isComplete(project) },
+  { value: 'done', label: 'Completed', keep: isComplete },
 ]
 
 // Each column's sort value. Empty values (no lead, no date) always sort last.
@@ -60,7 +62,7 @@ function ProgressCell({ progress, compact = false }) {
 
 function ProjectRow({ project, canEdit }) {
   const { progress } = project
-  const done = progress.issueCount > 0 && progress.donePercent === 100
+  const done = isComplete(project)
   const due = project.targetDate && dueNote(project.targetDate, done)
   const lead = project.owner?.name
   const spoken = [

@@ -36,3 +36,16 @@ test('done and in progress never add up to more than 100%', () => {
   assert.equal(progress.donePercent, 13)
   assert.equal(progress.inProgressPercent, 87)
 })
+
+test('100% only when every issue is done, and anything done is at least 1%', () => {
+  const almost = calculateProgress({ TODO: 1, DONE: 199 })
+  assert.equal(almost.donePercent, 99)
+  assert.equal(almost.inProgressPercent, 0)
+  const barely = calculateProgress({ TODO: 299, DONE: 1 })
+  assert.equal(barely.donePercent, 1)
+  const startedOnly = calculateProgress({ TODO: 299, IN_PROGRESS: 1 })
+  assert.equal(startedOnly.donePercent, 0)
+  assert.equal(startedOnly.inProgressPercent, 1)
+  const nearlyStarted = calculateProgress({ IN_PROGRESS: 199, TODO: 1 })
+  assert.equal(nearlyStarted.donePercent + nearlyStarted.inProgressPercent, 99)
+})
