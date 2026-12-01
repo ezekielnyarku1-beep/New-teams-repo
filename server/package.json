@@ -17,6 +17,7 @@
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset",
     "make-admin": "node --env-file-if-exists=.env scripts/make-admin.js",
+    "make-super-admin": "node --env-file-if-exists=.env scripts/make-admin.js --super",
     "vercel-build": "node scripts/migrate-on-deploy.js"
   },
   "dependencies": {

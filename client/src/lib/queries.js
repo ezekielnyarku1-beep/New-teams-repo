@@ -53,6 +53,8 @@ export const useLabels = () => useQuery(labelsQuery)
 export const useUsers = () => useQuery({ queryKey: ['users'], queryFn: api.getUsers })
 export const useWorkspace = () => useQuery({ queryKey: ['workspace'], queryFn: api.getWorkspace })
 export const useIsAdmin = () => ['ADMIN', 'SUPER_ADMIN'].includes(useMe().data?.role)
+// Only super admins manage admins and change workspace-wide settings.
+export const useIsSuperAdmin = () => useMe().data?.role === 'SUPER_ADMIN'
 
 // Only team members can be assigned, but admins open every team without being in it. Assigning themselves joins
 // the team, so an admin is always offered as an assignee.

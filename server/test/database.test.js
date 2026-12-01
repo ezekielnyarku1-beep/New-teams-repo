@@ -13,8 +13,8 @@ test('priorities are in the order from the prompt', () => {
   assert.deepEqual(Object.values(IssuePriority), ['NO_PRIORITY', 'URGENT', 'HIGH', 'MEDIUM', 'LOW'])
 })
 
-test('the only roles are admin and member', () => {
-  assert.deepEqual(Object.values(Role), ['ADMIN', 'MEMBER'])
+test('the roles are super admin, admin and member', () => {
+  assert.deepEqual(Object.values(Role), ['SUPER_ADMIN', 'ADMIN', 'MEMBER'])
 })
 
 test('the database is reachable and has every table', async () => {

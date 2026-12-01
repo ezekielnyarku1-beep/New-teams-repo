@@ -35,7 +35,7 @@ import {
 } from '../../lib/auditLog.js'
 import { countOf, formatDateTime } from '../../lib/format.js'
 import { iconProps } from '../../lib/icons.js'
-import { useAuditLog } from '../../lib/queries.js'
+import { useAuditLog, useIsSuperAdmin } from '../../lib/queries.js'
 import './audit.css'
 
 const icons = {
@@ -240,6 +240,8 @@ const initialFilters = { query: '', category: 'all', actorId: 'all', destructive
 
 export default function AuditLogPage() {
   const log = useAuditLog()
+  // Admins can read the log; exporting a copy of it is for super admins.
+  const canExport = useIsSuperAdmin()
   const [filters, setFilters] = useState(initialFilters)
   const entries = log.data ?? []
   const filtered = filterAuditEntries(entries, filters)
@@ -253,7 +255,7 @@ export default function AuditLogPage() {
             Changes to roles, permissions, people, teams, projects, labels, and admin moderation. Shows the latest 100.
           </p>
         </div>
-        {entries.length > 0 && (
+        {canExport && entries.length > 0 && (
           <button
             type="button"
             className="button audit-export"

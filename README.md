@@ -18,7 +18,9 @@ You need Node.js 22.18 or newer.
 ## Accounts and admins
 
 - Anyone can create an account on the sign-in page. A new account is a Member and is in no teams.
-- To make someone an admin, they sign in once, then you run this in `server`: `npm run make-admin -- their@email.com`.
+- There are three roles. **Super admins** manage who is an admin (promote, demote, deactivate and reactivate admins and super admins), rename the workspace and export the audit log. **Admins** see every team, manage members and their permissions, teams, projects, labels and cycles, restore archived items, and read the audit log, but they can't change or deactivate an admin. **Members** see only their own teams.
+- To make someone a super admin, they sign in once, then you run this in `server`: `npm run make-super-admin -- their@email.com`. After that, a super admin can make other people admins from Settings → Users and roles.
+- `npm run make-admin -- their@email.com` still makes someone an admin from the command line.
 - Login, password reset and blocking repeated wrong passwords are handled by Neon Auth.
 
 ## Cycles, views and inbox

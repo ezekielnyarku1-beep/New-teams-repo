@@ -88,20 +88,20 @@ test('a deactivated person is removed from their teams and cannot use the app un
   assert.deepEqual(await auditActions(), ['user.reactivated', 'user.deactivated'])
 })
 
-test('the last active admin cannot be deactivated or demoted by another admin', async () => {
-  const second = await prisma.user.create({ data: { email: 'second@test.example', name: 'Second Admin', role: 'ADMIN' } })
+test('the last active admin cannot be deactivated or demoted', async () => {
+  const second = await prisma.user.create({ data: { email: 'second@test.example', name: 'Second Admin', role: 'SUPER_ADMIN' } })
   const first = await server.call('POST', `/api/users/${fixtures.adminUser.id}/deactivate`, { as: 'second@test.example' })
   assert.equal(first.status, 200)
   const demote = await server.call('PATCH', `/api/users/${second.id}`, { as: 'second@test.example', body: { role: 'MEMBER' } })
   assert.equal(demote.status, 400)
 })
 
-test('an admin cannot change their own role, but another admin can', async () => {
-  const second = await prisma.user.create({ data: { email: 'second@test.example', name: 'Second Admin', role: 'ADMIN' } })
+test('nobody can change their own role, but a super admin can change another admin’s', async () => {
+  await prisma.user.create({ data: { email: 'second@test.example', name: 'Second Admin', role: 'SUPER_ADMIN' } })
   const self = await server.call('PATCH', `/api/users/${fixtures.adminUser.id}`, { as: admin, body: { role: 'MEMBER' } })
   assert.equal(self.status, 400)
   assert.equal(self.body.error, 'You can’t change your own role. Ask another admin.')
-  const byOther = await server.call('PATCH', `/api/users/${second.id}`, { as: admin, body: { role: 'MEMBER' } })
+  const byOther = await server.call('PATCH', `/api/users/${fixtures.adminUser.id}`, { as: 'second@test.example', body: { role: 'MEMBER' } })
   assert.equal(byOther.status, 200)
   assert.equal(byOther.body.role, 'MEMBER')
 })
@@ -142,7 +142,9 @@ test('authors edit and delete their own comments; admins can delete anyone’s',
 
 test('the audit log is admin-only and lists the newest actions first', async () => {
   assert.equal((await server.call('GET', '/api/admin/audit', { as: engMember })).status, 403)
-  await server.call('PATCH', `/api/users/${fixtures.engUser.id}`, { as: admin, body: { role: 'ADMIN' } })
+  // Promoting needs a super admin; plain admins can still read the log.
+  await prisma.user.create({ data: { email: 'super@test.example', name: 'Super Person', role: 'SUPER_ADMIN' } })
+  await server.call('PATCH', `/api/users/${fixtures.engUser.id}`, { as: 'super@test.example', body: { role: 'ADMIN' } })
   await server.call('POST', '/api/teams', { as: admin, body: { key: 'OPS', name: 'Operations' } })
   const entries = (await server.call('GET', '/api/admin/audit', { as: admin })).body
   assert.deepEqual(entries.map(entry => entry.summary), ['Created team Operations (OPS)', 'Changed Eng Person’s role to Admin'])

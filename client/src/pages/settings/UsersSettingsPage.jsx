@@ -7,9 +7,14 @@ import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import ContextLink from '../../components/ContextLink.jsx'
 import QueryState from '../../components/QueryState.jsx'
 import { formatDayOf } from '../../lib/format.js'
-import { useMe, useSetUserActive, useUpdateUserRole, useUsers } from '../../lib/queries.js'
+import { useIsSuperAdmin, useMe, useSetUserActive, useUpdateUserRole, useUsers } from '../../lib/queries.js'
 
-function ActiveUserRow({ user, isSelf, updateRole, onDeactivate }) {
+const isAdminRole = role => ['ADMIN', 'SUPER_ADMIN'].includes(role)
+const superAdminOnly = 'Only a super admin can change an admin.'
+
+function ActiveUserRow({ user, isSelf, canManageAdmins, updateRole, onDeactivate }) {
+  // Admins manage members only; an admin's or super admin's row is locked unless you're a super admin.
+  const locked = isAdminRole(user.role) && !canManageAdmins
   return (
     <li className="settings-row">
       <Avatar name={user.name} />
@@ -26,15 +31,15 @@ function ActiveUserRow({ user, isSelf, updateRole, onDeactivate }) {
         className="input settings-role"
         aria-label={`Role for ${user.name}`}
         value={user.role}
-        disabled={isSelf || updateRole.isPending}
-        title={isSelf ? 'Another admin has to change your role.' : undefined}
+        disabled={isSelf || locked || updateRole.isPending}
+        title={isSelf ? 'Another admin has to change your role.' : locked ? superAdminOnly : undefined}
         onChange={event => updateRole.mutate({ id: user.id, role: event.target.value })}
       >
-        <option value="SUPER_ADMIN">Super admin</option>
-        <option value="ADMIN">Admin</option>
+        <option value="SUPER_ADMIN" disabled={!canManageAdmins}>Super admin</option>
+        <option value="ADMIN" disabled={!canManageAdmins}>Admin</option>
         <option value="MEMBER">Member</option>
       </FieldPicker>
-      {!isSelf && (
+      {!isSelf && !locked && (
         <button type="button" className="button settings-danger" aria-label={`Deactivate ${user.name}`} onClick={() => onDeactivate(user)}>
           Deactivate
         </button>
@@ -43,7 +48,7 @@ function ActiveUserRow({ user, isSelf, updateRole, onDeactivate }) {
   )
 }
 
-function UserLists({ users, meId }) {
+function UserLists({ users, meId, canManageAdmins }) {
   const updateRole = useUpdateUserRole()
   const setActive = useSetUserActive()
   const [confirming, setConfirming] = useState(null)
@@ -59,11 +64,13 @@ function UserLists({ users, meId }) {
     <>
       <section className="settings-section" aria-labelledby="users-heading">
         <h2 id="users-heading">Workspace members <span className="muted">{active.length}</span></h2>
-        <p className="muted">Admins see every team and manage settings. Members see only their own teams.</p>
+        <p className="muted">
+          Super admins manage admins and workspace settings. Admins see every team and manage members. Members see only their own teams.
+        </p>
         {updateRole.isError && <p className="inline-error" role="alert">{updateRole.error.message}</p>}
         <ul className="settings-card settings-list">
           {active.map(user => (
-            <ActiveUserRow key={user.id} user={user} isSelf={user.id === meId} updateRole={updateRole} onDeactivate={setConfirming} />
+            <ActiveUserRow key={user.id} user={user} isSelf={user.id === meId} canManageAdmins={canManageAdmins} updateRole={updateRole} onDeactivate={setConfirming} />
           ))}
         </ul>
       </section>
@@ -80,7 +87,8 @@ function UserLists({ users, meId }) {
                   <span className="settings-row-title">{user.name}</span>
                   <span className="settings-description">{user.email} · deactivated {formatDayOf(user.deactivatedAt)}</span>
                 </span>
-                <button type="button" className="button" disabled={setActive.isPending}
+                <button type="button" className="button" disabled={setActive.isPending || (isAdminRole(user.role) && !canManageAdmins)}
+                  title={isAdminRole(user.role) && !canManageAdmins ? superAdminOnly : undefined}
                   onClick={() => setActive.mutate({ id: user.id, active: true })}>
                   Reactivate
                 </button>
@@ -110,6 +118,7 @@ function UserLists({ users, meId }) {
 export default function UsersSettingsPage() {
   const users = useUsers()
   const me = useMe()
+  const isSuperAdmin = useIsSuperAdmin()
 
   return (
     <>
@@ -117,7 +126,7 @@ export default function UsersSettingsPage() {
       <QueryState query={users} label="users" skeleton="settings" skeletonProps={{ count: 6 }}>
         {data => data.length === 0
           ? <EmptyState illustration={People} title="No users yet" description="Workspace members and their roles appear here." />
-          : <UserLists users={data} meId={me.data?.id} />}
+          : <UserLists users={data} meId={me.data?.id} canManageAdmins={isSuperAdmin} />}
       </QueryState>
     </>
   )

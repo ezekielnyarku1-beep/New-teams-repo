@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { requireAdmin } from '../access.js'
+import { requireSuperAdmin } from '../access.js'
 import { recordAudit } from '../audit.js'
 import { readBody, readText } from '../validation.js'
 
@@ -14,7 +14,8 @@ workspaceRouter.get('/', async (request, response) => {
   response.json({ name: workspace?.name ?? defaultName })
 })
 
-workspaceRouter.patch('/', requireAdmin, async (request, response) => {
+// Workspace-wide settings belong to super admins.
+workspaceRouter.patch('/', requireSuperAdmin, async (request, response) => {
   const name = readText(readBody(request).name, 'Workspace name', { max: 60 })
   const before = await prisma.workspace.findUnique({ where: { id: workspaceId } })
   const workspace = await prisma.workspace.upsert({

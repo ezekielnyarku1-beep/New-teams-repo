@@ -10,6 +10,16 @@ export function requireAdmin(request, response, next) {
   next()
 }
 
+// Super admins sit above admins: they alone manage who is an admin and change workspace-wide settings.
+export function isSuperAdmin(user) {
+  return user.role === 'SUPER_ADMIN'
+}
+
+export function requireSuperAdmin(request, response, next) {
+  if (!isSuperAdmin(request.user)) throw new HttpError(403, 'Only a super admin can do this.')
+  next()
+}
+
 // Archived teams are hidden from everyone, admins included; Settings lists them separately so they can be restored.
 export function visibleTeamsWhere(user) {
   return isAdmin(user) ? { archivedAt: null } : { archivedAt: null, members: { some: { userId: user.id } } }
