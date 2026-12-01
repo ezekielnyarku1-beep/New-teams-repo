@@ -92,6 +92,53 @@
 .settings-pair strong { font-weight: var(--weight-medium); }
 .settings-row-meta { font-size: var(--text-small); }
 .settings-role { width: 9rem; }
+.appearance-slider {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: none;
+  width: 240px;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--hover);
+}
+.appearance-slider-thumb {
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
+  transform: translateX(calc(var(--theme-index) * 100%));
+  transition: transform 220ms ease;
+  pointer-events: none;
+}
+.appearance-slider-option { position: relative; min-width: 0; cursor: pointer; }
+.appearance-slider-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.appearance-slider-option span {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  border-radius: 999px;
+  color: var(--mut);
+  font-size: var(--text-small);
+  pointer-events: none;
+}
+.appearance-slider-option input:checked + span { color: var(--tx); font-weight: var(--weight-medium); }
+.appearance-slider-option input:focus-visible + span { outline: 2px solid var(--tx); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .appearance-slider-thumb { transition: none; }
+}
 .settings-feedback { padding: 0 var(--card-padding) var(--space-3); }
 .settings-form { display: grid; gap: var(--space-4); }
 .settings-field {

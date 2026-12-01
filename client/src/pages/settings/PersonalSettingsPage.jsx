@@ -1,4 +1,3 @@
-import FieldPicker from '../../components/FieldPicker.jsx'
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useOutletContext } from 'react-router'
@@ -28,14 +27,18 @@ function Preferences() {
         <div className="settings-card">
           <div className="settings-row settings-pair">
             <div className="settings-row-main">
-              <label htmlFor="appearance" className="settings-row-title">Color theme</label>
+              <span id="appearance-label" className="settings-row-title">Color theme</span>
               <span id="appearance-description" className="settings-description">Choose how the app looks on this device.</span>
             </div>
-            <FieldPicker label="Color theme" id="appearance" aria-describedby="appearance-description" className="input settings-role" value={appearance} onChange={changeAppearance}>
+            <div id="appearance" role="radiogroup" aria-labelledby="appearance-label" aria-describedby="appearance-description" className="appearance-slider" style={{ '--theme-index': appearances.indexOf(appearance) }}>
+              <span className="appearance-slider-thumb" aria-hidden="true" />
               {appearances.map(theme => (
-                <option key={theme} value={theme}>{theme[0].toUpperCase() + theme.slice(1)}</option>
+                <label key={theme} className="appearance-slider-option">
+                  <input type="radio" name="appearance" value={theme} checked={appearance === theme} onChange={changeAppearance} />
+                  <span>{theme[0].toUpperCase() + theme.slice(1)}</span>
+                </label>
               ))}
-            </FieldPicker>
+            </div>
           </div>
           {!saved && <p className="settings-feedback muted" role="status">This browser could not save your theme.</p>}
         </div>
