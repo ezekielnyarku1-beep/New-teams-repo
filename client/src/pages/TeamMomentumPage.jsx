@@ -6,6 +6,7 @@ import ContextLink from '../components/ContextLink.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { People } from '../components/EmptyPictures.jsx'
 import QueryState from '../components/QueryState.jsx'
+import StatRing from '../components/StatRing.jsx'
 import { dayHeading, describeChange, groupByDay, startOfToday, timeAgo } from '../lib/activityText.js'
 import { countOf, dayMs, formatDateTime } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
@@ -22,70 +23,122 @@ const longDay = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'sh
 // The seven days the counts cover, oldest first, as Dates at local midnight.
 const weekDays = since => Array.from({ length: 7 }, (_, index) => new Date(new Date(since).getTime() + index * dayMs))
 
-// Bar height as a share of the tallest bar; a day with nothing still shows a sliver of baseline.
-const barHeight = (value, max) => (value && max ? `${Math.max(8, (value / max) * 100)}%` : undefined)
+const dotSize = (value, max) => (value && max ? `${Math.round(6 + (value / max) * 7)}px` : undefined)
 
-function WeekChart({ days, counts }) {
-  const max = Math.max(...counts)
+function WeekCircleChart({ days, counts }) {
+  const max = Math.max(1, ...counts)
   return (
-    <ol className="momentum-chart" aria-label="Updates per day">
-      {counts.map((count, index) => {
-        const isToday = index === counts.length - 1
-        const label = `${isToday ? 'Today' : longDay.format(days[index])}: ${countOf(count, 'update')}`
-        return (
-          <li key={index} className={isToday ? 'is-today' : undefined} tabIndex={0} aria-label={label}>
-            <span className="momentum-chart-tip" aria-hidden="true">{label}</span>
-            <span className="momentum-chart-track" aria-hidden="true">
-              <span className={`momentum-chart-bar${count ? '' : ' is-empty'}`} style={{ height: barHeight(count, max) }} />
-            </span>
-            <span className="momentum-chart-day" aria-hidden="true">{isToday ? 'Today' : weekday.format(days[index])}</span>
-          </li>
-        )
-      })}
-    </ol>
+    <div className="momentum-chart-wrap">
+      <div className="momentum-chart-head">
+        <span>Daily activity</span>
+        <span className="muted">7-day pulse</span>
+      </div>
+      <ol className="momentum-chart" aria-label="Updates per day">
+        {counts.map((count, index) => {
+          const isToday = index === counts.length - 1
+          const label = `${isToday ? 'Today' : longDay.format(days[index])}: ${countOf(count, 'update')}`
+          return (
+            <li key={index} className={isToday ? 'is-today' : undefined} tabIndex={0} aria-label={label}>
+              <span className="momentum-chart-tip" aria-hidden="true">{label}</span>
+              <StatRing
+                value={count}
+                total={max}
+                size={46}
+                strokeWidth={4.5}
+                tone={isToday ? 'done' : 'accent'}
+                center={count}
+                label={label}
+              />
+              <span className="momentum-chart-day" aria-hidden="true">{isToday ? 'Today' : weekday.format(days[index])}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
   )
 }
 
 function Overview({ days, members, activeCount }) {
   const teamDaily = days.map((_, index) => members.reduce((sum, member) => sum + (member.daily?.[index] ?? 0), 0))
   const updates = members.reduce((sum, member) => sum + member.actionsThisWeek, 0)
+  const updatesToday = teamDaily.at(-1) ?? 0
   const done = members.reduce((sum, member) => sum + member.doneThisWeek, 0)
+  const doneShare = updates ? Math.round((done / updates) * 100) : 0
   const activeMembers = members.filter(member => member.actionsToday > 0)
 
   return (
     <section className="momentum-overview" aria-label="This week">
       <dl className="momentum-stats">
-        <div>
-          <dt>Updates</dt>
-          <dd><strong>{updates}</strong></dd>
+        <div className="momentum-stat">
+          <StatRing
+            value={updatesToday}
+            total={Math.max(updates, 1)}
+            percent={updates && !updatesToday ? 100 : undefined}
+            size={42}
+            strokeWidth={4}
+            tone="accent"
+            label={`${countOf(updates, 'update')} this week, ${updatesToday} today`}
+          />
+          <div className="momentum-stat-copy">
+            <dt>Updates</dt>
+            <dd><strong>{updates}</strong><span>{updatesToday} today</span></dd>
+          </div>
         </div>
-        <div>
-          <dt>Completed</dt>
-          <dd><strong className={done ? 'is-done' : undefined}>{done}</strong></dd>
+        <div className="momentum-stat">
+          <StatRing
+            value={done}
+            total={Math.max(updates, 1)}
+            size={42}
+            strokeWidth={4}
+            tone="done"
+            label={`${done} completed, ${doneShare}% of updates`}
+          />
+          <div className="momentum-stat-copy">
+            <dt>Completed</dt>
+            <dd><strong className={done ? 'is-done' : undefined}>{done}</strong><span>{doneShare}% of updates</span></dd>
+          </div>
         </div>
-        <div>
-          <dt>Active today</dt>
-          <dd>
-            <strong>{activeCount}</strong><span>/ {members.length}</span>
-            {activeMembers.length > 0 && (
-              <span className="momentum-faces" aria-hidden="true">
-                {activeMembers.slice(0, 4).map(member => <Avatar key={member.id} name={member.name} />)}
-              </span>
-            )}
-          </dd>
+        <div className="momentum-stat">
+          <StatRing
+            value={activeCount}
+            total={Math.max(members.length, 1)}
+            size={42}
+            strokeWidth={4}
+            tone="done"
+            label={`${activeCount} of ${members.length} members active today`}
+          />
+          <div className="momentum-stat-copy">
+            <dt>Active today</dt>
+            <dd>
+              <strong>{activeCount}</strong><span>/ {members.length}</span>
+              {activeMembers.length > 0 && (
+                <span className="momentum-faces" aria-hidden="true">
+                  {activeMembers.slice(0, 4).map(member => <Avatar key={member.id} name={member.name} />)}
+                </span>
+              )}
+            </dd>
+          </div>
         </div>
       </dl>
-      <WeekChart days={days} counts={teamDaily} />
+      <WeekCircleChart days={days} counts={teamDaily} />
     </section>
   )
 }
 
-function Spark({ daily, max, name }) {
+function CircleSpark({ daily, max, name }) {
   return (
     <span className="momentum-spark" role="img" aria-label={`${name}, updates per day this week: ${daily.join(', ')}`}>
-      {daily.map((count, index) => (
-        <span key={index} className={count ? undefined : 'is-empty'} style={{ height: barHeight(count, max) }} />
-      ))}
+      {daily.map((count, index) => {
+        const size = dotSize(count, max)
+        return (
+          <span key={index} className="momentum-spark-slot">
+            <span
+              className={count ? 'momentum-spark-dot' : 'momentum-spark-dot is-empty'}
+              style={size ? { width: size, height: size } : undefined}
+            />
+          </span>
+        )
+      })}
     </span>
   )
 }
@@ -104,10 +157,20 @@ function PersonRow({ member, max }) {
             )}
           </span>
         </span>
-        <Spark daily={member.daily ?? []} max={max} name={member.name} />
-        <span className="momentum-person-counts">
-          <span><strong>{member.actionsThisWeek}</strong> updates</span>
-          <span className={member.doneThisWeek ? 'is-done' : undefined}><strong>{member.doneThisWeek}</strong> done</span>
+        <CircleSpark daily={member.daily ?? []} max={max} name={member.name} />
+        <span className="momentum-person-metrics">
+          <StatRing
+            value={member.doneThisWeek}
+            total={Math.max(member.actionsThisWeek, 1)}
+            size={28}
+            strokeWidth={3}
+            tone="done"
+            label={`${member.doneThisWeek} completed out of ${member.actionsThisWeek} updates`}
+          />
+          <span className="momentum-person-counts">
+            <span><strong>{member.actionsThisWeek}</strong> updates</span>
+            <span className={member.doneThisWeek ? 'is-done' : undefined}><strong>{member.doneThisWeek}</strong> done</span>
+          </span>
         </span>
       </ContextLink>
     </li>
@@ -124,13 +187,15 @@ function Members({ members }) {
   return (
     <section className="momentum-section" aria-labelledby="momentum-members">
       <header className="momentum-section-header">
-        <h2 id="momentum-members">People</h2>
+        <h2 id="momentum-members">People <span className="muted">{working.length}/{members.length}</span></h2>
         <span>Most recent first</span>
       </header>
       {working.length ? (
-        <ul id="momentum-member-list" className="momentum-list" role="list">
-          {shown.map(member => <PersonRow key={member.id} member={member} max={max} />)}
-        </ul>
+        <div className="momentum-card">
+          <ul id="momentum-member-list" className="momentum-list" role="list">
+            {shown.map(member => <PersonRow key={member.id} member={member} max={max} />)}
+          </ul>
+        </div>
       ) : <p className="momentum-message">Nobody has updated an issue in this team in the last 7 days.</p>}
       {working.length > memberLimit && (
         <button type="button" className="momentum-more" aria-expanded={expanded} aria-controls="momentum-member-list"
@@ -190,9 +255,10 @@ function RecentActivity({ events }) {
     <section className="momentum-section" aria-labelledby="momentum-recent">
       <header className="momentum-section-header">
         <h2 id="momentum-recent">Recent activity</h2>
+        {events.length > 0 && <span>{countOf(events.length, 'event')}</span>}
       </header>
       {groups.length ? (
-        <div id="momentum-event-list" className="momentum-timeline">
+        <div id="momentum-event-list" className="momentum-card momentum-timeline">
           {groups.map(([day, dayEvents]) => (
             <div key={day} className="momentum-day">
               <h3>{dayHeading(day)}</h3>

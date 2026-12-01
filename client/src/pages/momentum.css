@@ -30,6 +30,14 @@
 .momentum-team:hover { color: var(--tx); }
 .momentum-team svg { flex: none; }
 
+.momentum-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .momentum-title h1 {
   font-size: 24px;
   font-weight: var(--weight-heading);
@@ -38,18 +46,19 @@
 }
 
 .momentum-title p {
-  margin: var(--space-1) 0 0;
+  margin: 0;
   color: var(--mut);
+  font-size: var(--text-small);
 }
 
-/* ——— This week: numbers beside a 7-day bar chart ——— */
+/* ——— This week: ring stats beside 7-day circle rings ——— */
 .momentum-overview {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 1.15fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(300px, 1.2fr);
   align-items: stretch;
   border: 1px solid var(--line);
   border-radius: var(--momentum-radius);
-  background: color-mix(in srgb, var(--bg) 45%, var(--panel));
+  background: var(--panel);
 }
 
 .momentum-stats {
@@ -59,41 +68,48 @@
   border-inline-end: 1px solid var(--line);
 }
 
-.momentum-stats > div {
+.momentum-stat {
   display: grid;
   align-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-5);
+  padding: var(--space-4) var(--space-5);
 }
 
-.momentum-stats > div + div { border-inline-start: 1px solid var(--line); }
+.momentum-stat + .momentum-stat { border-inline-start: 1px solid var(--line); }
 
-.momentum-stats dt {
+.momentum-stat-copy {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.momentum-stat dt {
   color: var(--mut);
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
 }
 
-.momentum-stats dd {
+.momentum-stat dd {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-1) var(--space-2);
   margin: 0;
   color: var(--mut);
+  font-size: var(--text-small);
 }
 
-.momentum-stats strong {
+.momentum-stat strong {
   color: var(--tx);
-  font-size: 34px;
+  font-size: 28px;
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-semibold);
   line-height: 1;
   letter-spacing: -0.03em;
 }
 
-.momentum-stats strong.is-done { color: var(--status-done); }
+.momentum-stat strong.is-done { color: var(--status-done); }
 
 .momentum-faces {
   display: inline-flex;
@@ -105,54 +121,64 @@
   width: 22px;
   height: 22px;
   font-size: 10px;
-  border: 2px solid color-mix(in srgb, var(--bg) 45%, var(--panel));
+  border: 2px solid var(--panel);
 }
 
 .momentum-faces .avatar + .avatar { margin-inline-start: -6px; }
+
+/* ——— 7-day circle visuals ——— */
+.momentum-chart-wrap {
+  display: grid;
+  align-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.momentum-chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
 
 .momentum-chart {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-2);
-  min-height: 150px;
   margin: 0;
-  padding: var(--space-5) var(--space-5) var(--space-4);
+  padding: 0;
 }
 
 .momentum-chart > li {
   position: relative;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
   gap: var(--space-2);
   min-width: 0;
-  border-radius: 6px;
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--momentum-radius);
   outline-offset: 2px;
+  transition: background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
 }
 
-.momentum-chart-track {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  min-height: 80px;
-  border-bottom: 1px solid var(--line);
+.momentum-chart > li:is(:hover, :focus-visible) {
+  background: var(--hover);
+  border-color: var(--line);
 }
 
-.momentum-chart-bar {
-  width: min(100%, 28px);
-  background: var(--momentum-bar);
-  border-radius: 4px 4px 0 0;
-  opacity: 0.55;
-  transition: opacity var(--motion-fast) var(--ease-out);
+.momentum-chart > li.is-today {
+  background: color-mix(in srgb, var(--progress-done) 7%, var(--bg));
+  border-color: color-mix(in srgb, var(--progress-done) 28%, var(--line));
 }
-
-.momentum-chart-bar.is-empty { height: 2px; opacity: 0.25; }
-.momentum-chart > li.is-today .momentum-chart-bar { opacity: 1; }
-.momentum-chart > li:is(:hover, :focus-visible) .momentum-chart-bar { opacity: 1; }
 
 .momentum-chart-day {
   overflow: hidden;
+  max-width: 100%;
   color: var(--mut);
-  font-size: var(--text-small);
+  font-size: 11px;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -165,7 +191,7 @@
 
 .momentum-chart-tip {
   position: absolute;
-  bottom: calc(100% - var(--space-2));
+  bottom: calc(100% + 4px);
   left: 50%;
   z-index: 2;
   padding: var(--space-1) var(--space-2);
@@ -195,20 +221,22 @@
 /* ——— Two columns ——— */
 .momentum-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   align-items: start;
-  gap: var(--space-7);
+  gap: var(--space-6);
 }
 
-.momentum-section { min-width: 0; }
+.momentum-section {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
 
 .momentum-section-header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--line);
 }
 
 .momentum-section-header h2 {
@@ -221,6 +249,13 @@
   font-size: var(--text-small);
 }
 
+.momentum-card {
+  border: 1px solid var(--line);
+  border-radius: var(--momentum-radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+
 /* ——— People ——— */
 .momentum-list > li + li { border-top: 1px solid var(--line); }
 
@@ -230,13 +265,11 @@
   align-items: center;
   gap: var(--space-4);
   min-height: 60px;
-  padding: var(--space-2);
-  margin-inline: calc(-1 * var(--space-2));
-  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
   transition: background-color var(--motion-fast) var(--ease-out);
 }
 
-.momentum-person:hover { background: var(--hover); }
+.momentum-person:hover { background: color-mix(in srgb, var(--hover) 55%, transparent); }
 .momentum-person:focus-visible { outline-offset: -2px; }
 
 .momentum-avatar {
@@ -262,8 +295,6 @@
   border-radius: 50%;
 }
 
-.momentum-person:hover .momentum-avatar.is-active::after { border-color: var(--hover); }
-
 .momentum-person-name {
   display: grid;
   gap: 1px;
@@ -285,27 +316,49 @@
 
 .momentum-live { color: var(--status-done); font-weight: var(--weight-medium); }
 
+/* 7-day circle pulse */
 .momentum-spark {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.momentum-spark > span {
-  width: 5px;
+.momentum-spark-slot {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+}
+
+.momentum-spark-dot {
+  border-radius: 50%;
   background: var(--momentum-bar);
-  border-radius: 2px 2px 0 0;
-  opacity: 0.7;
+  opacity: 0.72;
 }
 
-.momentum-spark > span:last-child { opacity: 1; }
-.momentum-spark > span.is-empty { height: 2px; background: var(--line); opacity: 1; }
+.momentum-spark-slot:last-child .momentum-spark-dot {
+  background: var(--progress-done);
+  opacity: 1;
+}
+
+.momentum-spark-dot.is-empty {
+  width: 5px;
+  height: 5px;
+  background: transparent;
+  border: 1px solid var(--line);
+  opacity: 1;
+}
+
+.momentum-person-metrics {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
 
 .momentum-person-counts {
   display: grid;
   justify-items: end;
-  min-width: 76px;
+  min-width: 70px;
   color: var(--mut);
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
@@ -320,7 +373,6 @@
 .momentum-person-counts .is-done strong { color: var(--status-done); }
 
 .momentum-quiet {
-  margin-top: var(--space-5);
   padding: var(--space-4);
   border: 1px dashed var(--line);
   border-radius: var(--momentum-radius);
@@ -354,20 +406,27 @@
   font-size: var(--text-small);
   border: 1px solid var(--line);
   border-radius: 999px;
+  background: var(--panel);
   transition: color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
 }
 
 .momentum-quiet-person:hover { color: var(--tx); background: var(--hover); }
 
 /* ——— Activity timeline ——— */
+.momentum-timeline {
+  padding: var(--space-3) var(--space-4);
+}
+
 .momentum-day h3 {
-  padding: var(--space-4) 0 var(--space-1);
+  padding: var(--space-3) 0 var(--space-1);
   color: var(--mut);
   font-size: 11px;
   font-weight: var(--weight-semibold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+.momentum-day:first-child h3 { padding-top: var(--space-1); }
 
 .momentum-day ol { position: relative; }
 
@@ -398,7 +457,7 @@
   width: 27px;
   height: 27px;
   color: var(--mut);
-  background: var(--panel);
+  background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 50%;
 }
@@ -455,8 +514,8 @@
 }
 
 .momentum-more {
+  justify-self: start;
   min-height: var(--control-height);
-  margin-top: var(--space-2);
   padding: 0;
   color: var(--mut);
   font-size: var(--text-small);
@@ -475,13 +534,18 @@
   .momentum-columns { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .momentum-content { gap: var(--space-5); }
-  .momentum-stats > div { padding: var(--space-4); gap: var(--space-2); }
-  .momentum-stats strong { font-size: 26px; }
+  .momentum-stats { grid-template-columns: minmax(0, 1fr); }
+  .momentum-stat { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: var(--space-3) var(--space-4); }
+  .momentum-stat + .momentum-stat { border-inline-start: 0; border-top: 1px solid var(--line); }
+  .momentum-stat strong { font-size: 24px; }
   .momentum-faces { display: none; }
-  .momentum-chart { padding: var(--space-4); min-height: 130px; gap: var(--space-1); }
-  .momentum-person { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3); }
+  .momentum-chart-wrap { padding: var(--space-4); }
+  .momentum-chart { gap: var(--space-1); }
+  .momentum-chart .stat-ring { width: 38px; height: 38px; }
+  .momentum-chart .stat-ring svg { width: 38px; height: 38px; }
+  .momentum-person { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3); padding-inline: var(--space-3); }
   .momentum-spark { display: none; }
 }
 

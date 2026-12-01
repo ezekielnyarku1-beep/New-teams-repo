@@ -22,6 +22,7 @@ import EmptyState from '../../components/EmptyState.jsx'
 import { Search as SearchIllustration } from '../../components/EmptyPictures.jsx'
 import FieldPicker from '../../components/FieldPicker.jsx'
 import QueryState from '../../components/QueryState.jsx'
+import StatRing from '../../components/StatRing.jsx'
 import { dayHeading, groupByDay, timeAgo } from '../../lib/activityText.js'
 import {
   auditActors,
@@ -63,16 +64,25 @@ function AuditOverview({ stats }) {
   return (
     <div className="audit-overview" aria-label="Audit summary">
       <div>
-        <strong>{stats.total}</strong>
-        <span>{stats.total === 1 ? 'recorded event' : 'recorded events'}</span>
+        <StatRing percent={stats.total ? 100 : 0} size={36} strokeWidth={3.5} tone="neutral" label={`${stats.total} recorded events`} />
+        <div>
+          <strong>{stats.total}</strong>
+          <span>{stats.total === 1 ? 'recorded event' : 'recorded events'}</span>
+        </div>
       </div>
       <div>
-        <strong>{stats.last24h}</strong>
-        <span>in the last 24h</span>
+        <StatRing value={stats.last24h} total={Math.max(stats.total, 1)} size={36} strokeWidth={3.5} tone="accent" label={`${stats.last24h} of ${stats.total} events in the last 24h`} />
+        <div>
+          <strong>{stats.last24h}</strong>
+          <span>in the last 24h</span>
+        </div>
       </div>
       <div>
-        <strong className={stats.destructive > 0 ? 'is-destructive' : undefined}>{stats.destructive}</strong>
-        <span>{stats.destructive === 1 ? 'destructive action' : 'destructive actions'}</span>
+        <StatRing value={stats.destructive} total={Math.max(stats.total, 1)} size={36} strokeWidth={3.5} tone="danger" label={`${stats.destructive} of ${stats.total} events are destructive`} />
+        <div>
+          <strong className={stats.destructive > 0 ? 'is-destructive' : undefined}>{stats.destructive}</strong>
+          <span>{stats.destructive === 1 ? 'destructive action' : 'destructive actions'}</span>
+        </div>
       </div>
     </div>
   )

@@ -138,11 +138,26 @@
 .overview-activity-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-2);
   padding: var(--space-3) var(--space-2) var(--space-2);
   color: var(--mut);
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
+}
+
+.overview-activity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+}
+
+.overview-activity-pill strong {
+  color: var(--tx);
+  font-weight: var(--weight-medium);
 }
 
 .overview-activity-row {

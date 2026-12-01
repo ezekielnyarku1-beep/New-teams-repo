@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { Activity, Check, Inbox, LoaderCircle, LockKeyhole, Pencil, Plus, Search, ShieldCheck, Trash2, UserRoundPlus } from 'lucide-react'
 import Avatar from '../../components/Avatar.jsx'
@@ -6,6 +6,7 @@ import EmptyState from '../../components/EmptyState.jsx'
 import FieldPicker from '../../components/FieldPicker.jsx'
 import { People } from '../../components/EmptyPictures.jsx'
 import QueryState from '../../components/QueryState.jsx'
+import StatRing from '../../components/StatRing.jsx'
 import { useMe, useUpdatePermissions, useUsers } from '../../lib/queries.js'
 import './permissions.css'
 
@@ -170,9 +171,18 @@ function PeopleLists({ users, meId }) {
   return (
     <>
       <div className="permission-overview" aria-label="Summary">
-        <div><strong>{members.length}</strong><span>{members.length === 1 ? 'member' : 'members'}</span></div>
-        <div><strong>{limited}</strong><span>with limited access</span></div>
-        <div><strong>{admins.length}</strong><span>{admins.length === 1 ? 'admin, full access' : 'admins, full access'}</span></div>
+        <div>
+          <StatRing value={members.length} total={Math.max(active.length, 1)} size={36} strokeWidth={3.5} tone="accent" label={`${members.length} of ${active.length} active people are members`} />
+          <div><strong>{members.length}</strong><span>{members.length === 1 ? 'member' : 'members'}</span></div>
+        </div>
+        <div>
+          <StatRing value={limited} total={Math.max(members.length, 1)} size={36} strokeWidth={3.5} tone="todo" label={`${limited} of ${members.length} members have limited access`} />
+          <div><strong>{limited}</strong><span>with limited access</span></div>
+        </div>
+        <div>
+          <StatRing value={admins.length} total={Math.max(active.length, 1)} size={36} strokeWidth={3.5} tone="done" label={`${admins.length} of ${active.length} active people are admins`} />
+          <div><strong>{admins.length}</strong><span>{admins.length === 1 ? 'admin, full access' : 'admins, full access'}</span></div>
+        </div>
       </div>
 
       <section className="settings-section" aria-labelledby="permission-members-heading">

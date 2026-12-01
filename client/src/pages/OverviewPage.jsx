@@ -8,6 +8,7 @@ import PriorityIcon from '../components/PriorityIcon.jsx'
 import ProgressSummary from '../components/ProgressSummary.jsx'
 import ProjectActionLink from '../components/ProjectActionLink.jsx'
 import QueryState from '../components/QueryState.jsx'
+import StatRing from '../components/StatRing.jsx'
 import StatusIcon from '../components/StatusIcon.jsx'
 import { describeChange, startOfFeed, timeAgo } from '../lib/activityText.js'
 import { closedStatuses, isOverdue, priorities, priorityLabel, statusLabel } from '../lib/issueOptions.js'
@@ -65,9 +66,18 @@ function MyActivitySection({ meId, activity }) {
           return (
             <>
               <div className="overview-activity-stats" aria-label="Last 14 days">
-                <span>{countOf(total, 'action')} in the last 14 days</span>
-                {completed > 0 && <span>· {completed} completed</span>}
-                {comments > 0 && <span>· {countOf(comments, 'comment')}</span>}
+                <span className="overview-activity-pill">
+                  <StatRing percent={total ? 100 : 0} size={18} strokeWidth={2.5} tone="accent" label={`${total} actions`} />
+                  <strong>{countOf(total, 'action')}</strong>
+                </span>
+                <span className="overview-activity-pill">
+                  <StatRing value={completed} total={Math.max(total, 1)} size={18} strokeWidth={2.5} tone="done" label={`${completed} completed`} />
+                  <strong>{completed}</strong> completed
+                </span>
+                <span className="overview-activity-pill">
+                  <StatRing value={comments} total={Math.max(total, 1)} size={18} strokeWidth={2.5} tone="todo" label={`${comments} comments`} />
+                  <strong>{countOf(comments, 'comment')}</strong>
+                </span>
               </div>
               <ul className="overview-activity">
                 {recent.map(event => {

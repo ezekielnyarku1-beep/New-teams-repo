@@ -1,4 +1,4 @@
-﻿/* Permissions: a grid with one row per member and one switch column per permission. */
+/* Permissions: a grid with one row per member and one switch column per permission. */
 .permissions-header { display: grid; gap: var(--space-2); }
 .permissions-lead { margin: 0; max-width: 62ch; }
 .permissions-inline-link { color: var(--tx); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
@@ -6,7 +6,8 @@
 
 /* Three numbers up top, so the state of the workspace reads at a glance. */
 .permission-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-.permission-overview > div { display: grid; gap: 2px; padding: var(--space-3) var(--space-4); }
+.permission-overview > div { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+.permission-overview > div > div { display: grid; gap: 2px; min-width: 0; }
 .permission-overview > div + div { border-left: 1px solid var(--line); }
 .permission-overview strong { font-size: 20px; font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; line-height: 1.2; }
 .permission-overview span { color: var(--mut); font-size: var(--text-small); }
@@ -84,7 +85,9 @@
 
 /* Phones: each member becomes a card with labelled switches. */
 @media (max-width: 640px) {
+  .permission-overview { grid-template-columns: minmax(0, 1fr); }
   .permission-overview > div { padding: var(--space-3); }
+  .permission-overview > div + div { border-left: 0; border-top: 1px solid var(--line); }
   .permission-overview strong { font-size: 18px; }
   .permissions-section-head { flex-wrap: wrap; }
   .permissions-search { width: 100%; min-height: 40px; }

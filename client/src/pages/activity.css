@@ -1,4 +1,4 @@
-﻿.activity-content {
+.activity-content {
   display: grid;
   gap: var(--space-6);
   width: 100%;
@@ -41,11 +41,16 @@
   padding-top: var(--space-5);
   border-top: 1px solid var(--line);
 }
-.activity-stats > div { padding-inline: var(--space-5); }
+.activity-stats > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline: var(--space-5);
+}
 .activity-stats > div:first-child { padding-left: 0; }
 .activity-stats > div + div { border-left: 1px solid var(--line); }
 .activity-stats dt { display: flex; align-items: center; gap: var(--space-2); color: var(--mut); }
-.activity-stats dd { margin: var(--space-2) 0 0; font-size: 30px; line-height: 1.2; font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-title); }
+.activity-stats dd { margin: var(--space-1) 0 0; font-size: 28px; line-height: 1.2; font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-title); }
 
 .activity-history { min-width: 0; }
 .activity-history-heading { margin-bottom: var(--space-4); }
@@ -92,12 +97,12 @@
 @media (max-width: 600px) {
   .activity-overview { padding: var(--space-4); }
   .activity-overview-heading { align-items: flex-start; flex-direction: column; }
-  .activity-stats { padding-top: var(--space-4); margin-top: var(--space-4); }
-  .activity-stats > div { padding-inline: var(--space-3); }
-  .activity-stats > div:last-child { padding-right: 0; }
+  .activity-stats { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding-top: var(--space-4); margin-top: var(--space-4); }
+  .activity-stats > div { padding-inline: 0; }
+  .activity-stats > div + div { border-left: 0; padding-top: var(--space-3); border-top: 1px solid var(--line); }
   .activity-stats dt { font-size: var(--text-small); gap: var(--space-1); }
   .activity-stats dt svg { display: none; }
-  .activity-stats dd { font-size: 26px; }
+  .activity-stats dd { font-size: 24px; }
   .activity-filters button { min-height: var(--tap-target); padding-inline: var(--space-2); }
   .activity-event-heading { flex-direction: column; gap: var(--space-1); }
   .activity-event-heading time { order: -1; }

@@ -7,6 +7,7 @@ import EmptyState from '../components/EmptyState.jsx'
 import { Activity } from '../components/EmptyPictures.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import QueryState from '../components/QueryState.jsx'
+import StatRing from '../components/StatRing.jsx'
 import { dayHeading, describeChange, groupByDay, startOfFeed } from '../lib/activityText.js'
 import { countOf, localDay } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
@@ -71,9 +72,18 @@ function ActivityContent({ data, isMe, refreshError, retry, isFetching }) {
             <span className="activity-period"><CalendarDays {...iconProps} />Last 14 days</span>
           </div>
           <dl className="activity-stats">
-            <div><dt><ActivityIcon {...iconProps} />Total actions</dt><dd>{total}</dd></div>
-            <div><dt><CheckCheck {...iconProps} />Completed</dt><dd>{done}</dd></div>
-            <div><dt><MessageSquare {...iconProps} />Comments</dt><dd>{comments}</dd></div>
+            <div className="activity-stat">
+              <StatRing percent={total ? 100 : 0} size={40} strokeWidth={4} tone="accent" label={`${total} total actions`} />
+              <div><dt><ActivityIcon {...iconProps} />Total actions</dt><dd>{total}</dd></div>
+            </div>
+            <div className="activity-stat">
+              <StatRing value={done} total={Math.max(total, 1)} size={40} strokeWidth={4} tone="done" label={`${done} completed of ${total}`} />
+              <div><dt><CheckCheck {...iconProps} />Completed</dt><dd>{done}</dd></div>
+            </div>
+            <div className="activity-stat">
+              <StatRing value={comments} total={Math.max(total, 1)} size={40} strokeWidth={4} tone="todo" label={`${comments} comments of ${total}`} />
+              <div><dt><MessageSquare {...iconProps} />Comments</dt><dd>{comments}</dd></div>
+            </div>
           </dl>
         </section>
 
