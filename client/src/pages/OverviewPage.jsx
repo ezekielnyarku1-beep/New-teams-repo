@@ -45,7 +45,7 @@ function MyActivitySection({ meId, activity }) {
         <h2 id="my-activity-heading">My activity</h2>
         <Link to={`/people/${meId}`}>View all</Link>
       </div>
-      <QueryState query={activity} label="your activity" skeleton="rows-compact">
+      <QueryState query={activity} label="your activity" skeleton="activity">
         {data => {
           const recent = data.events.slice(0, shownActivity)
           const total = data.counts?.actions ?? data.events.length
@@ -151,7 +151,7 @@ export default function OverviewPage() {
                 <h2 id="priorities-heading">{teamView ? 'Team priorities' : 'My priorities'}</h2>
                 {!teamView && <Link to="/my-issues">View all my issues</Link>}
               </div>
-              <QueryState query={issues} label="priorities" skeleton="rows-compact">
+              <QueryState query={issues} label="priorities" skeleton="list">
                 {data => {
                   const open = data.filter(issue => !closedStatuses.includes(issue.status))
                   const sorted = [...open].sort((a, b) =>

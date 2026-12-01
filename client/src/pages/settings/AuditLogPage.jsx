@@ -265,7 +265,7 @@ export default function AuditLogPage() {
           </button>
         )}
       </header>
-      <QueryState query={log} label="the audit log" skeleton="settings" skeletonProps={{ count: 6 }}>
+      <QueryState query={log} label="the audit log" skeleton="audit">
         {data => (
           <AuditContent
             entries={data}

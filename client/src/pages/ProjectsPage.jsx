@@ -102,25 +102,32 @@ function ProjectRow({ project, canEdit }) {
   )
 }
 
+// Uses the shared skeleton wrapper so it fades in only on slow loads and screen readers hear "Loading projects…".
 function SkeletonRows() {
   return (
-    <ul className="projects-rows" aria-hidden="true">
-      {[0, 1, 2, 3].map(row => (
-        <li key={row} className="projects-row is-skeleton">
-          <span className="projects-cell projects-name-cell">
-            <span className="projects-tile skeleton" />
-            <span className="projects-name-text">
-              <span className="skeleton skeleton-line" style={{ width: `${60 - row * 8}%` }} />
+    <div className="skeleton-wrap" role="status">
+      <span className="visually-hidden">Loading projects…</span>
+      <ul className="projects-rows" aria-hidden="true">
+        {[0, 1, 2, 3].map(row => (
+          <li key={row} className="projects-row is-skeleton">
+            <span className="projects-cell projects-name-cell">
+              <span className="projects-tile skeleton" />
+              <span className="projects-name-text">
+                <span className="skeleton skeleton-line" style={{ width: `${60 - row * 8}%` }} />
+                <span className="skeleton skeleton-line is-short" />
+              </span>
+            </span>
+            <span className="projects-cell"><span className="skeleton skeleton-line is-short" /></span>
+            <span className="projects-cell is-wide"><span className="skeleton skeleton-line is-short" /></span>
+            <span className="projects-cell is-wide skeleton-ring-row">
+              <span className="skeleton skeleton-ring" style={{ width: 22, height: 22 }} />
               <span className="skeleton skeleton-line is-short" />
             </span>
-          </span>
-          <span className="projects-cell"><span className="skeleton skeleton-line is-short" /></span>
-          <span className="projects-cell is-wide"><span className="skeleton skeleton-line is-short" /></span>
-          <span className="projects-cell is-wide"><span className="skeleton skeleton-line" /></span>
-          <span className="projects-cell is-wide" />
-        </li>
-      ))}
-    </ul>
+            <span className="projects-cell is-wide" />
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

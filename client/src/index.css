@@ -6,6 +6,9 @@
   --mut: light-dark(#575762, #a5a5af);
   --acc: var(--tx);
   --hover: light-dark(#eeeef1, #212125);
+  /* Skeleton loaders: the shape, and the lighter band that sweeps across it. */
+  --skeleton: light-dark(#e9e9ed, #222226);
+  --skeleton-shine: light-dark(#f6f6f8, #2f2f35);
   --danger: light-dark(#c2362b, #ff7b72);
   --priority-high: light-dark(#a8480d, #ffa464);
   --priority-medium: light-dark(#876000, #edc457);
@@ -342,7 +345,7 @@ kbd {
 .skeleton {
   display: block;
   flex: none;
-  background: var(--hover);
+  background: var(--skeleton);
   border-radius: 4px;
 }
 .skeleton-line { width: 70%; height: 10px; }
@@ -353,23 +356,61 @@ kbd {
 .skeleton-line.is-heading { height: 20px; }
 .skeleton-line.is-subheading { height: 14px; }
 .skeleton-line.is-number { width: 48px; height: 28px; border-radius: 6px; }
+.skeleton-line.is-count { width: 36px; height: 20px; border-radius: 5px; }
 .skeleton-line.is-id { width: 52px; }
 .skeleton-line.is-meta { width: 64px; margin-inline-start: auto; }
 .skeleton-line.is-grow { flex: 1 1 auto; max-width: 520px; }
 .skeleton-dot { border-radius: 50%; }
+/* Cut out the middle so the shimmer still runs along the ring. */
+.skeleton-ring {
+  border-radius: 50%;
+  -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+  mask: radial-gradient(circle closest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+}
 .skeleton-pill { display: block; height: var(--control-height); border-radius: var(--radius); }
+.skeleton-pill.is-round { height: 28px; border-radius: 999px; }
+.skeleton-pill.is-tag { height: 18px; }
 .skeleton-input { height: var(--control-height); border-radius: var(--radius); }
+.skeleton-input.is-grow { flex: 1 1 220px; min-width: 0; }
 .skeleton-stack { display: grid; gap: var(--space-2); min-width: 0; }
 .skeleton-stack.is-grow { flex: 1; }
 .skeleton-actions { display: flex; gap: var(--space-2); }
 .skeleton-actions.is-end { justify-content: flex-end; }
+.skeleton-actions.is-wrap { flex-wrap: wrap; gap: var(--space-1); }
+.skeleton-actions.is-center { align-items: center; }
+
+/* Shared pieces: a section title row, and a bordered panel of rows. */
+.skeleton-section { display: grid; gap: var(--space-3); min-width: 0; }
+.skeleton-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.skeleton-panel { border: 1px solid var(--line); border-radius: 10px; }
+.skeleton-panel-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-3) var(--space-4);
+}
+.skeleton-panel-row + .skeleton-panel-row { border-top: 1px solid var(--line); }
+.skeleton-panel-row.is-tall { min-height: 60px; gap: var(--space-4); }
+.skeleton-panel-row.is-top { align-items: flex-start; }
+
+/* Overview lists (List and Activity in Skeleton.jsx). */
+.skeleton-list-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-list);
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.skeleton-pills { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) var(--space-2) var(--space-2); }
 
 /* Fades in only when loading takes a moment, so quick pages never flash grey. */
 .skeleton-wrap { min-width: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .skeleton-wrap { animation: skeleton-in 200ms ease 150ms backwards; }
   .skeleton {
-    background: linear-gradient(90deg, var(--hover) 25%, color-mix(in srgb, var(--hover) 45%, var(--panel)) 50%, var(--hover) 75%);
+    background: linear-gradient(90deg, var(--skeleton) 25%, var(--skeleton-shine) 50%, var(--skeleton) 75%);
     background-size: 300% 100%;
     animation: skeleton-shimmer 1.6s ease-in-out infinite;
   }
@@ -408,13 +449,12 @@ kbd {
 .skeleton-comment { display: flex; gap: var(--space-2); }
 .skeleton-comment .skeleton-stack { flex: 1; }
 
-.skeleton-cards { display: grid; gap: var(--space-2); }
+.skeleton-cards { display: grid; }
 .skeleton-card {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--line);
 }
 .skeleton-ring-row { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
 
@@ -443,21 +483,23 @@ kbd {
 
 .skeleton-momentum-band {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 1.15fr);
-  gap: var(--space-5);
-  padding: var(--space-5);
+  grid-template-columns: minmax(0, 1.05fr) minmax(300px, 1.2fr);
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.skeleton-momentum-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
-.skeleton-chart {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  align-items: end;
-  gap: var(--space-2);
-  height: 110px;
-}
-.skeleton-chart > .skeleton { width: 100%; max-width: 28px; justify-self: center; border-radius: 4px 4px 0 0; }
+.skeleton-momentum-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-inline-end: 1px solid var(--line); }
+.skeleton-momentum-stat { display: grid; align-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5); }
+.skeleton-momentum-stat + .skeleton-momentum-stat { border-inline-start: 1px solid var(--line); }
+.skeleton-momentum-chart { display: grid; align-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5); }
+.skeleton-chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); }
+.skeleton-chart-day { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-1); }
+
+/* Settings → Audit log. */
+.skeleton-audit { display: grid; gap: var(--section-gap); }
+.skeleton-audit-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; }
+.skeleton-audit-overview > div { padding: var(--space-3) var(--space-4); }
+.skeleton-audit-overview > div + div { border-left: 1px solid var(--line); }
+.skeleton-audit-controls { display: grid; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
 
 .skeleton-form { display: grid; gap: var(--space-4); padding: var(--dialog-padding); }
 
@@ -482,6 +524,19 @@ kbd {
 @media (max-width: 768px) {
   .skeleton-app { grid-template-columns: minmax(0, 1fr); }
   .skeleton-app-sidebar { display: none; }
-  .skeleton-momentum-band { grid-template-columns: minmax(0, 1fr); }
   .skeleton-row .skeleton-line.is-meta { display: none; }
+}
+@media (max-width: 1000px) {
+  .skeleton-momentum-band { grid-template-columns: minmax(0, 1fr); }
+  .skeleton-momentum-stats { border-inline-end: 0; border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 640px) {
+  .skeleton-momentum-stats { grid-template-columns: minmax(0, 1fr); }
+  .skeleton-momentum-stat { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: var(--space-3) var(--space-4); }
+  .skeleton-momentum-stat + .skeleton-momentum-stat { border-inline-start: 0; border-top: 1px solid var(--line); }
+  .skeleton-momentum-chart { padding: var(--space-4); }
+  .skeleton-chart { gap: var(--space-1); }
+  .skeleton-chart-day .skeleton-ring { width: 38px !important; height: 38px !important; }
+  .skeleton-audit-overview { grid-template-columns: minmax(0, 1fr); }
+  .skeleton-audit-overview > div + div { border-left: 0; border-top: 1px solid var(--line); }
 }

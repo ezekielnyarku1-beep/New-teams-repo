@@ -6,8 +6,15 @@ const widthOf = index => `${widths[index % widths.length]}%`
 
 const Bar = ({ width, className = '' }) => <span className={`skeleton skeleton-line ${className}`} style={width ? { width } : undefined} />
 const Dot = ({ size = 16 }) => <span className="skeleton skeleton-dot" style={{ width: size, height: size }} />
-const Pill = ({ width = 72 }) => <span className="skeleton skeleton-pill" style={{ width }} />
+// A hollow circle standing in for a progress ring.
+const Ring = ({ size = 22 }) => <span className="skeleton skeleton-ring" style={{ width: size, height: size }} />
+const Pill = ({ width = 72, round = false }) => <span className={`skeleton skeleton-pill${round ? ' is-round' : ''}`} style={{ width }} />
 const times = count => Array.from({ length: count }, (_, index) => index)
+
+// A section title with a small link or count on the right, as on the overview, momentum and audit pages.
+const SectionHead = ({ width = '120px' }) => (
+  <div className="skeleton-section-head"><Bar className="is-subheading" width={width} /><Bar className="is-small" width="56px" /></div>
+)
 
 function Rows({ count = 8, inset = true }) {
   return (
@@ -22,6 +29,31 @@ function Rows({ count = 8, inset = true }) {
         </div>
       ))}
     </div>
+  )
+}
+
+// Two-line rows with an icon and a date on the right: the overview's priorities.
+function List({ count = 5, icon = 16 }) {
+  return (
+    <div className="skeleton-list">
+      {times(count).map(index => (
+        <div key={index} className="skeleton-list-item">
+          <Dot size={icon} />
+          <div className="skeleton-stack is-grow"><Bar width={widthOf(index)} /><Bar width="38%" className="is-small" /></div>
+          <Bar className="is-meta" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// The overview's activity: three count pills above two-line rows.
+function Activity() {
+  return (
+    <>
+      <div className="skeleton-pills">{[92, 104, 108].map(width => <Pill key={width} width={width} round />)}</div>
+      <List count={4} icon={24} />
+    </>
   )
 }
 
@@ -52,6 +84,7 @@ function IssueDetail() {
   )
 }
 
+// The overview's project progress: name, team, then a ring with its caption.
 function Cards({ count = 3 }) {
   return (
     <div className="skeleton-cards">
@@ -59,7 +92,7 @@ function Cards({ count = 3 }) {
         <div key={index} className="skeleton-card">
           <Bar width={widthOf(index)} className="is-strong" />
           <Bar width="35%" className="is-small" />
-          <span className="skeleton-ring-row"><Dot size={22} /><Bar width="40%" className="is-small" /></span>
+          <span className="skeleton-ring-row"><Ring size={22} /><Bar width="40%" className="is-small" /></span>
         </div>
       ))}
     </div>
@@ -74,6 +107,38 @@ function SettingsRows({ count = 4, bare = false }) {
           <Dot size={24} />
           <div className="skeleton-stack is-grow"><Bar width={widthOf(index)} /><Bar width="35%" className="is-small" /></div>
           <Pill width={84} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// Settings → Audit log: the summary bar, search and filters, then events grouped by day.
+function Audit() {
+  return (
+    <div className="skeleton-audit">
+      <div className="skeleton-audit-overview">
+        {times(3).map(index => <div key={index} className="skeleton-stack"><Bar className="is-count" /><Bar className="is-small" width="60%" /></div>)}
+      </div>
+      <div className="skeleton-audit-controls">
+        <div className="skeleton-actions"><span className="skeleton skeleton-input is-grow" /><Pill width={132} /></div>
+        <div className="skeleton-actions is-wrap">{[84, 116, 70, 124, 96, 96].map((width, index) => <Pill key={index} width={width} round />)}</div>
+      </div>
+      {times(2).map(group => (
+        <div key={group} className="skeleton-section">
+          <SectionHead width="90px" />
+          <div className="skeleton-panel">
+            {times(3).map(index => (
+              <div key={index} className="skeleton-panel-row is-top">
+                <Dot size={30} />
+                <div className="skeleton-stack is-grow">
+                  <Bar width={widthOf(group * 3 + index)} />
+                  <span className="skeleton-actions is-center"><Dot size={16} /><Bar className="is-small" width="80px" /><span className="skeleton skeleton-pill is-round is-tag" style={{ width: 96 }} /></span>
+                </div>
+                <Bar className="is-meta" />
+              </div>
+            ))}
+          </div>
         </div>
       ))}
     </div>
@@ -99,21 +164,49 @@ function Feed() {
   )
 }
 
+// Team momentum: three stats with rings, a row of seven day rings, then people and recent activity side by side.
 function Momentum() {
   return (
     <div className="momentum-content skeleton-momentum">
       <div className="skeleton-stack"><Bar className="is-small" width="90px" /><Bar className="is-heading" width="160px" /><Bar className="is-small" width="200px" /></div>
       <div className="skeleton-momentum-band">
-        <div className="skeleton-momentum-stats">{times(3).map(index => <div key={index} className="skeleton-stack"><Bar className="is-small" width="60%" /><Bar className="is-number" /></div>)}</div>
-        <div className="skeleton-chart">{[40, 65, 30, 80, 55, 70, 90].map((height, index) => <span key={index} className="skeleton" style={{ height: `${height}%` }} />)}</div>
+        <div className="skeleton-momentum-stats">
+          {times(3).map(index => (
+            <div key={index} className="skeleton-momentum-stat">
+              <Ring size={42} />
+              <div className="skeleton-stack"><Bar className="is-small" width="60%" /><Bar className="is-number" /></div>
+            </div>
+          ))}
+        </div>
+        <div className="skeleton-momentum-chart">
+          <div className="skeleton-section-head"><Bar className="is-small" width="90px" /><Bar className="is-small" width="64px" /></div>
+          <div className="skeleton-chart">
+            {times(7).map(index => <span key={index} className="skeleton-chart-day"><Ring size={46} /><Bar className="is-small" width="28px" /></span>)}
+          </div>
+        </div>
       </div>
       <div className="momentum-columns">
-        <div className="skeleton-stack">{times(5).map(index => (
-          <div key={index} className="skeleton-settings-row is-plain"><Dot size={32} /><div className="skeleton-stack is-grow"><Bar width={widthOf(index)} /><Bar width="30%" className="is-small" /></div><Bar className="is-meta" /></div>
-        ))}</div>
-        <div className="skeleton-stack">{times(6).map(index => (
-          <div key={index} className="skeleton-feed-row"><Dot size={24} /><Bar width={widthOf(index + 3)} className="is-grow" /><Bar className="is-meta" /></div>
-        ))}</div>
+        <div className="skeleton-section">
+          <SectionHead width="80px" />
+          <div className="skeleton-panel">
+            {times(5).map(index => (
+              <div key={index} className="skeleton-panel-row is-tall">
+                <Dot size={32} />
+                <div className="skeleton-stack is-grow"><Bar width={widthOf(index)} /><Bar width="30%" className="is-small" /></div>
+                <Ring size={28} />
+                <Bar className="is-meta" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="skeleton-section">
+          <SectionHead width="130px" />
+          <div className="skeleton-panel">
+            {times(6).map(index => (
+              <div key={index} className="skeleton-panel-row"><Dot size={24} /><Bar width={widthOf(index + 3)} className="is-grow" /><Bar className="is-meta" /></div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -148,10 +241,13 @@ const variants = {
   app: () => <App />,
   rows: props => <Rows {...props} />,
   'rows-compact': props => <Rows count={5} inset={false} {...props} />,
+  list: props => <List {...props} />,
+  activity: () => <Activity />,
   page: () => <><PageHeader /><Rows /></>,
   issue: () => <IssueDetail />,
   cards: props => <Cards {...props} />,
   settings: props => <SettingsRows {...props} />,
+  audit: () => <Audit />,
   profile: () => <SettingsRows count={2} bare />,
   feed: () => <Feed />,
   momentum: () => <Momentum />,

@@ -109,6 +109,8 @@ a.projects-row:focus-visible {
   gap: var(--space-3);
 }
 
+.projects-cell.skeleton-ring-row { margin-top: 0; }
+
 .projects-tile {
   display: grid;
   flex: none;
