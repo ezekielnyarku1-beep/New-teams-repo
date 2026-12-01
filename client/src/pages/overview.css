@@ -82,7 +82,7 @@
 }
 
 .overview-issue:hover,
-.overview-project:hover {
+.overview-projects .context-link-row:hover {
   background: var(--hover);
 }
 
@@ -124,8 +124,12 @@
   display: grid;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-2);
-  border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
+}
+
+/* The divider and hover belong to the whole row, so the "…" button sits inside it at the right edge. */
+.overview-projects .context-link-row {
+  border-bottom: 1px solid var(--line);
 }
 
 .overview-more {
@@ -265,7 +269,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .overview-issue,
-  .overview-project,
+  .overview-projects .context-link-row,
   .overview-activity-row {
     transition: background-color var(--motion-fast) ease-out;
   }
