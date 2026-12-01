@@ -1,33 +1,34 @@
-import ProgressRing from './ProgressRing.jsx'
-import EmptyState from './EmptyState.jsx'
-import { Search } from './EmptyPictures.jsx'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
-import { ArrowLeft, ArrowUpRight, Check, ChevronRight, CircleDot, Copy, Flag, Folder, Tag, Trash2, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Check, ChevronRight, CircleDot, Copy, Flag, Folder, Search, Tag, Trash2, UserRound } from 'lucide-react'
 import Avatar from './Avatar.jsx'
 import Dialog from './Dialog.jsx'
 import PriorityIcon from './PriorityIcon.jsx'
+import ProgressRing from './ProgressRing.jsx'
 import StatusIcon from './StatusIcon.jsx'
+import { iconProps } from '../lib/icons.js'
 import { priorities, priorityLabel, statusLabel, statuses } from '../lib/issueOptions.js'
 import { useAssignable, useDeleteIssue, useLabels, useMe, useProjects, useUpdateIssue } from '../lib/queries.js'
 import { useShell } from '../lib/shellContext.js'
-import { iconProps } from '../lib/icons.js'
 import './contextMenu.css'
 
 const edgeGap = 8
+const searchFrom = 9
 const compactMenu = () => window.matchMedia('(max-width: 768px), (pointer: coarse)').matches
 const fieldItems = [
-  { key: 'status', label: 'Status', icon: CircleDot },
-  { key: 'priority', label: 'Priority', icon: Flag },
-  { key: 'assignee', label: 'Assignee', icon: UserRound },
-  { key: 'labels', label: 'Labels', icon: Tag },
-  { key: 'project', label: 'Project', icon: Folder },
+  { key: 'status', label: 'Status', icon: CircleDot, hasSubmenu: true },
+  { key: 'priority', label: 'Priority', icon: Flag, hasSubmenu: true },
+  { key: 'assignee', label: 'Assignee', icon: UserRound, hasSubmenu: true },
+  { key: 'labels', label: 'Labels', icon: Tag, hasSubmenu: true },
+  { key: 'project', label: 'Project', icon: Folder, hasSubmenu: true },
 ]
 
 function placeOnScreen(element, left, top) {
-  element.style.left = `${Math.max(edgeGap, Math.min(left, document.documentElement.clientWidth - element.offsetWidth - edgeGap))}px`
-  element.style.top = `${Math.max(edgeGap, Math.min(top, document.documentElement.clientHeight - element.offsetHeight - edgeGap))}px`
+  const maxLeft = document.documentElement.clientWidth - element.offsetWidth - edgeGap
+  const maxTop = document.documentElement.clientHeight - element.offsetHeight - edgeGap
+  element.style.left = `${Math.max(edgeGap, Math.min(left, maxLeft))}px`
+  element.style.top = `${Math.max(edgeGap, Math.min(top, maxTop))}px`
 }
 
 function useSubmenuOptions(issue, key) {
@@ -66,7 +67,12 @@ function useSubmenuOptions(issue, key) {
     })),
     project: [
       { value: null, label: 'No project', selected: !issue.project },
-      ...(projects.data ?? []).map(project => ({ value: project.id, label: project.name, icon: <ProgressRing done={project.progress.donePercent} inProgress={project.progress.inProgressPercent} size={16} showLabel={false} />, selected: issue.project?.id === project.id })),
+      ...(projects.data ?? []).map(project => ({
+        value: project.id,
+        label: project.name,
+        icon: <ProgressRing done={project.progress.donePercent} inProgress={project.progress.inProgressPercent} size={16} showLabel={false} />,
+        selected: issue.project?.id === project.id,
+      })),
     ],
     copy: [
       { value: 'id', label: 'Copy ID' },
@@ -80,14 +86,16 @@ function useSubmenuOptions(issue, key) {
 function Submenu({ issue, item, menuRef, anchorIndex, onPick, onBack, onTabOut }) {
   const listId = useId()
   const [query, setQuery] = useState('')
-  const [active, setActive] = useState(0)
+  const [active, setActive] = useState(null)
   const panelRef = useRef(null)
   const backRef = useRef(null)
   const searchRef = useRef(null)
   const { options, loading } = useSubmenuOptions(issue, item.key)
-  const shown = options.filter(option => option.label.toLowerCase().includes(query.trim().toLowerCase()))
-  const current = Math.min(active, Math.max(shown.length - 1, 0))
-  const searchable = item.key !== 'copy'
+  const searchable = options.length >= searchFrom
+  const needle = query.trim().toLowerCase()
+  const shown = needle ? options.filter(option => option.label.toLowerCase().includes(needle)) : options
+  const selectedIndex = shown.findIndex(option => option.selected)
+  const current = Math.min(active ?? Math.max(selectedIndex, 0), Math.max(shown.length - 1, 0))
 
   useLayoutEffect(() => {
     const panel = panelRef.current
@@ -98,14 +106,16 @@ function Submenu({ issue, item, menuRef, anchorIndex, onPick, onBack, onTabOut }
     }
     const row = menuRef.current.children[anchorIndex].getBoundingClientRect()
     const width = panel.offsetWidth
-    const right = menu.right + 4
-    placeOnScreen(panel, right + width + edgeGap > document.documentElement.clientWidth ? menu.left - width - 4 : right, row.top - 5)
+    const right = menu.right + 6
+    const flipLeft = right + width + edgeGap > document.documentElement.clientWidth
+    panel.dataset.side = flipLeft ? 'left' : 'right'
+    placeOnScreen(panel, flipLeft ? menu.left - width - 6 : right, row.top - 5)
   }, [menuRef, anchorIndex, shown.length])
 
   useLayoutEffect(() => {
-    const focusTarget = compactMenu() ? panelRef.current : searchRef.current ?? panelRef.current
+    const focusTarget = compactMenu() ? panelRef.current : (searchRef.current ?? panelRef.current)
     focusTarget.focus({ preventScroll: true })
-  }, [])
+  }, [searchable])
 
   useEffect(() => {
     document.getElementById(`${listId}-${current}`)?.scrollIntoView({ block: 'nearest' })
@@ -124,16 +134,13 @@ function Submenu({ issue, item, menuRef, anchorIndex, onPick, onBack, onTabOut }
     if (event.key in moves) {
       event.preventDefault()
       setActive(Math.max(0, Math.min(moves[event.key], shown.length - 1)))
-    } else if (event.key === 'Enter' && shown[current] && event.target.tagName !== 'BUTTON') {
+    } else if ((event.key === 'Enter' || (event.key === ' ' && !searching)) && shown[current] && event.target.tagName !== 'BUTTON') {
       event.preventDefault()
       onPick(item.key, shown[current])
     } else if (event.key === 'Escape' || (event.key === 'ArrowLeft' && !searching)) {
       event.preventDefault()
       event.stopPropagation()
       onBack()
-    } else if (!searching && /^[0-9]$/.test(event.key) && !query && shown[Number(event.key)]) {
-      event.preventDefault()
-      onPick(item.key, shown[Number(event.key)])
     }
   }
 
@@ -143,38 +150,48 @@ function Submenu({ issue, item, menuRef, anchorIndex, onPick, onBack, onTabOut }
         <ArrowLeft {...iconProps} /><span>{item.label}</span>
       </button>
       {searchable && (
-        <input
-          ref={searchRef}
-          className="input context-menu-search"
-          placeholder={`Change ${item.label.toLowerCase()}…`}
-          aria-label={`Search ${item.label.toLowerCase()}`}
-          value={query}
-          onChange={event => {
-            setQuery(event.target.value)
-            setActive(0)
-          }}
-        />
+        <label className="picker-search">
+          <Search {...iconProps} aria-hidden="true" />
+          <input
+            ref={searchRef}
+            type="text"
+            placeholder={`Search ${item.label.toLowerCase()}…`}
+            aria-label={`Search ${item.label.toLowerCase()}`}
+            autoComplete="off"
+            spellCheck={false}
+            value={query}
+            onChange={event => {
+              setQuery(event.target.value)
+              setActive(0)
+            }}
+          />
+        </label>
       )}
-      {loading && <p className="picker-empty">Loading…</p>}
-      {!loading && !shown.length && <EmptyState illustration={Search} title="No matches" description="Try another search term." compact />}
-      <ul id={listId} className="picker" role="menu" aria-label={item.label}>
-        {shown.map((option, index) => (
-          <li
-            key={option.value ?? 'none'}
-            id={`${listId}-${index}`}
-            role={item.key === 'copy' ? 'menuitem' : item.key === 'labels' ? 'menuitemcheckbox' : 'menuitemradio'}
-            aria-checked={item.key === 'copy' ? undefined : Boolean(option.selected)}
-            className={index === current ? 'is-active' : undefined}
-            onPointerMove={event => { if (event.pointerType === 'mouse') setActive(index) }}
-            onClick={() => onPick(item.key, option)}
-          >
-            {option.icon}
-            <span className="picker-label">{option.label}</span>
-            {option.selected && <Check {...iconProps} className="picker-check" />}
-            {index < 10 && searchable && <kbd aria-hidden="true">{index}</kbd>}
-          </li>
-        ))}
-      </ul>
+      {loading ? (
+        <p className="picker-empty" role="status">Loading…</p>
+      ) : !shown.length ? (
+        <p className="picker-empty" role="status">{needle ? `Nothing matches “${query.trim()}”` : 'No options available'}</p>
+      ) : (
+        <ul id={listId} className="picker" role="menu" aria-label={item.label}>
+          {shown.map((option, index) => (
+            <li
+              key={option.value ?? 'none'}
+              id={`${listId}-${index}`}
+              role={item.key === 'copy' ? 'menuitem' : item.key === 'labels' ? 'menuitemcheckbox' : 'menuitemradio'}
+              aria-checked={item.key === 'copy' ? undefined : Boolean(option.selected)}
+              className={index === current ? 'is-active' : undefined}
+              onPointerMove={event => { if (event.pointerType === 'mouse') setActive(index) }}
+              onClick={() => onPick(item.key, option)}
+            >
+              {option.icon && <span className="picker-icon">{option.icon}</span>}
+              <span className="picker-label">{option.label}</span>
+              {item.key !== 'copy' && (
+                <span className="picker-check" aria-hidden="true">{option.selected && <Check {...iconProps} />}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -237,13 +254,12 @@ export default function IssueContextMenu({ issue, x, y, trigger, onClose }) {
   const items = [
     ...fieldItems,
     { key: 'divider-1' },
-    { key: 'copy', label: 'Copy', icon: Copy },
+    { key: 'copy', label: 'Copy', icon: Copy, hasSubmenu: true },
     { key: 'open', label: 'Open issue', icon: ArrowUpRight, run: openIssue },
     ...(canDelete ? [{ key: 'divider-2' }, { key: 'delete', label: 'Delete…', icon: Trash2, danger: true, run: () => setConfirming(true) }] : []),
   ]
   const choosable = items.map((item, index) => (item.label ? index : null)).filter(index => index !== null)
   const current = Math.min(active, choosable.at(-1))
-  const hasSubmenu = item => fieldItems.includes(item) || item.key === 'copy'
 
   useLayoutEffect(() => {
     if (menuRef.current) placeOnScreen(menuRef.current, x, y)
@@ -277,12 +293,8 @@ export default function IssueContextMenu({ issue, x, y, trigger, onClose }) {
   function choose(index) {
     const item = items[index]
     setActive(index)
-    if (hasSubmenu(item)) setOpenKey(item.key)
+    if (item.hasSubmenu) setOpenKey(prev => (prev === item.key ? null : item.key))
     else item.run()
-  }
-
-  function backToMenu() {
-    setOpenKey(null)
   }
 
   function handleMenuKey(event) {
@@ -295,7 +307,7 @@ export default function IssueContextMenu({ issue, x, y, trigger, onClose }) {
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault()
       setActive(event.key === 'Home' ? choosable[0] : choosable.at(-1))
-    } else if (event.key === 'Enter' || event.key === ' ' || (event.key === 'ArrowRight' && hasSubmenu(items[current]))) {
+    } else if (event.key === 'Enter' || event.key === ' ' || (event.key === 'ArrowRight' && items[current]?.hasSubmenu)) {
       event.preventDefault()
       choose(current)
     } else if (event.key === 'Tab') {
@@ -359,14 +371,15 @@ export default function IssueContextMenu({ issue, x, y, trigger, onClose }) {
                 key={item.key}
                 id={`${menuId}-${index}`}
                 role="menuitem"
-                aria-haspopup={hasSubmenu(item) ? 'menu' : undefined}
-                aria-expanded={hasSubmenu(item) ? openKey === item.key : undefined}
+                aria-haspopup={item.hasSubmenu ? 'menu' : undefined}
+                aria-expanded={item.hasSubmenu ? openKey === item.key : undefined}
                 className={[index === current && 'is-active', item.danger && 'is-danger'].filter(Boolean).join(' ') || undefined}
+                onPointerMove={event => { if (event.pointerType === 'mouse') setActive(index) }}
                 onClick={() => choose(index)}
               >
-                <item.icon {...iconProps} />
+                <span className="picker-icon"><item.icon {...iconProps} /></span>
                 <span className="picker-label">{item.label}</span>
-                {hasSubmenu(item) && <ChevronRight {...iconProps} className="context-menu-arrow" />}
+                {item.hasSubmenu && <ChevronRight {...iconProps} className="context-menu-arrow" />}
               </li>
             ) : (
               <li key={item.key} role="separator" className="context-menu-divider" />
@@ -382,7 +395,7 @@ export default function IssueContextMenu({ issue, x, y, trigger, onClose }) {
           menuRef={menuRef}
           anchorIndex={items.findIndex(item => item.key === openKey)}
           onPick={pick}
-          onBack={backToMenu}
+          onBack={() => setOpenKey(null)}
           onTabOut={tabOut}
         />
       )}

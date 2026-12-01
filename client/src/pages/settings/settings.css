@@ -228,25 +228,3 @@
 .settings-lede { margin: var(--space-1) 0 0; }
 .confirm-body { display: grid; gap: var(--space-2); }
 .confirm-body p { margin: 0; }
-
-.audit-day {
-  color: var(--mut);
-  font-size: 11px !important;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.audit-row { align-items: flex-start; }
-.audit-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  color: var(--mut);
-  background: var(--hover);
-  border-radius: 50%;
-}
-.audit-icon.is-destructive { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
-.audit-actor { display: inline-flex; align-items: center; gap: var(--space-1); margin-top: 2px; }
-.audit-actor .avatar { width: 16px; height: 16px; font-size: 9px; }
-.audit-row time { padding-top: 4px; white-space: nowrap; }

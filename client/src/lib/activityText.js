@@ -33,6 +33,13 @@ export const startOfToday = () => {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
 }
 
+// Midnight, local time, at the start of the oldest of the last `days` days (today included).
+export function startOfFeed(today, days = 14) {
+  const start = new Date(`${today}T00:00:00`)
+  start.setDate(start.getDate() - (days - 1))
+  return start.toISOString()
+}
+
 // "just now", "3h ago", "2d ago".
 export function timeAgo(iso) {
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000)

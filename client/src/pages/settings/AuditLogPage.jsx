@@ -1,12 +1,41 @@
-import { Archive, ArchiveRestore, MessageSquareX, Network, Pencil, Plus, ShieldCheck, Tag, Trash2, UserMinus, UserPlus } from 'lucide-react'
+import { useState } from 'react'
+import {
+  AlertTriangle,
+  Archive,
+  ArchiveRestore,
+  Download,
+  MessageSquareX,
+  Network,
+  Pencil,
+  Plus,
+  Search as SearchIcon,
+  ShieldCheck,
+  Tag,
+  Trash2,
+  UserMinus,
+  UserPlus,
+  X,
+} from 'lucide-react'
 import Avatar from '../../components/Avatar.jsx'
+import ContextLink from '../../components/ContextLink.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
-import { Search } from '../../components/EmptyPictures.jsx'
+import { Search as SearchIllustration } from '../../components/EmptyPictures.jsx'
+import FieldPicker from '../../components/FieldPicker.jsx'
 import QueryState from '../../components/QueryState.jsx'
 import { dayHeading, groupByDay, timeAgo } from '../../lib/activityText.js'
-import { formatDateTime } from '../../lib/format.js'
+import {
+  auditActors,
+  auditCategories,
+  auditCategoryCounts,
+  describeAuditAction,
+  exportAuditCsv,
+  filterAuditEntries,
+  summarizeAuditEntries,
+} from '../../lib/auditLog.js'
+import { countOf, formatDateTime } from '../../lib/format.js'
 import { iconProps } from '../../lib/icons.js'
 import { useAuditLog } from '../../lib/queries.js'
+import './audit.css'
 
 const icons = {
   'user.role': ShieldCheck,
@@ -29,46 +58,213 @@ const icons = {
   'comment.deleted': MessageSquareX,
   'workspace.renamed': Network,
 }
-const destructive = new Set(['user.deactivated', 'label.deleted', 'issue.deleted', 'comment.deleted', 'team.archived', 'project.archived'])
 
-function AuditList({ entries }) {
-  if (!entries.length) {
-    return <EmptyState illustration={Search} title="Nothing recorded yet" description="Changes to people, teams, projects and labels will appear here." />
-  }
-  return groupByDay(entries, entry => entry.createdAt).map(([day, dayEntries]) => (
-    <section key={day} className="settings-section" aria-label={dayHeading(day)}>
-      <h2 className="audit-day">{dayHeading(day)}</h2>
-      <ol className="settings-card settings-list">
-        {dayEntries.map(entry => {
-          const Icon = icons[entry.action] ?? Pencil
-          return (
-            <li key={entry.id} className="settings-row audit-row">
-              <span className={`audit-icon${destructive.has(entry.action) ? ' is-destructive' : ''}`}><Icon {...iconProps} /></span>
-              <span className="settings-row-main">
-                <span>{entry.summary}</span>
-                <span className="settings-description audit-actor"><Avatar name={entry.actor.name} />{entry.actor.name}</span>
-              </span>
-              <time className="settings-row-meta muted" dateTime={entry.createdAt} title={formatDateTime(entry.createdAt)}>
-                {timeAgo(entry.createdAt)}
-              </time>
-            </li>
-          )
-        })}
-      </ol>
-    </section>
-  ))
+function AuditOverview({ stats }) {
+  return (
+    <div className="audit-overview" aria-label="Audit summary">
+      <div>
+        <strong>{stats.total}</strong>
+        <span>{stats.total === 1 ? 'recorded event' : 'recorded events'}</span>
+      </div>
+      <div>
+        <strong>{stats.last24h}</strong>
+        <span>in the last 24h</span>
+      </div>
+      <div>
+        <strong className={stats.destructive > 0 ? 'is-destructive' : undefined}>{stats.destructive}</strong>
+        <span>{stats.destructive === 1 ? 'destructive action' : 'destructive actions'}</span>
+      </div>
+    </div>
+  )
 }
+
+function AuditRow({ entry }) {
+  const Icon = icons[entry.action] ?? Pencil
+  const meta = describeAuditAction(entry.action)
+  const toneClass = meta.tone === 'destructive' ? ' is-destructive' : meta.tone === 'positive' ? ' is-positive' : ''
+
+  return (
+    <li className="audit-row">
+      <span className={`audit-icon${toneClass}`} aria-hidden="true">
+        <Icon {...iconProps} />
+      </span>
+      <div className="audit-main">
+        <span className="audit-summary">{entry.summary}</span>
+        <div className="audit-meta">
+          <ContextLink to={`/people/${entry.actor.id}`} className="audit-actor" name={entry.actor.name} openLabel="Open activity">
+            <Avatar name={entry.actor.name} />
+            <span>{entry.actor.name}</span>
+          </ContextLink>
+          <span className={`audit-badge${toneClass}`} title={entry.action}>{meta.label}</span>
+        </div>
+      </div>
+      <time className="audit-time" dateTime={entry.createdAt} title={formatDateTime(entry.createdAt)}>
+        <span>{timeAgo(entry.createdAt)}</span>
+        <span className="audit-time-exact muted">{formatDateTime(entry.createdAt)}</span>
+      </time>
+    </li>
+  )
+}
+
+function AuditContent({ entries, filtered, filters, onFiltersChange, onReset }) {
+  if (!entries.length) {
+    return (
+      <EmptyState
+        illustration={SearchIllustration}
+        title="Nothing recorded yet"
+        description="Changes to people, permissions, teams, projects and labels will appear here."
+      />
+    )
+  }
+
+  const stats = summarizeAuditEntries(entries)
+  const actors = auditActors(entries)
+  const counts = auditCategoryCounts(entries)
+  const { query, category, actorId, destructiveOnly } = filters
+  const hasFilter = Boolean(query.trim()) || category !== 'all' || actorId !== 'all' || destructiveOnly
+
+  return (
+    <>
+      <AuditOverview stats={stats} />
+
+      <div className="audit-controls">
+        <div className="audit-toolbar">
+          <label className="audit-search">
+            <SearchIcon size={14} aria-hidden="true" />
+            <span className="visually-hidden">Search audit log</span>
+            <input
+              type="search"
+              value={query}
+              placeholder="Search events or actors…"
+              onChange={event => onFiltersChange(current => ({ ...current, query: event.target.value }))}
+            />
+            {query && (
+              <button
+                type="button"
+                className="audit-clear-search"
+                aria-label="Clear search"
+                onClick={() => onFiltersChange(current => ({ ...current, query: '' }))}
+              >
+                <X size={13} aria-hidden="true" />
+              </button>
+            )}
+          </label>
+
+          {actors.length > 1 && (
+            <FieldPicker
+              label="Actor"
+              aria-label="Filter by actor"
+              className="input audit-actor-picker"
+              value={actorId}
+              onChange={event => onFiltersChange(current => ({ ...current, actorId: event.target.value }))}
+            >
+              <option value="all">All actors</option>
+              {actors.map(actor => (
+                <option key={actor.id} value={actor.id}>{actor.name}</option>
+              ))}
+            </FieldPicker>
+          )}
+
+          <button
+            type="button"
+            className="audit-tone-toggle"
+            aria-pressed={destructiveOnly}
+            onClick={() => onFiltersChange(current => ({ ...current, destructiveOnly: !current.destructiveOnly }))}
+          >
+            <AlertTriangle size={14} aria-hidden="true" />
+            Destructive only
+          </button>
+        </div>
+
+        <div className="audit-tabs" role="group" aria-label="Filter by area">
+          {auditCategories.map(item => (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={category === item.key}
+              onClick={() => onFiltersChange(current => ({ ...current, category: item.key }))}
+            >
+              {item.label}
+              <span>{counts[item.key] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+
+        {hasFilter && (
+          <div className="audit-results-bar" role="status">
+            <span>Showing {countOf(filtered.length, 'event')} of {entries.length}</span>
+            <button type="button" className="link-button" onClick={onReset}>Reset filters</button>
+          </div>
+        )}
+      </div>
+
+      {!filtered.length ? (
+        <EmptyState
+          illustration={SearchIllustration}
+          title="No matching events"
+          description="Try clearing your search or switching to another filter."
+          compact
+        >
+          <button type="button" className="button" onClick={onReset}>Reset filters</button>
+        </EmptyState>
+      ) : (
+        <div className="audit-days">
+          {groupByDay(filtered, entry => entry.createdAt).map(([day, dayEntries]) => (
+            <section key={day} className="settings-section" aria-label={dayHeading(day)}>
+              <div className="audit-day-head">
+                <h2>{dayHeading(day)}</h2>
+                <span className="audit-day-count">{countOf(dayEntries.length, 'event')}</span>
+              </div>
+              <ol className="settings-card audit-card">
+                {dayEntries.map(entry => <AuditRow key={entry.id} entry={entry} />)}
+              </ol>
+            </section>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
+const initialFilters = { query: '', category: 'all', actorId: 'all', destructiveOnly: false }
 
 export default function AuditLogPage() {
   const log = useAuditLog()
+  const [filters, setFilters] = useState(initialFilters)
+  const entries = log.data ?? []
+  const filtered = filterAuditEntries(entries, filters)
+
   return (
     <>
-      <div>
-        <h1>Audit log</h1>
-        <p className="muted settings-lede">Changes to roles, people, teams, projects and labels, deleted issues, and comments removed by admins. Shows the latest 100.</p>
-      </div>
+      <header className="audit-header">
+        <div className="audit-header-copy">
+          <h1>Audit log</h1>
+          <p className="muted audit-lead">
+            Changes to roles, permissions, people, teams, projects, labels, and admin moderation. Shows the latest 100.
+          </p>
+        </div>
+        {entries.length > 0 && (
+          <button
+            type="button"
+            className="button audit-export"
+            disabled={!filtered.length}
+            onClick={() => exportAuditCsv(filtered)}
+          >
+            <Download {...iconProps} />
+            Export CSV
+          </button>
+        )}
+      </header>
       <QueryState query={log} label="the audit log" skeleton="settings" skeletonProps={{ count: 6 }}>
-        {entries => <AuditList entries={entries} />}
+        {data => (
+          <AuditContent
+            entries={data}
+            filtered={filtered}
+            filters={filters}
+            onFiltersChange={setFilters}
+            onReset={() => setFilters(initialFilters)}
+          />
+        )}
       </QueryState>
     </>
   )

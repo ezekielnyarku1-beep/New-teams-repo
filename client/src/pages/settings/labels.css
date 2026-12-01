@@ -1,0 +1,182 @@
+/* Labels settings: swatch picker, live chip preview, and display-first label rows. */
+.labels-header { display: grid; gap: var(--space-2); }
+.labels-lead { margin: 0; max-width: 60ch; }
+
+.labels-card {
+  border-radius: 10px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.label-create {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.label-create-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.label-create-input { flex: 1 1 200px; min-width: 0; }
+.label-create-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.label-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--mut);
+  font-size: var(--text-small);
+}
+.label-preview .label-chip { color: var(--tx); background: var(--bg); }
+
+/* Color swatches */
+.label-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.label-swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--tx) 12%, transparent);
+  border-radius: 50%;
+  background: var(--swatch);
+  cursor: pointer;
+  transition: transform var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast);
+}
+.label-swatch:hover { transform: scale(1.1); }
+.label-swatch[aria-pressed="true"],
+.label-swatch.is-selected {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--tx);
+}
+.label-swatch:focus-visible { outline: 2px solid var(--tx); outline-offset: 2px; }
+
+.label-swatch.is-custom {
+  background: conic-gradient(#e5484d, #f76b15, #e5a000, #30a46c, #3e63dd, #8e4ec6, #e93d82, #e5484d);
+  overflow: hidden;
+}
+.label-swatch.is-custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.label-swatch-custom-ring {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--panel);
+}
+
+/* Section header & search */
+.labels-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 32px;
+}
+.labels-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 220px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--mut);
+}
+.labels-search:focus-within { outline: 2px solid var(--tx); outline-offset: 2px; }
+.labels-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: var(--tx);
+  border: 0;
+  outline: 0;
+  font: inherit;
+}
+.labels-search input::-webkit-search-cancel-button { appearance: none; }
+
+/* Label rows */
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) var(--card-padding);
+}
+.label-row:hover { background: color-mix(in srgb, var(--hover) 50%, transparent); }
+.label-row-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.label-row-main .label-chip {
+  height: 24px;
+  padding: 0 10px;
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  background: var(--bg);
+}
+.label-row-hex {
+  color: var(--mut);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+.label-row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+.label-row-actions .settings-danger { color: var(--danger); }
+.label-row-actions .settings-danger:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+
+.label-row-edit {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--card-padding);
+  background: color-mix(in srgb, var(--hover) 35%, var(--panel));
+}
+.label-row-edit-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.label-row-edit-top .input { flex: 1 1 180px; min-width: 0; }
+.label-row-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .labels-section-head { flex-wrap: wrap; }
+  .labels-search { width: 100%; min-height: var(--tap-target); }
+  .label-row { padding-inline: var(--space-3); }
+  .label-row-hex { display: none; }
+  .label-create-top .button { width: 100%; justify-content: center; }
+  .label-swatch { width: 26px; height: 26px; }
+}

@@ -7,7 +7,7 @@ import EmptyState from '../components/EmptyState.jsx'
 import { Activity } from '../components/EmptyPictures.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import QueryState from '../components/QueryState.jsx'
-import { dayHeading, describeChange, groupByDay } from '../lib/activityText.js'
+import { dayHeading, describeChange, groupByDay, startOfFeed } from '../lib/activityText.js'
 import { countOf, localDay } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
 import { useMe, usePerson } from '../lib/queries.js'
@@ -23,14 +23,6 @@ const filters = [
   { id: 'completed', label: 'Completed', count: 'completed', matches: isCompleted },
   { id: 'comments', label: 'Comments', count: 'comments', matches: isComment },
 ]
-const feedDays = 14
-
-// Midnight, local time, at the start of the oldest of the last 14 days (today included), so every day shown is whole.
-function startOfFeed(today) {
-  const start = new Date(`${today}T00:00:00`)
-  start.setDate(start.getDate() - (feedDays - 1))
-  return start.toISOString()
-}
 
 function EventText({ event }) {
   const { identifier } = event.issue

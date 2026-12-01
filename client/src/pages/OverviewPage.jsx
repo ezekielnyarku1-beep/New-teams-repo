@@ -1,6 +1,7 @@
 import EmptyState from '../components/EmptyState.jsx'
-import { Checklist, Folder } from '../components/EmptyPictures.jsx'
+import { Activity, Checklist, Folder } from '../components/EmptyPictures.jsx'
 import { Link, useSearchParams } from 'react-router'
+import { CheckCheck, MessageSquare, SlidersHorizontal } from 'lucide-react'
 import IssueLink from '../components/IssueLink.jsx'
 import IssueContextMenu from '../components/IssueContextMenu.jsx'
 import PriorityIcon from '../components/PriorityIcon.jsx'
@@ -8,27 +9,111 @@ import ProgressSummary from '../components/ProgressSummary.jsx'
 import ProjectActionLink from '../components/ProjectActionLink.jsx'
 import QueryState from '../components/QueryState.jsx'
 import StatusIcon from '../components/StatusIcon.jsx'
+import { describeChange, startOfFeed, timeAgo } from '../lib/activityText.js'
 import { closedStatuses, isOverdue, priorities, priorityLabel, statusLabel } from '../lib/issueOptions.js'
-import { formatShortDate } from '../lib/format.js'
-import { useIsAdmin, useIssues, useProjects } from '../lib/queries.js'
+import { countOf, formatDateTime, formatShortDate, localDay } from '../lib/format.js'
+import { iconProps } from '../lib/icons.js'
+import { useIsAdmin, useIssues, useMe, usePerson, useProjects } from '../lib/queries.js'
 import { useShell } from '../lib/shellContext.js'
 import { useIssueMenu } from '../lib/useIssueMenu.js'
 import './overview.css'
 
 const shownPriorities = 5
+const shownActivity = 6
 
 const priorityOrder = Object.fromEntries(priorities.map((priority, index) => [
   priority.value, index === 0 ? priorities.length : index,
 ]))
 
+const isCompleted = event => event.field === 'status' && event.toValue === 'DONE'
+const isComment = event => event.kind === 'commented'
+
+function ActivityActionText({ event }) {
+  if (isComment(event)) return <>Commented on <strong>{event.issue.identifier}</strong></>
+  const text = describeChange(event, event.issue.identifier)
+  const label = text.charAt(0).toUpperCase() + text.slice(1)
+  const parts = label.split(event.issue.identifier)
+  if (parts.length === 1) return label
+  return <>{parts[0]}<strong>{event.issue.identifier}</strong>{parts.slice(1).join(event.issue.identifier)}</>
+}
+
+function MyActivitySection({ meId, activity }) {
+  return (
+    <section aria-labelledby="my-activity-heading">
+      <div className="overview-section-heading">
+        <h2 id="my-activity-heading">My activity</h2>
+        <Link to={`/people/${meId}`}>View all</Link>
+      </div>
+      <QueryState query={activity} label="your activity" skeleton="rows-compact">
+        {data => {
+          const recent = data.events.slice(0, shownActivity)
+          const total = data.counts?.actions ?? data.events.length
+          const completed = data.counts?.completed ?? 0
+          const comments = data.counts?.comments ?? 0
+
+          if (!recent.length) {
+            return (
+              <EmptyState
+                illustration={Activity}
+                title="No recent activity"
+                description="Creating issues, updating them and commenting in the last 14 days will appear here."
+                compact
+              />
+            )
+          }
+
+          return (
+            <>
+              <div className="overview-activity-stats" aria-label="Last 14 days">
+                <span>{countOf(total, 'action')} in the last 14 days</span>
+                {completed > 0 && <span>· {completed} completed</span>}
+                {comments > 0 && <span>· {countOf(comments, 'comment')}</span>}
+              </div>
+              <ul className="overview-activity">
+                {recent.map(event => {
+                  const Icon = isComment(event) ? MessageSquare : isCompleted(event) ? CheckCheck : SlidersHorizontal
+                  return (
+                    <li key={event.id}>
+                      <IssueLink identifier={event.issue.identifier} className="overview-activity-row">
+                        <span className={`overview-activity-icon${isCompleted(event) ? ' is-completed' : ''}`} aria-hidden="true">
+                          <Icon {...iconProps} />
+                        </span>
+                        <span className="overview-activity-text">
+                          <span className="overview-activity-summary"><ActivityActionText event={event} /></span>
+                          <span className="overview-activity-title">{event.issue.title}</span>
+                        </span>
+                        <time className="overview-activity-time" dateTime={event.at} title={formatDateTime(event.at)}>
+                          {timeAgo(event.at)}
+                        </time>
+                      </IssueLink>
+                    </li>
+                  )
+                })}
+              </ul>
+              {data.events.length > shownActivity && (
+                <p className="overview-more">
+                  <Link to={`/people/${meId}`}>View full 14-day timeline</Link>
+                </p>
+              )}
+            </>
+          )
+        }}
+      </QueryState>
+    </section>
+  )
+}
+
 export default function OverviewPage() {
   const [params, setParams] = useSearchParams()
   const teamView = params.get('scope') === 'team'
+  const me = useMe()
   const issues = useIssues(teamView ? {} : { assignee: 'me' })
   const { issue: menuIssue, anchor, openIssueMenu, closeIssueMenu } = useIssueMenu(issues.data)
   const projects = useProjects()
   const isAdmin = useIsAdmin()
   const { openCreateIssue } = useShell()
+  const canSeeActivity = Boolean(me.data && (['ADMIN', 'SUPER_ADMIN'].includes(me.data.role) || me.data.permissions?.activity !== false))
+  const activity = usePerson(canSeeActivity ? me.data.id : null, startOfFeed(localDay()))
 
   function changeScope(showTeam) {
     if (showTeam === teamView) return
@@ -50,61 +135,64 @@ export default function OverviewPage() {
           <button type="button" className="button is-primary" onClick={() => openCreateIssue()}>New issue</button>
         </header>
         <div className="overview-columns">
-          <section aria-labelledby="priorities-heading">
-            <div className="overview-section-heading">
-              <h2 id="priorities-heading">{teamView ? 'Team priorities' : 'My priorities'}</h2>
-              {!teamView && <Link to="/my-issues">View all my issues</Link>}
-            </div>
-            <QueryState query={issues} label="priorities" skeleton="rows-compact">
-              {data => {
-                const open = data.filter(issue => !closedStatuses.includes(issue.status))
-                const sorted = [...open].sort((a, b) =>
-                  Number(isOverdue(b)) - Number(isOverdue(a))
-                  || priorityOrder[a.priority] - priorityOrder[b.priority]
-                  || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999')
-                  || a.identifier.localeCompare(b.identifier),
-                ).slice(0, shownPriorities)
-                const hidden = open.length - sorted.length
-                return sorted.length ? (
-                  <>
-                  <ul className="overview-priorities">
-                    {sorted.map(issue => (
-                      <li key={issue.id}>
-                        <IssueLink identifier={issue.identifier} className="overview-issue" onContextMenu={event => openIssueMenu(issue, event)}>
-                          <StatusIcon status={issue.status} />
-                          <span className="overview-issue-text">
-                            <strong>{issue.title}</strong>
-                            <span>
-                              <span className={`overview-priority is-${issue.priority}`}>
-                                <PriorityIcon priority={issue.priority} /> {priorityLabel(issue.priority)}
+          <div className="overview-main">
+            <section aria-labelledby="priorities-heading">
+              <div className="overview-section-heading">
+                <h2 id="priorities-heading">{teamView ? 'Team priorities' : 'My priorities'}</h2>
+                {!teamView && <Link to="/my-issues">View all my issues</Link>}
+              </div>
+              <QueryState query={issues} label="priorities" skeleton="rows-compact">
+                {data => {
+                  const open = data.filter(issue => !closedStatuses.includes(issue.status))
+                  const sorted = [...open].sort((a, b) =>
+                    Number(isOverdue(b)) - Number(isOverdue(a))
+                    || priorityOrder[a.priority] - priorityOrder[b.priority]
+                    || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999')
+                    || a.identifier.localeCompare(b.identifier),
+                  ).slice(0, shownPriorities)
+                  const hidden = open.length - sorted.length
+                  return sorted.length ? (
+                    <>
+                      <ul className="overview-priorities">
+                        {sorted.map(issue => (
+                          <li key={issue.id}>
+                            <IssueLink identifier={issue.identifier} className="overview-issue" onContextMenu={event => openIssueMenu(issue, event)}>
+                              <StatusIcon status={issue.status} />
+                              <span className="overview-issue-text">
+                                <strong>{issue.title}</strong>
+                                <span>
+                                  <span className={`overview-priority is-${issue.priority}`}>
+                                    <PriorityIcon priority={issue.priority} /> {priorityLabel(issue.priority)}
+                                  </span>
+                                  {' · '}{issue.identifier} · {statusLabel(issue.status)}{issue.project ? ' · ' + issue.project.name : ''}
+                                </span>
                               </span>
-                              {' · '}{issue.identifier} · {statusLabel(issue.status)}{issue.project ? ' · ' + issue.project.name : ''}
-                            </span>
-                          </span>
-                          <span className={isOverdue(issue) ? 'overview-due is-overdue' : issue.dueDate ? 'overview-due' : 'overview-due is-empty'}>
-                            {isOverdue(issue) && 'Overdue · '}{issue.dueDate ? formatShortDate(issue.dueDate) : 'No due date'}
-                          </span>
-                        </IssueLink>
-                      </li>
-                    ))}
-                  </ul>
-                  {hidden > 0 && (
-                    <p className="overview-more">
-                      {teamView
-                        ? `Showing the top ${sorted.length} of ${open.length} open issues.`
-                        : <Link to="/my-issues">{`View ${hidden} more open ${hidden === 1 ? 'issue' : 'issues'}`}</Link>}
-                    </p>
-                  )}
-                  </>
-                ) : (
-                  <EmptyState illustration={Checklist} title="No open priorities" description={teamView ? 'No open issues across your teams.' : 'You have no open assigned issues.'}>
-                    <button type="button" className="button is-primary" onClick={() => openCreateIssue()}>New issue</button>
-                    {!teamView && <button type="button" className="button" onClick={() => changeScope(true)}>See team priorities</button>}
-                  </EmptyState>
-                )
-              }}
-            </QueryState>
-          </section>
+                              <span className={isOverdue(issue) ? 'overview-due is-overdue' : issue.dueDate ? 'overview-due' : 'overview-due is-empty'}>
+                                {isOverdue(issue) && 'Overdue · '}{issue.dueDate ? formatShortDate(issue.dueDate) : 'No due date'}
+                              </span>
+                            </IssueLink>
+                          </li>
+                        ))}
+                      </ul>
+                      {hidden > 0 && (
+                        <p className="overview-more">
+                          {teamView
+                            ? `Showing the top ${sorted.length} of ${open.length} open issues.`
+                            : <Link to="/my-issues">{`View ${hidden} more open ${hidden === 1 ? 'issue' : 'issues'}`}</Link>}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <EmptyState illustration={Checklist} title="No open priorities" description={teamView ? 'No open issues across your teams.' : 'You have no open assigned issues.'}>
+                      <button type="button" className="button is-primary" onClick={() => openCreateIssue()}>New issue</button>
+                      {!teamView && <button type="button" className="button" onClick={() => changeScope(true)}>See team priorities</button>}
+                    </EmptyState>
+                  )
+                }}
+              </QueryState>
+            </section>
+            {canSeeActivity && <MyActivitySection meId={me.data.id} activity={activity} />}
+          </div>
           <section aria-labelledby="progress-heading">
             <div className="overview-section-heading">
               <h2 id="progress-heading">Project progress</h2>

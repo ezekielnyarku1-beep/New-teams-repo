@@ -22,14 +22,15 @@
 }
 
 .context-submenu {
-  width: min(15rem, calc(100% - var(--space-4)));
+  width: min(14.5rem, calc(100% - var(--space-4)));
 }
 
 .context-menu:focus {
   outline: none;
 }
 
-.context-menu li.is-danger {
+.context-menu li.is-danger,
+.context-menu li.is-danger .picker-icon {
   color: var(--danger);
 }
 
@@ -37,23 +38,15 @@
   background: var(--hover);
 }
 
-.context-menu li > svg {
-  flex: none;
-}
-
 .context-menu-back { display: none; }
 
-.context-menu kbd {
-  margin-left: auto;
-  color: var(--mut);
-}
-
-.context-submenu:has(.context-menu-search:focus) kbd {
-  visibility: hidden;
-}
-
 .context-menu-arrow {
+  flex: none;
   color: var(--mut);
+}
+
+.context-menu li[aria-expanded="true"] .context-menu-arrow {
+  color: var(--tx);
 }
 
 .context-menu .context-menu-divider {
@@ -63,13 +56,6 @@
   padding: 0;
   background: var(--line);
   pointer-events: none;
-}
-
-.context-menu-search {
-  position: sticky;
-  top: 0;
-  margin-bottom: var(--space-2);
-  font-size: var(--text-base);
 }
 
 .button.is-danger {
@@ -122,13 +108,6 @@
   .context-menu {
     max-height: min(480px, calc(100dvh - var(--space-4)));
   }
-
-  .context-menu kbd { display: none; }
-
-  .context-menu-search {
-    min-height: var(--tap-target);
-    font-size: var(--text-input-phone);
-  }
 }
 
 @media (max-width: 768px) {
@@ -138,8 +117,41 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .context-menu {
+    animation: popover-in var(--motion-fast) var(--ease-out) both;
+  }
+
+  .context-submenu {
+    --submenu-offset: -6px;
+    animation: submenu-in var(--motion-fast) var(--ease-out) both;
+  }
+
+  .context-submenu[data-side="left"] {
+    --submenu-offset: 6px;
+  }
+
+  .context-menu li {
+    transition: background-color 80ms, transform 90ms var(--ease-out);
+  }
+
+  .context-menu li:active {
+    transform: scale(0.985);
+  }
+
+  .context-menu-arrow {
+    transition: transform var(--motion-fast) var(--ease-out), color var(--motion-fast);
+  }
+
+  .context-menu li:is(:hover, [aria-expanded="true"]) .context-menu-arrow {
+    transform: translateX(2px);
+  }
+
   .toast {
     animation: toast-in var(--motion) var(--ease-out) both;
+  }
+
+  @keyframes submenu-in {
+    from { opacity: 0; translate: var(--submenu-offset) 0; scale: 0.98; }
   }
 
   @keyframes toast-in {
