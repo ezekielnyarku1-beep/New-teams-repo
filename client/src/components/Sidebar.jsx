@@ -2,12 +2,12 @@ import EmptyState from './EmptyState.jsx'
 import { People } from './EmptyPictures.jsx'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { matchPath, useLocation, useSearchParams } from 'react-router'
-import { Activity as ActivityIcon, ChevronDown, CircleDot, Gauge, IterationCcw, Folder, Inbox, Layers, LayoutGrid, ListChecks, Menu, Search, SquarePen, X } from 'lucide-react'
+import { Activity as ActivityIcon, ChevronDown, CircleDot, Gauge, IterationCcw, Folder, Inbox, LayoutGrid, ListChecks, Menu, Search, SquarePen, X } from 'lucide-react'
 import AccountMenu from './AccountMenu.jsx'
 import ContextLink from './ContextLink.jsx'
 import Dialog from './Dialog.jsx'
 import { canUse } from '../lib/permissions.js'
-import { prefetchPage, useCan, useIsAdmin, useMe, useNotifications, useTeams, useViews } from '../lib/queries.js'
+import { prefetchPage, useCan, useIsAdmin, useMe, useNotifications, useTeams } from '../lib/queries.js'
 import { iconProps } from '../lib/icons.js'
 import { useShell } from '../lib/shellContext.js'
 import { useRememberedList } from '../lib/sidebarMemory.js'
@@ -19,7 +19,6 @@ const icons = {
   myIssues: ListChecks,
   issues: CircleDot,
   projects: Folder,
-  views: Layers,
   activity: ActivityIcon,
   momentum: Gauge,
   cycles: IterationCcw,
@@ -84,14 +83,12 @@ function Section({ id, title, closed, onToggle, children }) {
   )
 }
 
-function useCurrentTeam(views) {
+function useCurrentTeam() {
   const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
   const teamPage = matchPath('/team/:teamKey/*', pathname)?.params.teamKey
   const issueTeam = matchPath('/issue/:identifier', pathname)?.params.identifier.replace(/-\d+$/, '')
-  const viewId = matchPath('/views/:viewId', pathname)?.params.viewId
-  const viewTeam = viewId && views?.find(view => view.id === viewId)?.team?.key
-  return (teamPage ?? issueTeam ?? searchParams.get('team') ?? viewTeam ?? '').toUpperCase()
+  return (teamPage ?? issueTeam ?? searchParams.get('team') ?? '').toUpperCase()
 }
 
 export default function Sidebar() {
@@ -111,12 +108,11 @@ export default function Sidebar() {
   const isAdmin = useIsAdmin()
   const canCreate = useCan('create')
   const teams = useTeams()
-  const views = useViews()
   const notifications = useNotifications().data
   const unread = notifications?.unreadCount ?? 0
   const closedSections = useRememberedList('closed-sections')
   const openTeams = useRememberedList('open-teams')
-  const currentTeam = useCurrentTeam(views.data)
+  const currentTeam = useCurrentTeam()
   const [shownTeam, setShownTeam] = useState('')
   if (shownTeam !== currentTeam) {
     setShownTeam(currentTeam)
@@ -175,9 +171,11 @@ export default function Sidebar() {
             <li>
               <SidebarLink to="/projects" active={onPath('/projects') && !pageTeam} icon={icons.projects}>Projects</SidebarLink>
             </li>
-            <li>
-              <SidebarLink to="/views" active={pathname === '/views' && !pageTeam} icon={icons.views}>Views</SidebarLink>
-            </li>
+            {isAdmin && (
+              <li>
+                <SidebarLink to="/momentum" active={pathname === '/momentum'} icon={icons.momentum}>Team momentum</SidebarLink>
+              </li>
+            )}
           </ul>
         </Section>
 
@@ -211,7 +209,7 @@ export default function Sidebar() {
                   </button>
                   <ul id={`sidebar-team-${team.key}`} className="sidebar-links sidebar-team-links" hidden={!open}>
                     <li>
-                      <SidebarLink to={`/team/${team.key}`} active={inTeam && !onPath('/projects') && !onPath('/views') && !pathname.endsWith('/momentum') && !onPath(`/team/${team.key}/cycles`)} icon={icons.issues}>
+                      <SidebarLink to={`/team/${team.key}`} active={inTeam && !onPath('/projects') && !onPath(`/team/${team.key}/cycles`)} icon={icons.issues}>
                         Issues
                       </SidebarLink>
                     </li>
@@ -222,21 +220,9 @@ export default function Sidebar() {
                         </SidebarLink>
                       </li>
                     )}
-                    {isAdmin && (
-                      <li>
-                      <SidebarLink to={`/team/${team.key}/momentum`} active={pathname === `/team/${team.key}/momentum`} icon={icons.momentum}>
-                        Momentum
-                      </SidebarLink>
-                    </li>
-                    )}
                     <li>
                       <SidebarLink to={`/projects?team=${team.key}`} active={pathname === '/projects' && pageTeam === team.key} icon={icons.projects}>
                         Projects
-                      </SidebarLink>
-                    </li>
-                    <li>
-                      <SidebarLink to={`/views?team=${team.key}`} active={pathname === '/views' && pageTeam === team.key} icon={icons.views}>
-                        Views
                       </SidebarLink>
                     </li>
                   </ul>

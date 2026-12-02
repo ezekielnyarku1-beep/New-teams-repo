@@ -1,0 +1,81 @@
+.issue-created-toast {
+  position: fixed;
+  z-index: 60;
+  /* A popover starts centred with its own border, padding and colours; this puts it in the corner instead. */
+  inset: auto;
+  margin: 0;
+  overflow: visible;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: min(360px, calc(100% - 2 * var(--space-4)));
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  color: var(--tx);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px var(--shadow-raised);
+  font-size: var(--text-base);
+}
+
+.issue-created-check {
+  flex: none;
+  margin-top: 2px;
+  color: var(--status-done);
+}
+
+.issue-created-body {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.issue-created-issue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--mut);
+}
+
+.issue-created-issue > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.issue-created-link {
+  justify-self: start;
+  color: var(--status-active);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.issue-created-link:hover,
+.issue-created-link:focus-visible {
+  text-decoration: underline;
+}
+
+.issue-created-close {
+  flex: none;
+  margin: -2px 0 0;
+}
+
+@media (max-width: 760px) {
+  .issue-created-toast {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .issue-created-toast {
+    animation: issue-created-in var(--motion) var(--ease-out) both;
+  }
+
+  @keyframes issue-created-in {
+    from { opacity: 0; translate: 0 8px; }
+  }
+}

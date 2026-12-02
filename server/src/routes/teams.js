@@ -2,9 +2,8 @@ import { Router } from 'express'
 import { prisma } from '../db.js'
 import { findVisibleTeam, requireAdmin, visibleTeamsWhere } from '../access.js'
 import { recordAudit } from '../audit.js'
-import { addDays, cycleLengths, cycleState, startOfTodayUtc, syncCycles } from '../cycles.js'
+import { cycleLengths, cycleState, startOfTodayUtc, syncCycles } from '../cycles.js'
 import { HttpError } from '../errors.js'
-import { countFeed, loadFeed, readSince } from '../activityFeed.js'
 import { calculateProgress } from '../progress.js'
 import { loadProgress } from '../progressQueries.js'
 import { personSelect, serializeCycleRef, toDateString } from '../serializers.js'
@@ -46,51 +45,6 @@ teamsRouter.get('/:key', async (request, response) => {
   const team = await findVisibleTeam(request.user, request.params.key)
   const [members, progress] = await Promise.all([loadMembers(team.id), loadProgress('teamId', [team.id])])
   response.json({ ...serializeTeam(team, progress.get(team.id)), members })
-})
-
-// Seven counts, oldest day first: how many things a member did on each day of the week.
-function countByDay(events, weekStart) {
-  const days = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index).toISOString())
-  const counts = days.map(() => 0)
-  for (const event of events) {
-    const index = days.findLastIndex(start => event.at >= start)
-    if (index >= 0) counts[index] += 1
-  }
-  return counts
-}
-
-// Team momentum for managers: what each member did in this team today and over the last 7 days,
-// and when they were last active. `today` is the start of today in the viewer's timezone. Admins only.
-teamsRouter.get('/:key/momentum', requireAdmin, async (request, response) => {
-  const team = await findVisibleTeam(request.user, request.params.key)
-  const todayStart = readSince(request.query.today, startOfTodayUtc())
-  const weekStart = addDays(todayStart, -6)
-  const members = await loadMembers(team.id)
-  const teamWhere = { id: team.id }
-  const rows = await Promise.all(members.map(async member => {
-    // Totals are counted in the database, so a very busy week is never cut short. The loaded events (at most 1000)
-    // only draw the 7-day chart and the recent list.
-    const [events, week, today, lastActivity, lastComment] = await Promise.all([
-      loadFeed({ userId: member.id, teamWhere, since: weekStart, limit: 1000 }),
-      countFeed({ userId: member.id, teamWhere, since: weekStart }),
-      countFeed({ userId: member.id, teamWhere, since: todayStart }),
-      prisma.issueActivity.findFirst({ where: { actorId: member.id, issue: { teamId: team.id } }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
-      prisma.comment.findFirst({ where: { authorId: member.id, issue: { teamId: team.id } }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
-    ])
-    const last = [lastActivity?.createdAt, lastComment?.createdAt].filter(Boolean).sort((a, b) => b - a)[0]
-    return {
-      ...member,
-      actionsToday: today.actions,
-      actionsThisWeek: week.actions,
-      createdThisWeek: week.created,
-      doneThisWeek: week.completed,
-      commentsThisWeek: week.comments,
-      daily: countByDay(events, weekStart),
-      lastActiveAt: last ? last.toISOString() : null,
-      recent: events.slice(0, 8),
-    }
-  }))
-  response.json({ team: { key: team.key, name: team.name }, since: weekStart.toISOString(), members: rows })
 })
 
 teamsRouter.get('/:key/cycles', async (request, response) => {
@@ -173,7 +127,6 @@ teamsRouter.delete('/:key/members/:userId', requireAdmin, async (request, respon
   await prisma.$transaction(async tx => {
     const { count } = await tx.teamMember.deleteMany({ where: { teamId: team.id, userId } })
     if (!count) throw notMember
-    await tx.savedView.deleteMany({ where: { teamId: team.id, ownerId: userId, owner: { role: 'MEMBER' } } })
     const user = await tx.user.findUnique({ where: { id: userId }, select: { name: true } })
     // Only team members can be assigned. Their issues here are unassigned (and it shows in each issue's history), so they
     // do not sit with someone who can no longer open them, out of sight of that person's "My issues".

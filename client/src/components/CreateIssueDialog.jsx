@@ -12,6 +12,7 @@ import StatusIcon from './StatusIcon.jsx'
 import { iconProps } from '../lib/icons.js'
 import { priorities, priorityLabel, statuses, statusLabel } from '../lib/issueOptions.js'
 import { useAssignable, useCan, useCreateIssue, useMe, useProjects, useTeams } from '../lib/queries.js'
+import { useShell } from '../lib/shellContext.js'
 import './createIssueDialog.css'
 
 // Opened from a project page, the dialog starts in that project and its team, so the new issue shows up there.
@@ -22,6 +23,7 @@ function initialTeamKey(teams, defaultTeamKey, project) {
 
 function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, assignToMe = false, onClose }) {
   const createIssue = useCreateIssue()
+  const { showIssueCreated } = useShell()
   const me = useMe().data
   // Without the Assign permission the server refuses an assignee, so the field is left out.
   const canAssign = useCan('assign')
@@ -70,7 +72,8 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
       ...(inCycle && { cycleId }),
       ...(validAssignee && { assigneeId: validAssignee }),
     }, {
-      onSuccess: () => {
+      onSuccess: created => {
+        showIssueCreated(created)
         if (createMore) {
           setFields(current => ({ ...current, title: '', description: '' }))
           titleRef.current?.focus()

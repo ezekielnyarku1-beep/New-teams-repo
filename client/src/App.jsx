@@ -21,10 +21,8 @@ import ProjectPage from './pages/ProjectPage.jsx'
 import ProjectsPage from './pages/ProjectsPage.jsx'
 import TeamCyclesPage from './pages/TeamCyclesPage.jsx'
 import TeamIssuesPage from './pages/TeamIssuesPage.jsx'
-import TeamMomentumPage from './pages/TeamMomentumPage.jsx'
+import MomentumPage from './pages/MomentumPage.jsx'
 import PersonPage from './pages/PersonPage.jsx'
-import ViewPage from './pages/ViewPage.jsx'
-import ViewsPage from './pages/ViewsPage.jsx'
 import AuditLogPage from './pages/settings/AuditLogPage.jsx'
 import LabelsSettingsPage from './pages/settings/LabelsSettingsPage.jsx'
 import ProjectsSettingsPage from './pages/settings/ProjectsSettingsPage.jsx'
@@ -55,14 +53,12 @@ export default function App() {
           <Route path="team/:teamKey" element={<TeamIssuesPage />} />
           <Route path="team/:teamKey/cycles" element={<TeamCyclesPage />} />
           <Route element={<RequireAdmin />}>
-            <Route path="team/:teamKey/momentum" element={<TeamMomentumPage />} />
+            <Route path="momentum" element={<MomentumPage />} />
           </Route>
           <Route element={<RequirePermission permission="activity" />}>
             <Route path="people/:userId" element={<PersonPage />} />
           </Route>
           <Route path="team/:teamKey/cycles/:cycleNumber" element={<CyclePage />} />
-          <Route path="views" element={<ViewsPage />} />
-          <Route path="views/:viewId" element={<ViewPage />} />
           <Route path="projects" element={<ProjectsPage />} />
           <Route path="projects/:projectId" element={<ProjectPage />} />
           <Route path="issue/:identifier" element={<IssuePage />} />

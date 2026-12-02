@@ -23,7 +23,7 @@ const views = [
   { value: 'board', label: 'Board' },
 ]
 
-export default function IssuesView({ title, filters, teamKey, cycleId, summary, initialFilter = emptyFilter, actions, headerProgress, archived = false }) {
+export default function IssuesView({ title, filters, teamKey, cycleId, summary, initialFilter = emptyFilter, headerProgress, archived = false }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const [filter, setFilter] = useState(() => recall('filter', location.key) ?? initialFilter)
@@ -69,7 +69,6 @@ export default function IssuesView({ title, filters, teamKey, cycleId, summary, 
               </button>
             ))}
           </div>
-          {actions?.(filter)}
           <button type="button" className="button" disabled={!visible.length}
             title={visible.length ? `Download the ${countOf(visible.length, 'issue')} shown as a spreadsheet file` : 'No issues to export'}
             onClick={() => downloadCsv(csvFileName(title), issuesToCsv(visible))}>

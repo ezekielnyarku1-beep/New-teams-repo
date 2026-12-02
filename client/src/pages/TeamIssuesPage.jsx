@@ -2,7 +2,6 @@ import { useParams } from 'react-router'
 import CycleSummary from '../components/CycleSummary.jsx'
 import IssuesView from '../components/IssuesView.jsx'
 import QueryState from '../components/QueryState.jsx'
-import SaveViewButton from '../components/SaveViewButton.jsx'
 import { useCycles, useTeam } from '../lib/queries.js'
 
 function TeamCycle({ team }) {
@@ -24,7 +23,6 @@ export default function TeamIssuesPage() {
           filters={{ team: data.key }}
           teamKey={data.key}
           summary={<TeamCycle team={data} />}
-          actions={filter => <SaveViewButton teamKey={data.key} filter={filter} />}
         />
       )}
     </QueryState>

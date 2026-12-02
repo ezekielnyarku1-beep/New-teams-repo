@@ -57,9 +57,6 @@ usersRouter.patch('/:id', async (request, response) => {
     if (isAdminRole(user.role) && role === 'MEMBER' && !user.deactivatedAt && admins.length <= 1) {
       throw new HttpError(400, 'There must be at least one admin.')
     }
-    if (role === 'MEMBER') {
-      await tx.savedView.deleteMany({ where: { ownerId: user.id, team: { is: { members: { none: { userId: user.id } } } } } })
-    }
     if (role !== user.role) await recordAudit(tx, request.user, 'user.role', `Changed ${user.name}’s role to ${roleNames[role]}`)
     return tx.user.update({ where: { id: user.id }, data: { role }, include: userInclude })
   }, transactionOptions)
@@ -77,7 +74,6 @@ usersRouter.post('/:id/deactivate', async (request, response) => {
     if (user.role === 'SUPER_ADMIN' && countSuperAdmins(admins) <= 1) throw new HttpError(400, 'There must be at least one super admin.')
     if (isAdminRole(user.role) && admins.length <= 1) throw new HttpError(400, 'There must be at least one admin.')
     await tx.teamMember.deleteMany({ where: { userId: user.id } })
-    await tx.savedView.deleteMany({ where: { ownerId: user.id } })
     // As when someone leaves a team, their issues are unassigned (and it shows in each issue's history), so work does
     // not sit with someone who can no longer sign in.
     const assigned = await tx.issue.findMany({ where: { assigneeId: user.id }, select: { id: true } })

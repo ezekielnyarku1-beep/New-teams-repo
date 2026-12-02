@@ -12,7 +12,17 @@ import { useAssignable, useCan, useCycles, useLabels, useProjects } from '../lib
 
 const priorityOptions = priorities.map(priority => ({ ...priority, icon: <PriorityIcon priority={priority.value} /> }))
 const noneValue = ''
-const cycleName = cycle => `Cycle ${cycle.number} · ${formatDateRange(cycle.startDate, cycle.endDate)}`
+// How far along the work is. Members set it as they go, and each change shows in their activity.
+const progressLabel = value => (value === null || value === undefined ? 'Not set' : `${value}% done`)
+const progressOptions = [
+  { value: noneValue, label: 'Not set' },
+  ...[0, 25, 50, 75, 100].map(value => ({
+    value,
+    label: `${value}% done`,
+    icon: <ProgressRing done={value} size={16} showLabel={false} />,
+  })),
+]
+const cycleName = cycle =>`Cycle ${cycle.number} · ${formatDateRange(cycle.startDate, cycle.endDate)}`
 
 export default function IssueProperties({ issue, onSave }) {
   const [dueDraft, setDueDraft] = useState(null)
@@ -73,6 +83,23 @@ export default function IssueProperties({ issue, onSave }) {
               <>
                 <PriorityIcon priority={issue.priority} />
                 {priorityLabel(issue.priority)}
+              </>
+            }
+          />
+        </dd>
+        <dt>Progress</dt>
+        <dd>
+          <Picker
+            label={`Progress: ${progressLabel(issue.progress)}`}
+            options={progressOptions}
+            value={issue.progress ?? noneValue}
+            onChange={progress => onSave({ progress: progress === noneValue ? null : progress })}
+            {...locked}
+            buttonClassName="property-button"
+            buttonContent={
+              <>
+                <ProgressRing done={issue.progress ?? 0} size={16} showLabel={false} />
+                {progressLabel(issue.progress)}
               </>
             }
           />

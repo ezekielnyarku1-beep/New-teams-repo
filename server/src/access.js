@@ -51,6 +51,19 @@ export async function findVisibleIssue(user, identifier, include) {
   return issue
 }
 
+// Inside a transaction: finds an issue this person may see (same rules as findVisibleIssue) and locks it until the
+// transaction ends, in one round trip. Returns its id, or throws 404.
+export async function lockVisibleIssue(tx, user, identifier) {
+  const match = identifierPattern.exec(identifier)
+  const rows = match && await tx.$queryRaw`
+    SELECT i.id FROM "Issue" i JOIN "Team" t ON t.id = i."teamId"
+    WHERE t.key = ${match[1]} AND i.number = ${Number(match[2])} AND t."archivedAt" IS NULL
+      AND (${isAdmin(user)} OR EXISTS (SELECT 1 FROM "TeamMember" m WHERE m."teamId" = t.id AND m."userId" = ${user.id}))
+    FOR UPDATE OF i`
+  if (!rows?.length) throw new HttpError(404, 'Issue not found.')
+  return rows[0].id
+}
+
 // The keys of every team this person can see, for hiding issue IDs from other teams that turn up in history.
 export async function visibleTeamKeys(user) {
   const teams = await prisma.team.findMany({ where: visibleTeamsWhere(user), select: { key: true } })

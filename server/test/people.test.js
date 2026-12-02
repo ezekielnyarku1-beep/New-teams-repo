@@ -66,12 +66,12 @@ test('a profile only shows work in teams the viewer can see', async () => {
   assert.deepEqual(response.body.teams.map(team => team.key), ['ENG'])
 })
 
-test('team momentum counts each member’s work today and this week', async () => {
+test('momentum counts each member’s work today and this week', async () => {
   await doSomeWork(engMember, 'ENG')
   const today = new Date(Date.now() - 60000).toISOString()
-  const response = await server.call('GET', `/api/teams/ENG/momentum?today=${encodeURIComponent(today)}`, { as: admin })
+  const response = await server.call('GET', `/api/activity/momentum?today=${encodeURIComponent(today)}`, { as: admin })
   assert.equal(response.status, 200)
-  const [row] = response.body.members
+  const row = response.body.members.find(member => member.name === 'Eng Person')
   assert.equal(row.name, 'Eng Person')
   assert.equal(row.actionsToday, 3)
   assert.equal(row.actionsThisWeek, 3)
@@ -82,18 +82,17 @@ test('team momentum counts each member’s work today and this week', async () =
   assert.equal(row.recent.length, 3)
   assert.deepEqual(row.daily, [0, 0, 0, 0, 0, 0, 3])
 
-  const later = await server.call('GET', `/api/teams/ENG/momentum?today=${encodeURIComponent(new Date(Date.now() + 60000).toISOString())}`, { as: admin })
-  assert.equal(later.body.members[0].actionsToday, 0)
-  assert.equal(later.body.members[0].actionsThisWeek, 3)
-  assert.deepEqual(later.body.members[0].daily, [0, 0, 0, 0, 0, 3, 0])
+  const later = await server.call('GET', `/api/activity/momentum?today=${encodeURIComponent(new Date(Date.now() + 60000).toISOString())}`, { as: admin })
+  const laterRow = later.body.members.find(member => member.name === 'Eng Person')
+  assert.equal(laterRow.actionsToday, 0)
+  assert.equal(laterRow.actionsThisWeek, 3)
+  assert.deepEqual(laterRow.daily, [0, 0, 0, 0, 0, 3, 0])
 })
 
-test('only admins can see momentum, even for their own team, and a bad start time is a 400', async () => {
-  const member = await server.call('GET', '/api/teams/ENG/momentum', { as: engMember })
+test('only admins can see momentum, and a bad start time is a 400', async () => {
+  const member = await server.call('GET', '/api/activity/momentum', { as: engMember })
   assert.equal(member.status, 403)
-  const missing = await server.call('GET', '/api/teams/NOPE/momentum', { as: admin })
-  assert.equal(missing.status, 404)
-  const bad = await server.call('GET', '/api/teams/ENG/momentum?today=nope', { as: admin })
+  const bad = await server.call('GET', '/api/activity/momentum?today=nope', { as: admin })
   assert.equal(bad.status, 400)
 })
 
@@ -116,7 +115,7 @@ test('my activity: totals count everything in the period, even past the 500 even
   assert.equal(response.status, 200)
   assert.equal(response.body.events.length, 500)
   // 520 changes + the "created" entry + 3 comments; 130 of the changes moved it to Done.
-  assert.deepEqual(response.body.counts, { actions: 524, completed: 130, comments: 3, updates: 391 })
+  assert.deepEqual(response.body.counts, { actions: 524, completed: 130, created: 1, comments: 3, updates: 391 })
 })
 
 test('my activity: the start of the period comes from the page, so only whole days are shown', async () => {

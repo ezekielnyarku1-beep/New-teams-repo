@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as api from './api.js'
 import { queryClient } from './queryClient.js'
@@ -44,9 +45,25 @@ export const useTeams = () => useQuery({ queryKey: ['teams'], queryFn: api.getTe
 export const useTeam = key => useQuery(teamQuery(key))
 export const useCycles = (key, enabled = true) => useQuery({ queryKey: ['cycles', key], queryFn: () => api.getCycles(key), enabled })
 export const usePerson = (id, since) => useQuery({ queryKey: ['person', id, since], queryFn: () => api.getPerson(id, since), enabled: Boolean(id), refetchInterval: 60000 })
-export const useTeamMomentum = (key, today) => useQuery({ queryKey: ['momentum', key, today], queryFn: () => api.getTeamMomentum(key, today), refetchInterval: 60000 })
-export const useViews = () => useQuery({ queryKey: ['views'], queryFn: api.getViews })
-export const useView = id => useQuery({ queryKey: ['view', id], queryFn: () => api.getView(id) })
+export const useMomentum = today => useQuery({ queryKey: ['momentum', today], queryFn: () => api.getMomentum(today), refetchInterval: 60000 })
+
+// Keeps activity pages live: asks the server every few seconds when anything last happened, and reloads people's
+// activity and momentum as soon as that moves. Only runs while the tab is visible.
+const liveCheckMs = 5000
+export function useLiveActivity() {
+  const client = useQueryClient()
+  const latest = useQuery({ queryKey: ['activity-latest'], queryFn: api.getLatestActivity, refetchInterval: liveCheckMs, staleTime: 0 })
+  const at = latest.data?.at
+  const seen = useRef(at)
+  useEffect(() => {
+    if (at === undefined) return
+    if (seen.current !== undefined && seen.current !== at) {
+      client.invalidateQueries({ queryKey: ['person'] })
+      client.invalidateQueries({ queryKey: ['momentum'] })
+    }
+    seen.current = at
+  }, [at, client])
+}
 export const useNotifications = () => useQuery({ queryKey: ['notifications'], queryFn: api.getNotifications, refetchInterval: 60000 })
 export const useProjects = filters => useQuery(projectsQuery(filters))
 export const useProject = id => useQuery({ queryKey: ['project', id], queryFn: () => api.getProject(id) })
@@ -92,18 +109,6 @@ export const useAddTeamMember = () => useSaving(({ key, userId }) => api.addTeam
 export const useRemoveTeamMember = () => useSaving(({ key, userId }) => api.removeTeamMember(key, userId), ['team', 'teams', 'users'])
 export const useCreateLabel = () => useSaving(api.createLabel, ['labels'])
 export const useUpdateLabel = () => useSaving(({ id, fields }) => api.updateLabel(id, fields), ['labels', 'issues', 'issue'])
-export const useSaveView = () => useSaving(
-  ({ id, fields }) => (id ? api.updateView(id, fields) : api.createView(fields)),
-  ['views', 'view'],
-)
-export function useDeleteView() {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: api.deleteView,
-    onSuccess: (_data, id) => client.removeQueries({ queryKey: ['view', id], exact: true }),
-    onSettled: () => client.invalidateQueries({ queryKey: ['views'] }),
-  })
-}
 export function useUpdateInbox() {
   const client = useQueryClient()
   return useMutation({
@@ -169,7 +174,8 @@ export function useDeleteIssue() {
 
 export function useCreateIssue() {
   const refresh = useRefreshWorkData()
-  return useMutation({ mutationFn: api.createIssue, onSettled: refresh })
+  // Not awaited: the form closes as soon as the issue is saved, and lists catch up in the background.
+  return useMutation({ mutationFn: api.createIssue, onSettled: () => { refresh() } })
 }
 
 // Adds or removes a "blocked by" link. The server answers with the updated issue, so the page updates at once.
@@ -197,7 +203,7 @@ export const useAuditLog = () => useQuery({ queryKey: ['audit'], queryFn: api.ge
 export const useDeleteLabel = () => useSaving(api.deleteLabel, ['labels', 'issues', 'issue', 'audit'])
 export const useSetTeamArchived = () => useSaving(
   ({ key, archived }) => (archived ? api.archiveTeam(key) : api.restoreTeam(key)),
-  [...workDataKeys, 'archived', 'audit', 'views'],
+  [...workDataKeys, 'archived', 'audit'],
 )
 export const useSetProjectArchived = () => useSaving(
   ({ id, archived }) => (archived ? api.archiveProject(id) : api.restoreProject(id)),

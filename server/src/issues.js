@@ -66,6 +66,7 @@ async function checkParent(tx, teamId, parentId, issueId) {
 const issueKey = issue => (issue ? `${issue.team.key}-${issue.number}` : null)
 const joinNames = labels => labels.map(label => label.name).sort().join(', ') || null
 const cycleName = cycle => (cycle ? `Cycle ${cycle.number}` : null)
+const percentText = value => (value === null || value === undefined ? null : String(value))
 
 export async function notifyAssignee(tx, { issueId, assigneeId, actorId }) {
   if (assigneeId && assigneeId !== actorId) {
@@ -84,21 +85,6 @@ export async function notifyPeople(db, { issueId, actorId, type, userIds }) {
   }
 }
 
-// Tells the assignee and everyone who commented earlier. Never throws, so a saved comment is never reported as failed.
-export async function notifyAboutComment(db, { issueId, commentId, actorId, assigneeId, skipUserIds = [] }) {
-  try {
-    const earlier = await db.comment.findMany({
-      where: { issueId, id: { not: commentId } },
-      select: { authorId: true },
-      distinct: ['authorId'],
-    })
-    const userIds = [assigneeId, ...earlier.map(comment => comment.authorId)].filter(id => !skipUserIds.includes(id))
-    await notifyPeople(db, { issueId, actorId, type: 'COMMENTED', userIds })
-  } catch (error) {
-    console.error('Could not work out who to tell about a comment:', error)
-  }
-}
-
 export function describeChanges(before, after) {
   const comparisons = [
     ['title', before.title, after.title],
@@ -108,6 +94,7 @@ export function describeChanges(before, after) {
     ['project', before.project?.name ?? null, after.project?.name ?? null],
     ['cycle', cycleName(before.cycle), cycleName(after.cycle)],
     ['dueDate', toDateString(before.dueDate), toDateString(after.dueDate)],
+    ['progress', percentText(before.progress), percentText(after.progress)],
     ['labels', joinNames(before.labels), joinNames(after.labels)],
     ['parent', issueKey(before.parent), issueKey(after.parent)],
   ]

@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { Activity, ArrowLeft, Check, MessageSquare, Plus } from 'lucide-react'
+import { Activity, Check, MessageSquare, Plus } from 'lucide-react'
 import Avatar from '../components/Avatar.jsx'
 import ContextLink from '../components/ContextLink.jsx'
+import ActivityIssueLink from '../components/ActivityIssueLink.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { People } from '../components/EmptyPictures.jsx'
 import QueryState from '../components/QueryState.jsx'
@@ -10,7 +10,7 @@ import StatRing from '../components/StatRing.jsx'
 import { dayHeading, describeChange, groupByDay, startOfToday, timeAgo } from '../lib/activityText.js'
 import { countOf, dayMs, formatDateTime } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
-import { useTeamMomentum } from '../lib/queries.js'
+import { useLiveActivity, useMomentum } from '../lib/queries.js'
 import './momentum.css'
 
 const memberLimit = 6
@@ -196,7 +196,7 @@ function Members({ members }) {
             {shown.map(member => <PersonRow key={member.id} member={member} max={max} />)}
           </ul>
         </div>
-      ) : <p className="momentum-message">Nobody has updated an issue in this team in the last 7 days.</p>}
+      ) : <p className="momentum-message">Nobody has updated an issue here in the last 7 days.</p>}
       {working.length > memberLimit && (
         <button type="button" className="momentum-more" aria-expanded={expanded} aria-controls="momentum-member-list"
           onClick={() => setExpanded(value => !value)}>
@@ -226,7 +226,7 @@ function ActivityItem({ event }) {
   const completed = event.field === 'status' && event.toValue === 'DONE'
   const kind = completed ? 'done' : event.kind
   const Icon = { done: Check, commented: MessageSquare, created: Plus }[kind] ?? Activity
-  const { identifier, title } = event.issue
+  const { identifier, title, deleted } = event.issue
   const sentence = kind === 'commented' ? `commented on ${issueMarker}` : describeChange(event, issueMarker)
   const [before, after] = sentence.split(issueMarker)
 
@@ -236,10 +236,10 @@ function ActivityItem({ event }) {
       <div className="momentum-event-body">
         <p>
           <strong>{event.memberName}</strong> {before}
-          <ContextLink to={`/issue/${identifier}`} name={identifier} openLabel="Open issue">{identifier}</ContextLink>
+          <ActivityIssueLink issue={event.issue}>{identifier}</ActivityIssueLink>
           {after}
         </p>
-        {title && <span className="momentum-event-title">{title}</span>}
+        {title && <span className="momentum-event-title">{title}{deleted && ' (deleted)'}</span>}
       </div>
       <time dateTime={event.at} title={formatDateTime(event.at)}>{timeAgo(event.at)}</time>
     </li>
@@ -280,7 +280,7 @@ function RecentActivity({ events }) {
 }
 
 function Momentum({ data, today }) {
-  const { team, since } = data
+  const { since } = data
   const members = [...data.members].sort((a, b) =>
     (b.lastActiveAt ?? '').localeCompare(a.lastActiveAt ?? '') || a.name.localeCompare(b.name),
   )
@@ -292,9 +292,7 @@ function Momentum({ data, today }) {
   return (
     <div className="momentum-content">
       <header className="momentum-heading">
-        <Link to={`/team/${team.key}`} className="momentum-team">
-          <ArrowLeft {...iconProps} />{team.name}
-        </Link>
+        <span className="momentum-team">All teams</span>
         <div className="momentum-title">
           <h1>Momentum</h1>
           <p>Last 7 days · {dateRange.formatRange(days[0], new Date(today))}</p>
@@ -316,14 +314,15 @@ function Momentum({ data, today }) {
   )
 }
 
-export default function TeamMomentumPage() {
-  const { teamKey } = useParams()
+// Every team at once: each person appears once with all their work.
+export default function MomentumPage() {
   const [today] = useState(startOfToday)
-  const momentum = useTeamMomentum(teamKey, today)
+  const momentum = useMomentum(today)
+  useLiveActivity()
 
   return (
     <QueryState query={momentum} label="team momentum" skeleton="momentum">
-      {data => <Momentum data={data} today={today} key={data.team.key} />}
+      {data => <Momentum data={data} today={today} />}
     </QueryState>
   )
 }

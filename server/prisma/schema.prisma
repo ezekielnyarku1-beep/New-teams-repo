@@ -1,6 +1,7 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  previewFeatures = ["relationJoins"]
+  output          = "../src/generated/prisma"
 }
 
 datasource db {
@@ -49,27 +50,28 @@ model User {
   assignedIssues Issue[]
   comments       Comment[]
   activities     IssueActivity[]
-  savedViews     SavedView[]
   notifications  Notification[]  @relation("NotificationRecipient")
   sentNotices    Notification[]  @relation("NotificationActor")
   auditEntries   AuditEntry[]
 }
 
 model Team {
-  id              String       @id @default(uuid())
-  name            String
-  key             String       @unique
-  nextIssueNumber Int          @default(1)
-  cycleWeeks      Int?
-  cycleStartDate  DateTime?    @db.Date
-  archivedAt      DateTime?
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
-  members         TeamMember[]
-  projects        Project[]
-  issues          Issue[]
-  cycles          Cycle[]
-  savedViews      SavedView[]
+  id                     String          @id @default(uuid())
+  name                   String
+  key                    String          @unique
+  nextIssueNumber        Int             @default(1)
+  cycleWeeks             Int?
+  cycleStartDate         DateTime?       @db.Date
+  archivedAt             DateTime?
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+  members                TeamMember[]
+  projects               Project[]
+  issues                 Issue[]
+  cycles                 Cycle[]
+  // History of this team's deleted issues, kept so members' work does not disappear from their activity.
+  deletedIssueActivities IssueActivity[]
+  deletedIssueComments   Comment[]
 }
 
 model Cycle {
@@ -125,6 +127,8 @@ model Issue {
   projectId     String?
   cycleId       String?
   dueDate       DateTime?       @db.Date
+  // How far along the work is, 0-100, as the person doing it reports it. Null until someone sets it.
+  progress      Int?
   parentId      String?
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
@@ -168,52 +172,52 @@ model Label {
 }
 
 model Comment {
-  id        String   @id @default(uuid())
-  issueId   String
-  authorId  String
-  body      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
-  author    User     @relation(fields: [authorId], references: [id])
+  id         String    @id @default(uuid())
+  // Null once the issue is deleted; issueKey, issueTitle and teamId then say which issue it was.
+  issueId    String?
+  authorId   String
+  body       String
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  // Deleted comments are kept, without their text, so they still count in the author's activity.
+  deletedAt  DateTime?
+  issueKey   String?
+  issueTitle String?
+  teamId     String?
+  issue      Issue?    @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  author     User      @relation(fields: [authorId], references: [id])
+  team       Team?     @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   @@index([issueId])
   @@index([authorId, createdAt])
+  @@index([updatedAt])
 }
 
 model IssueActivity {
-  id        String   @id @default(uuid())
-  issueId   String
-  actorId   String
-  field     String?
-  fromValue String?
-  toValue   String?
-  createdAt DateTime @default(now())
-  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
-  actor     User     @relation(fields: [actorId], references: [id])
+  id         String   @id @default(uuid())
+  // Null once the issue is deleted; issueKey, issueTitle and teamId then say which issue it was.
+  issueId    String?
+  actorId    String
+  field      String?
+  fromValue  String?
+  toValue    String?
+  createdAt  DateTime @default(now())
+  issueKey   String?
+  issueTitle String?
+  teamId     String?
+  issue      Issue?   @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  actor      User     @relation(fields: [actorId], references: [id])
+  team       Team?    @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   @@index([issueId])
   @@index([actorId, createdAt])
+  @@index([createdAt])
 }
 
 model Workspace {
   id        Int      @id @default(1)
   name      String
   updatedAt DateTime @updatedAt
-}
-
-model SavedView {
-  id        String   @id @default(uuid())
-  ownerId   String
-  teamId    String?
-  name      String
-  filter    Json
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  team      Team?    @relation(fields: [teamId], references: [id], onDelete: Cascade)
-
-  @@index([ownerId])
 }
 
 model Notification {

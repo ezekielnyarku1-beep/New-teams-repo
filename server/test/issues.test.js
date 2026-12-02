@@ -233,7 +233,9 @@ test('issues say who created them, and only admins or the creator can delete the
   assert.equal((await server.call('DELETE', `/api/issues/ENG-${mine.number}`, { as: engMember })).status, 204)
   assert.equal((await server.call('GET', `/api/issues/ENG-${mine.number}`, { as: engMember })).status, 404)
   assert.equal((await server.call('DELETE', `/api/issues/ENG-${others.number}`, { as: admin })).status, 204)
-  assert.equal(await prisma.comment.count(), 0)
+  // The comment stays for the author's activity, but no longer belongs to any issue.
+  assert.equal(await prisma.comment.count({ where: { issueId: { not: null } } }), 0)
+  assert.equal((await prisma.comment.findFirst()).issueKey, `ENG-${mine.number}`)
 })
 
 test('my issues: everything assigned to me in my teams, done ones included, and nothing else', async () => {

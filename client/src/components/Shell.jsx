@@ -5,6 +5,7 @@ import CreateIssueDialog from './CreateIssueDialog.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import Sidebar from './Sidebar.jsx'
 import Toast from './Toast.jsx'
+import IssueCreatedToast from './IssueCreatedToast.jsx'
 import { recall, remember } from '../lib/pageMemory.js'
 import { permissionOffMessages } from '../lib/permissions.js'
 import { useCan } from '../lib/queries.js'
@@ -48,6 +49,9 @@ export default function Shell() {
   const [createIssue, setCreateIssue] = useState({ open: false, teamKey: '', cycleId: null, projectId: null })
   const [commandMenuOpen, setCommandMenuOpen] = useState(false)
   const [toast, setToast] = useState(null)
+  const [createdIssue, setCreatedIssue] = useState(null)
+  const hideCreatedIssue = useCallback(() => setCreatedIssue(null), [])
+  const closeCreateIssue = () => setCreateIssue({ open: false, teamKey: '', cycleId: null, projectId: null })
   const hideToast = useCallback(() => setToast(null), [])
   const settingsOpen = Boolean(matchPath('/settings/*', pathname))
   const pageTeamKey = matchPath('/team/:teamKey', pathname)?.params.teamKey ?? ''
@@ -61,7 +65,7 @@ export default function Shell() {
   const openCreateIssue = useCallback(
     (teamKey, cycleId = null) => {
       if (!canCreate) return setToast({ message: permissionOffMessages.create, id: crypto.randomUUID() })
-      setCreateIssue({ open: true, teamKey: teamKey ?? pageTeamKey, cycleId, projectId: pageProjectId, assignToMe: onMyIssues })
+      setCreateIssue({ open: true, id: crypto.randomUUID(), teamKey: teamKey ?? pageTeamKey, cycleId, projectId: pageProjectId, assignToMe: onMyIssues })
     },
     [canCreate, pageTeamKey, pageProjectId, onMyIssues],
   )
@@ -69,6 +73,7 @@ export default function Shell() {
     openCreateIssue,
     openCommandMenu: () => setCommandMenuOpen(true),
     showToast: message => setToast({ message, id: crypto.randomUUID() }),
+    showIssueCreated: issue => setCreatedIssue(issue),
   }), [openCreateIssue])
 
   useEffect(() => {
@@ -104,15 +109,20 @@ export default function Shell() {
       </div>
       {createIssue.open && (
         <CreateIssueDialog
+          key={createIssue.id}
           defaultTeamKey={createIssue.teamKey}
           cycleId={createIssue.cycleId}
           projectId={createIssue.projectId}
           assignToMe={createIssue.assignToMe}
-          onClose={() => setCreateIssue({ open: false, teamKey: '', cycleId: null, projectId: null })}
+          onClose={closeCreateIssue}
         />
       )}
       {commandMenuOpen && <CommandMenu onClose={() => setCommandMenuOpen(false)} />}
       {toast && <Toast key={toast.id} message={toast.message} onDone={hideToast} />}
+      {createdIssue && (
+        <IssueCreatedToast key={createdIssue.id} issue={createdIssue} dialogOpen={createIssue.open} onDone={hideCreatedIssue}
+          onOpen={() => { hideCreatedIssue(); closeCreateIssue() }} />
+      )}
     </ShellContext.Provider>
   )
 }

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { CheckCheck, MessageSquare, SlidersHorizontal, CalendarDays, Activity as ActivityIcon } from 'lucide-react'
 import Avatar from '../components/Avatar.jsx'
-import ContextLink from '../components/ContextLink.jsx'
+import ActivityIssueLink from '../components/ActivityIssueLink.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { Activity } from '../components/EmptyPictures.jsx'
 import PageHeader from '../components/PageHeader.jsx'
@@ -11,7 +11,7 @@ import StatRing from '../components/StatRing.jsx'
 import { dayHeading, describeChange, groupByDay, startOfFeed } from '../lib/activityText.js'
 import { countOf, localDay } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
-import { useMe, usePerson } from '../lib/queries.js'
+import { useLiveActivity, useMe, usePerson } from '../lib/queries.js'
 import './activity.css'
 
 const issueMark = '\u0000'
@@ -26,13 +26,8 @@ const filters = [
 ]
 
 function EventText({ event }) {
-  const { identifier } = event.issue
-  const issue = (
-    <ContextLink to={`/issue/${identifier}`} className="activity-issue" name={identifier} openLabel="Open issue">
-      {identifier}
-    </ContextLink>
-  )
-  if (isComment(event)) return <>Commented on {issue}</>
+  const issue = <ActivityIssueLink issue={event.issue} className="activity-issue">{event.issue.identifier}</ActivityIssueLink>
+  if (isComment(event)) return <>Commented on {issue}{event.deleted && ' (comment deleted)'}</>
   const [before, after = ''] = describeChange(event, issueMark).split(issueMark)
   return <>{before.charAt(0).toUpperCase() + before.slice(1)}{issue}{after}</>
 }
@@ -136,10 +131,10 @@ function ActivityContent({ data, isMe, refreshError, retry, isFetching }) {
                                 {new Date(event.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
                               </time>
                             </div>
-                            <ContextLink to={`/issue/${event.issue.identifier}`} className="activity-issue-title" name={event.issue.title} openLabel="Open issue">
-                              {event.issue.title}
-                            </ContextLink>
-                            {isComment(event) && <blockquote className="activity-quote">{event.body}</blockquote>}
+                            <ActivityIssueLink issue={event.issue} className="activity-issue-title">
+                              {event.issue.title}{event.issue.deleted && ' (deleted)'}
+                            </ActivityIssueLink>
+                            {isComment(event) && event.body && <blockquote className="activity-quote">{event.body}</blockquote>}
                           </div>
                         </li>
                       )
@@ -159,6 +154,7 @@ function ActivityContent({ data, isMe, refreshError, retry, isFetching }) {
 export default function PersonPage() {
   const { userId } = useParams()
   const me = useMe()
+  useLiveActivity()
   // Recomputed each render, so after midnight the next refresh moves the window on by a day.
   const person = usePerson(userId, startOfFeed(localDay()))
   const status = person.error?.status

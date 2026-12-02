@@ -82,3 +82,10 @@ export function readBoolean(value, label) {
   if (typeof value !== 'boolean') throw new HttpError(400, `${label} must be true or false.`)
   return value
 }
+
+// A whole-number percentage from 0 to 100, or null to clear it.
+export function readOptionalPercent(value, label) {
+  if (value === null) return null
+  if (!Number.isInteger(value) || value < 0 || value > 100) throw new HttpError(400, `${label} must be a whole number from 0 to 100.`)
+  return value
+}

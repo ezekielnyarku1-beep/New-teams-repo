@@ -5,7 +5,6 @@ import { HttpError } from './errors.js'
 // issue activity (create and every field change) plus comments.
 
 const issueRefSelect = { select: { id: true, number: true, title: true, status: true, team: { select: { key: true } } } }
-const issueRef = issue => ({ identifier: `${issue.team.key}-${issue.number}`, title: issue.title, status: issue.status })
 const excerpt = text => (text.length > 140 ? `${text.slice(0, 140)}…` : text)
 
 export const maxFeedDays = 30
@@ -18,18 +17,26 @@ export function readSince(value, fallback) {
   return date
 }
 
+// Work in the given teams, including work on issues that were deleted later (their rows keep the team they were in).
+export const inTeams = teamWhere => ({ OR: [{ issue: { team: teamWhere } }, { issueId: null, team: teamWhere }] })
+
+// The issue an entry is about. A deleted issue is described from what was saved when it was deleted.
+const issueRef = entry => (entry.issue
+  ? { identifier: `${entry.issue.team.key}-${entry.issue.number}`, title: entry.issue.title, status: entry.issue.status, deleted: false }
+  : { identifier: entry.issueKey, title: entry.issueTitle, status: null, deleted: true })
+
 // `hideEntry` lets a caller hide issue IDs from teams the viewer cannot see (see hideUnseenIssueKeys in access.js).
 export async function loadFeed({ userId, teamWhere, since, limit = 500, hideEntry = entry => entry }) {
-  const issue = { team: teamWhere }
+  const scope = inTeams(teamWhere)
   const [activities, comments] = await Promise.all([
     prisma.issueActivity.findMany({
-      where: { actorId: userId, createdAt: { gte: since }, issue },
+      where: { actorId: userId, createdAt: { gte: since }, ...scope },
       include: { issue: issueRefSelect },
       orderBy: { createdAt: 'desc' },
       take: limit,
     }),
     prisma.comment.findMany({
-      where: { authorId: userId, createdAt: { gte: since }, issue },
+      where: { authorId: userId, createdAt: { gte: since }, ...scope },
       include: { issue: issueRefSelect },
       orderBy: { createdAt: 'desc' },
       take: limit,
@@ -43,29 +50,52 @@ export async function loadFeed({ userId, teamWhere, since, limit = 500, hideEntr
       field: entry.field,
       fromValue: entry.fromValue,
       toValue: entry.toValue,
-      issue: issueRef(entry.issue),
+      issue: issueRef(entry),
     })),
     ...comments.map(comment => ({
       id: comment.id,
       kind: 'commented',
       at: comment.createdAt.toISOString(),
-      body: excerpt(comment.body),
-      issue: issueRef(comment.issue),
+      // A deleted comment still counts as work done, but its text is gone.
+      body: comment.deletedAt ? null : excerpt(comment.body),
+      deleted: Boolean(comment.deletedAt),
+      issue: issueRef(comment),
     })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit)
 }
 
-
 // True totals for the same period as loadFeed, which stops at `limit` events. Without these, a busy member's page would
 // show the cap (500) as their number of actions.
 export async function countFeed({ userId, teamWhere, since }) {
-  const issue = { team: teamWhere }
-  const activityWhere = { actorId: userId, createdAt: { gte: since }, issue }
+  const activityWhere = { actorId: userId, createdAt: { gte: since }, ...inTeams(teamWhere) }
   const [activities, completed, created, comments] = await Promise.all([
     prisma.issueActivity.count({ where: activityWhere }),
     prisma.issueActivity.count({ where: { ...activityWhere, field: 'status', toValue: 'DONE' } }),
     prisma.issueActivity.count({ where: { ...activityWhere, field: null } }),
-    prisma.comment.count({ where: { authorId: userId, createdAt: { gte: since }, issue } }),
+    prisma.comment.count({ where: { authorId: userId, createdAt: { gte: since }, ...inTeams(teamWhere) } }),
   ])
   return { actions: activities + comments, completed, created, comments, updates: activities - completed }
+}
+
+// The same totals as countFeed, worked out from events loadFeed already returned, without asking the database again.
+// Only exact when loadFeed returned everything, so callers check `events.length < limit` first and use countFeed if not.
+export function countEvents(events, since) {
+  const from = since.toISOString()
+  const inPeriod = events.filter(event => event.at >= from)
+  const comments = inPeriod.filter(event => event.kind === 'commented').length
+  const completed = inPeriod.filter(event => event.field === 'status' && event.toValue === 'DONE').length
+  const created = inPeriod.filter(event => event.kind === 'created').length
+  const activities = inPeriod.length - comments
+  return { actions: inPeriod.length, completed, created, comments, updates: activities - completed }
+}
+
+// When the newest thing happened anywhere: a change, a new comment, or an edited or deleted comment.
+// Open pages ask for this every few seconds and reload their activity only when it moves.
+export async function latestActivityAt() {
+  const [activity, comment] = await Promise.all([
+    prisma.issueActivity.aggregate({ _max: { createdAt: true } }),
+    prisma.comment.aggregate({ _max: { updatedAt: true } }),
+  ])
+  const times = [activity._max.createdAt, comment._max.updatedAt].filter(Boolean)
+  return times.length ? new Date(Math.max(...times)).toISOString() : null
 }

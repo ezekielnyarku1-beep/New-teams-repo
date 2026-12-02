@@ -36,7 +36,7 @@ export const issueDetailInclude = teamWhere => ({
   children: { select: issueRefSelect, orderBy: { number: 'asc' } },
   blockedBy: { where: { blocker: { team: teamWhere } }, select: { blocker: { select: issueRefSelect } }, orderBy: { createdAt: 'asc' } },
   blocking: { where: { blocked: { team: teamWhere } }, select: { blocked: { select: issueRefSelect } }, orderBy: { createdAt: 'asc' } },
-  comments: { include: { author: personSelect }, orderBy: { createdAt: 'asc' } },
+  comments: { where: { deletedAt: null }, include: { author: personSelect }, orderBy: { createdAt: 'asc' } },
   activities: { include: { actor: personSelect }, orderBy: { createdAt: 'asc' } },
   _count: { select: { blockedBy: { where: { blocker: { status: { notIn: closedStatuses } } } } } },
 })
@@ -55,6 +55,7 @@ export function serializeIssue(issue) {
     status: issue.status,
     priority: issue.priority,
     dueDate: toDateString(issue.dueDate),
+    progress: issue.progress ?? null,
     createdAt: issue.createdAt,
     updatedAt: issue.updatedAt,
     team: issue.team,

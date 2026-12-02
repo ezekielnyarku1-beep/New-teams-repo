@@ -1,12 +1,12 @@
 import { allowed } from '../permissions.js'
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { findVisibleIssue, findVisibleTeam, hideUnseenIssueKeys, isAdmin, teamKeyOf, visibleTeamKeys, visibleTeamsWhere } from '../access.js'
+import { findVisibleIssue, findVisibleTeam, hideUnseenIssueKeys, isAdmin, lockVisibleIssue, teamKeyOf, visibleTeamKeys, visibleTeamsWhere } from '../access.js'
 import { recordAudit } from '../audit.js'
 import { syncCycles } from '../cycles.js'
 import { HttpError } from '../errors.js'
 import { IssuePriority, IssueStatus } from '../generated/prisma/enums.ts'
-import { checkIssueReferences, createIssue, describeChanges, findMentions, notifyAboutComment, notifyAssignee, notifyPeople } from '../issues.js'
+import { checkIssueReferences, createIssue, describeChanges, findMentions, notifyAssignee, notifyPeople } from '../issues.js'
 import {
   creationActivity,
   issueDetailInclude,
@@ -24,6 +24,7 @@ import {
   readIdList,
   readOptionalDate,
   readOptionalId,
+  readOptionalPercent,
   readTeamKey,
   readText,
 } from '../validation.js'
@@ -55,6 +56,7 @@ function readIssueFields(body, { creating }) {
   if ('projectId' in body) fields.projectId = readOptionalId(body.projectId, 'Project')
   if ('cycleId' in body) fields.cycleId = readOptionalId(body.cycleId, 'Cycle')
   if ('dueDate' in body) fields.dueDate = readOptionalDate(body.dueDate, 'Due date')
+  if ('progress' in body) fields.progress = readOptionalPercent(body.progress, 'Progress')
   if ('labelIds' in body) fields.labelIds = readIdList(body.labelIds, 'Labels')
   if ('parentId' in body) fields.parentId = readOptionalId(body.parentId, 'Parent issue')
   return fields
@@ -98,22 +100,29 @@ issuesRouter.post('/', async (request, response) => {
   response.status(201).json(serializeIssue(issue))
 })
 
+// Fields that point at other records; changing one means the response has to read those records again.
+const linkedFields = ['assigneeId', 'projectId', 'cycleId', 'parentId']
+
 issuesRouter.patch('/:identifier', async (request, response) => {
   const body = readBody(request)
-  const issue = await findVisibleIssue(request.user, request.params.identifier)
-  const { labelIds, ...fields } = readIssueFields(body, { creating: false })
-  if (!Object.keys(fields).length && !labelIds) throw new HttpError(400, 'There is nothing to change.')
 
   const after = await prisma.$transaction(async tx => {
-    const locked = await tx.$queryRaw`SELECT id FROM "Issue" WHERE id = ${issue.id} FOR UPDATE`
-    if (!locked.length) throw new HttpError(404, 'Issue not found.')
-    const before = await tx.issue.findUnique({ where: { id: issue.id }, include: issueInclude })
+    // Visibility comes first, so someone who cannot see the issue gets "not found" whatever they sent.
+    const issueId = await lockVisibleIssue(tx, request.user, request.params.identifier)
+    const { labelIds, ...fields } = readIssueFields(body, { creating: false })
+    if (!Object.keys(fields).length && !labelIds) throw new HttpError(400, 'There is nothing to change.')
+    const before = await tx.issue.findUnique({ where: { id: issueId }, include: issueInclude })
     await checkIssueReferences(tx, before.teamId, { ...fields, labelIds }, { issueId: before.id, actor: request.user })
-    const updated = await tx.issue.update({
-      where: { id: before.id },
-      data: { ...fields, ...(labelIds && { labels: { set: labelIds.map(id => ({ id })) } }) },
-      include: issueInclude,
-    })
+    // A change to plain fields (status, priority, title, description, due date, progress) cannot change anything the
+    // response shows from other tables, so the issue is not read back; that saves a round trip on the most common edits.
+    const plainChange = !labelIds && !Object.keys(fields).some(field => linkedFields.includes(field))
+    const updated = plainChange
+      ? { ...before, ...fields, ...await tx.issue.update({ where: { id: before.id }, data: fields, select: { updatedAt: true } }) }
+      : await tx.issue.update({
+        where: { id: before.id },
+        data: { ...fields, ...(labelIds && { labels: { set: labelIds.map(id => ({ id })) } }) },
+        include: issueInclude,
+      })
     if (updated.assigneeId !== before.assigneeId) {
       await notifyAssignee(tx, { issueId: before.id, assigneeId: updated.assigneeId, actorId: request.user.id })
     }
@@ -143,8 +152,14 @@ issuesRouter.delete('/:identifier', async (request, response) => {
   if (!isAdmin(request.user) && issue.activities[0]?.actorId !== request.user.id) {
     throw new HttpError(403, 'Only admins and the person who created this issue can delete it.')
   }
+  // People's work on the issue stays in their activity: the history and comments remember which issue it was,
+  // and the deletion itself is recorded as something the deleter did.
+  const snapshot = { issueKey: request.params.identifier.toUpperCase(), issueTitle: issue.title, teamId: issue.teamId }
   await prisma.$transaction([
+    prisma.issueActivity.updateMany({ where: { issueId: issue.id }, data: snapshot }),
+    prisma.comment.updateMany({ where: { issueId: issue.id }, data: snapshot }),
     prisma.issue.delete({ where: { id: issue.id } }),
+    prisma.issueActivity.create({ data: { ...snapshot, actorId: request.user.id, field: 'deleted' } }),
     recordAudit(prisma, request.user, 'issue.deleted', `Deleted issue ${request.params.identifier}: ${issue.title}`),
   ])
   response.status(204).end()
@@ -202,20 +217,30 @@ issuesRouter.delete('/:identifier/blocked-by/:blocker', async (request, response
 issuesRouter.post('/:identifier/comments', async (request, response) => {
   const body = readBody(request)
   const issue = await findVisibleIssue(request.user, request.params.identifier)
-  const comment = await prisma.comment.create({
-    data: { issueId: issue.id, authorId: request.user.id, body: readText(body.body, 'Comment', { max: 5000 }) },
-    include: { author: personSelect },
-  })
-  const members = await prisma.user.findMany({ where: { memberships: { some: { teamId: issue.teamId } } }, select: { id: true, name: true } })
-  const mentioned = findMentions(comment.body, members)
-  await notifyPeople(prisma, { issueId: issue.id, actorId: request.user.id, type: 'MENTIONED', userIds: mentioned })
-  await notifyAboutComment(prisma, { issueId: issue.id, commentId: comment.id, actorId: request.user.id, assigneeId: issue.assigneeId, skipUserIds: mentioned })
+  const text = readText(body.body, 'Comment', { max: 5000 })
+  // Saving the comment and the two lookups for notifications run at the same time. The author is the person posting,
+  // so they are not read back. Notifications are extras: a failed lookup only means fewer people are told.
+  const [saved, members, earlierAuthors] = await Promise.all([
+    prisma.comment.create({ data: { issueId: issue.id, authorId: request.user.id, body: text } }),
+    prisma.user.findMany({ where: { memberships: { some: { teamId: issue.teamId } } }, select: { id: true, name: true } })
+      .catch(error => { console.error('Could not load team members for @mentions:', error); return [] }),
+    prisma.comment.findMany({ where: { issueId: issue.id, deletedAt: null }, select: { authorId: true }, distinct: ['authorId'] })
+      .catch(error => { console.error('Could not work out who to tell about a comment:', error); return [] }),
+  ])
+  const comment = { ...saved, author: { id: request.user.id, name: request.user.name } }
+  const mentioned = findMentions(text, members)
+  // The assignee and everyone who commented before hear about it, unless they were already told by a mention.
+  const followers = [issue.assigneeId, ...earlierAuthors.map(earlier => earlier.authorId)].filter(id => !mentioned.includes(id))
+  await Promise.all([
+    notifyPeople(prisma, { issueId: issue.id, actorId: request.user.id, type: 'MENTIONED', userIds: mentioned }),
+    notifyPeople(prisma, { issueId: issue.id, actorId: request.user.id, type: 'COMMENTED', userIds: followers }),
+  ])
   response.status(201).json(serializeComment(comment))
 })
 
 async function findComment(user, identifier, commentId) {
   const issue = await findVisibleIssue(user, identifier)
-  const comment = isId(commentId) && await prisma.comment.findFirst({ where: { id: commentId, issueId: issue.id }, include: { author: personSelect } })
+  const comment = isId(commentId) && await prisma.comment.findFirst({ where: { id: commentId, issueId: issue.id, deletedAt: null }, include: { author: personSelect } })
   if (!comment) throw new HttpError(404, 'Comment not found.')
   return comment
 }
@@ -224,7 +249,12 @@ issuesRouter.patch('/:identifier/comments/:commentId', async (request, response)
   const comment = await findComment(request.user, request.params.identifier, request.params.commentId)
   if (comment.authorId !== request.user.id) throw new HttpError(403, 'Only the person who wrote this comment can edit it.')
   const body = readText(readBody(request).body, 'Comment', { max: 5000 })
-  const updated = await prisma.comment.update({ where: { id: comment.id }, data: { body }, include: { author: personSelect } })
+  if (body === comment.body) return response.json(serializeComment(comment))
+  // The edit shows in the author's activity as well as on the comment.
+  const [updated] = await prisma.$transaction([
+    prisma.comment.update({ where: { id: comment.id }, data: { body }, include: { author: personSelect } }),
+    prisma.issueActivity.create({ data: { issueId: comment.issueId, actorId: request.user.id, field: 'comment' } }),
+  ])
   response.json(serializeComment(updated))
 })
 
@@ -234,7 +264,8 @@ issuesRouter.delete('/:identifier/comments/:commentId', async (request, response
   const own = comment.authorId === request.user.id
   if (!own && !isAdmin(request.user)) throw new HttpError(403, 'Only admins and the person who wrote this comment can delete it.')
   await prisma.$transaction([
-    prisma.comment.delete({ where: { id: comment.id } }),
+    // Kept without its text, so the author's activity still shows that they commented.
+    prisma.comment.update({ where: { id: comment.id }, data: { deletedAt: new Date(), body: '' } }),
     ...(own ? [] : [recordAudit(prisma, request.user, 'comment.deleted', `Deleted a comment by ${comment.author.name} on ${request.params.identifier}`)]),
   ])
   response.status(204).end()
