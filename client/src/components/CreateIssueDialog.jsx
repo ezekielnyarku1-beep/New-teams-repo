@@ -1,13 +1,18 @@
-import FieldPicker from './FieldPicker.jsx'
+import { useRef, useState } from 'react'
+import { ChevronDown, ChevronRight, Folder, UserRound, X } from 'lucide-react'
+import Avatar from './Avatar.jsx'
+import Dialog from './Dialog.jsx'
 import EmptyState from './EmptyState.jsx'
 import { People } from './EmptyPictures.jsx'
-import { useState } from 'react'
-import Dialog from './Dialog.jsx'
+import Picker from './Picker.jsx'
 import PriorityIcon from './PriorityIcon.jsx'
-import StatusIcon from './StatusIcon.jsx'
+import ProgressRing from './ProgressRing.jsx'
 import QueryState from './QueryState.jsx'
-import { priorities, statuses } from '../lib/issueOptions.js'
-import { useAssignable, useCreateIssue, useMe, useProjects, useTeams } from '../lib/queries.js'
+import StatusIcon from './StatusIcon.jsx'
+import { iconProps } from '../lib/icons.js'
+import { priorities, priorityLabel, statuses, statusLabel } from '../lib/issueOptions.js'
+import { useAssignable, useCan, useCreateIssue, useMe, useProjects, useTeams } from '../lib/queries.js'
+import './createIssueDialog.css'
 
 // Opened from a project page, the dialog starts in that project and its team, so the new issue shows up there.
 function initialTeamKey(teams, defaultTeamKey, project) {
@@ -17,28 +22,35 @@ function initialTeamKey(teams, defaultTeamKey, project) {
 
 function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, assignToMe = false, onClose }) {
   const createIssue = useCreateIssue()
+  const me = useMe().data
+  // Without the Assign permission the server refuses an assignee, so the field is left out.
+  const canAssign = useCan('assign')
+  const titleRef = useRef(null)
+  const [createMore, setCreateMore] = useState(false)
   const [fields, setFields] = useState(() => {
     const startProject = projects.find(project => project.id === projectId)
     return {
       teamKey: initialTeamKey(teams, defaultTeamKey, startProject),
       projectId: startProject?.id ?? '',
+      assigneeId: assignToMe && canAssign && me?.id ? me.id : '',
       title: '',
       description: '',
       status: 'TODO',
       priority: 'NO_PRIORITY',
     }
   })
-  const [mine, setMine] = useState(assignToMe)
-  const me = useMe().data
+
   const { people } = useAssignable(fields.teamKey)
-  // Only team members can be assigned; an admin can always assign themselves, which adds them to the team.
-  const canAssignMe = Boolean(me && people.some(person => person.id === me.id))
-  const set = name => event => setFields(current => ({ ...current, [name]: event.target.value }))
   const teamProjects = projects.filter(project => project.team.key === fields.teamKey)
+  const selectedTeam = teams.find(team => team.key === fields.teamKey)
+  const selectedProject = teamProjects.find(project => project.id === fields.projectId)
+  const selectedAssignee = people.find(person => person.id === fields.assigneeId)
+
+  const set = name => event => setFields(current => ({ ...current, [name]: event.target.value }))
+  const setValue = name => value => setFields(current => ({ ...current, [name]: value }))
 
   // A project belongs to one team, so switching team drops a project from the old one.
-  function setTeam(event) {
-    const teamKey = event.target.value
+  function setTeam(teamKey) {
     setFields(current => ({
       ...current,
       teamKey,
@@ -47,90 +59,161 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
   }
 
   function submit(event) {
-    event.preventDefault()
+    event?.preventDefault()
     if (!fields.title.trim() || createIssue.isPending) return
     const inCycle = cycleId && fields.teamKey === defaultTeamKey
-    const { projectId: chosenProject, ...rest } = fields
+    const { projectId: chosenProject, assigneeId: chosenAssignee, ...rest } = fields
+    const validAssignee = canAssign && chosenAssignee && people.some(person => person.id === chosenAssignee) ? chosenAssignee : ''
     createIssue.mutate({
       ...rest,
       ...(chosenProject && { projectId: chosenProject }),
       ...(inCycle && { cycleId }),
-      ...(mine && canAssignMe && { assigneeId: me.id }),
-    }, { onSuccess: onClose })
+      ...(validAssignee && { assigneeId: validAssignee }),
+    }, {
+      onSuccess: () => {
+        if (createMore) {
+          setFields(current => ({ ...current, title: '', description: '' }))
+          titleRef.current?.focus()
+        } else {
+          onClose()
+        }
+      },
+    })
   }
 
+  function handleKeyDown(event) {
+    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+      event.preventDefault()
+      submit()
+    }
+  }
+
+  const teamOptions = teams.map(team => ({ value: team.key, label: team.name }))
+  const statusOptions = statuses.map(status => ({ value: status.value, label: status.label, icon: <StatusIcon status={status.value} /> }))
+  const priorityOptions = priorities.map(priority => ({ value: priority.value, label: priority.label, icon: <PriorityIcon priority={priority.value} /> }))
+  const assigneeOptions = [
+    { value: '', label: 'Unassigned', icon: <UserRound size={14} aria-hidden="true" /> },
+    ...people.map(person => ({
+      value: person.id,
+      label: person.id === me?.id ? `${person.name} (you)` : person.name,
+      icon: <Avatar name={person.name} />,
+    })),
+  ]
+  const projectOptions = [
+    { value: '', label: 'No project', icon: <Folder size={14} aria-hidden="true" /> },
+    ...teamProjects.map(project => ({
+      value: project.id,
+      label: project.name,
+      icon: <ProgressRing done={project.progress.donePercent} inProgress={project.progress.inProgressPercent} size={14} showLabel={false} />,
+    })),
+  ]
+
   return (
-    <form className="dialog-form" onSubmit={submit}>
-      <h2>New issue</h2>
-      <div className="dialog-form-row">
-        <label>
-          Team
-          <FieldPicker label="Team" className="input" value={fields.teamKey} onChange={setTeam}>
-            {teams.map(team => (
-              <option key={team.key} value={team.key}>
-                {team.name}
-              </option>
-            ))}
-          </FieldPicker>
-        </label>
-        <label>
-          <span className="issue-field-label"><StatusIcon status={fields.status} />Status</span>
-          <FieldPicker label="Status" className="input" value={fields.status} onChange={set('status')}>
-            {statuses.map(status => (
-              <option key={status.value} value={status.value}>
-                {status.label}
-              </option>
-            ))}
-          </FieldPicker>
-        </label>
-        <label>
-          <span className="issue-field-label"><PriorityIcon priority={fields.priority} />Priority</span>
-          <FieldPicker label="Priority" className="input" value={fields.priority} onChange={set('priority')}>
-            {priorities.map(priority => (
-              <option key={priority.value} value={priority.value}>
-                {priority.label}
-              </option>
-            ))}
-          </FieldPicker>
-        </label>
+    <form className="create-issue-form" onSubmit={submit} onKeyDown={handleKeyDown}>
+      <div className="create-issue-header">
+        <div className="create-issue-context">
+          <Picker
+            label={`Team: ${selectedTeam?.name ?? fields.teamKey}`}
+            options={teamOptions}
+            value={fields.teamKey}
+            onChange={setTeam}
+            buttonClassName="create-issue-team"
+            buttonContent={<><span>{selectedTeam?.name ?? fields.teamKey}</span><ChevronDown size={13} aria-hidden="true" /></>}
+          />
+          <ChevronRight size={13} aria-hidden="true" />
+          <span>New issue</span>
+        </div>
+        <button type="button" className="icon-button create-issue-close" aria-label="Close" onClick={onClose}>
+          <X {...iconProps} />
+        </button>
       </div>
-      <label>
-        Project
-        <FieldPicker label="Project" className="input" value={fields.projectId} onChange={set('projectId')}>
-          <option value="">No project</option>
-          {teamProjects.map(project => (
-            <option key={project.id} value={project.id}>
-              {project.name}
-            </option>
-          ))}
-        </FieldPicker>
-      </label>
-      {canAssignMe && (
-        <label className="dialog-checkbox">
-          <input type="checkbox" checked={mine} onChange={event => setMine(event.target.checked)} />
-          Assign to me
-        </label>
-      )}
-      <label>
-        Title
-        <input className="input" value={fields.title} onChange={set('title')} maxLength={200} required autoFocus data-autofocus />
-      </label>
-      <label>
-        Description
-        <textarea className="input" rows={4} maxLength={10000} value={fields.description} onChange={set('description')} />
-      </label>
+
+      <div className="create-issue-body">
+        <label htmlFor="create-issue-title" className="visually-hidden">Issue title</label>
+        <input
+          id="create-issue-title"
+          ref={titleRef}
+          className="create-issue-title"
+          placeholder="Issue title"
+          value={fields.title}
+          onChange={set('title')}
+          maxLength={200}
+          required
+          autoFocus
+          data-autofocus
+        />
+        <label htmlFor="create-issue-description" className="visually-hidden">Description</label>
+        <textarea
+          id="create-issue-description"
+          className="create-issue-description"
+          placeholder="Add description…"
+          rows={4}
+          maxLength={10000}
+          value={fields.description}
+          onChange={set('description')}
+        />
+      </div>
+
+      <div className="create-issue-pills" role="group" aria-label="Issue properties">
+        <Picker
+          label={`Status: ${statusLabel(fields.status)}`}
+          options={statusOptions}
+          value={fields.status}
+          onChange={setValue('status')}
+          buttonClassName="create-issue-pill"
+          buttonContent={<><StatusIcon status={fields.status} /><span>{statusLabel(fields.status)}</span></>}
+        />
+        <Picker
+          label={`Priority: ${priorityLabel(fields.priority)}`}
+          options={priorityOptions}
+          value={fields.priority}
+          onChange={setValue('priority')}
+          buttonClassName={fields.priority === 'NO_PRIORITY' ? 'create-issue-pill is-muted' : 'create-issue-pill'}
+          buttonContent={<><PriorityIcon priority={fields.priority} /><span>{priorityLabel(fields.priority)}</span></>}
+        />
+        {canAssign && people.length > 0 && (
+          <Picker
+            label={selectedAssignee ? `Assignee: ${selectedAssignee.name}` : 'Assignee: Unassigned'}
+            options={assigneeOptions}
+            value={selectedAssignee ? selectedAssignee.id : ''}
+            onChange={setValue('assigneeId')}
+            buttonClassName={selectedAssignee ? 'create-issue-pill' : 'create-issue-pill is-muted'}
+            buttonContent={selectedAssignee
+              ? <><Avatar name={selectedAssignee.name} /><span>{selectedAssignee.name}</span></>
+              : <><UserRound size={14} aria-hidden="true" /><span>Assignee</span></>}
+          />
+        )}
+        <Picker
+          label={selectedProject ? `Project: ${selectedProject.name}` : 'Project: None'}
+          options={projectOptions}
+          value={selectedProject ? selectedProject.id : ''}
+          onChange={setValue('projectId')}
+          buttonClassName={selectedProject ? 'create-issue-pill' : 'create-issue-pill is-muted'}
+          buttonContent={selectedProject
+            ? <><ProgressRing done={selectedProject.progress.donePercent} inProgress={selectedProject.progress.inProgressPercent} size={14} showLabel={false} /><span>{selectedProject.name}</span></>
+            : <><Folder size={14} aria-hidden="true" /><span>Project</span></>}
+        />
+      </div>
+
       {createIssue.isError && (
-        <p className="inline-error" role="alert">
+        <p className="inline-error create-issue-error" role="alert">
           The issue was not created: {createIssue.error.message}
         </p>
       )}
-      <div className="dialog-actions">
-        <button type="button" className="button" onClick={onClose}>
-          Cancel
-        </button>
-        <button type="submit" className="button is-primary" disabled={!fields.title.trim() || createIssue.isPending}>
-          {createIssue.isPending ? 'Creating…' : 'Create issue'}
-        </button>
+
+      <div className="create-issue-footer">
+        <label className="create-issue-more">
+          <input type="checkbox" checked={createMore} onChange={event => setCreateMore(event.target.checked)} />
+          Create more
+        </label>
+        <div className="create-issue-actions">
+          <button type="button" className="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="button is-primary" disabled={!fields.title.trim() || createIssue.isPending}>
+            {createIssue.isPending ? 'Creating…' : 'Create issue'}
+          </button>
+        </div>
       </div>
     </form>
   )

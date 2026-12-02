@@ -50,6 +50,7 @@ const icons = {
   'team.member-added': UserPlus,
   'team.member-removed': UserMinus,
   'project.created': Plus,
+  'project.updated': Pencil,
   'project.archived': Archive,
   'project.restored': ArchiveRestore,
   'label.created': Tag,

@@ -4,7 +4,7 @@ import IssueLink from './IssueLink.jsx'
 import StatusIcon from './StatusIcon.jsx'
 import { iconProps } from '../lib/icons.js'
 import { closedStatuses } from '../lib/issueOptions.js'
-import { useBlocker, useCreateIssue, useIssues } from '../lib/queries.js'
+import { useBlocker, useCan, useCreateIssue, useIssues } from '../lib/queries.js'
 
 function IssueRef({ issue, children }) {
   return (
@@ -22,6 +22,7 @@ function IssueRef({ issue, children }) {
 function SubIssues({ issue }) {
   const [title, setTitle] = useState('')
   const createIssue = useCreateIssue()
+  const canCreate = useCan('create')
   const inputId = useId()
   const children = issue.children ?? []
 
@@ -46,14 +47,14 @@ function SubIssues({ issue }) {
           {children.map(child => <IssueRef key={child.id} issue={child} />)}
         </ul>
       )}
-      <form className="relation-form" onSubmit={submit}>
+      {canCreate && <form className="relation-form" onSubmit={submit}>
         <label htmlFor={inputId} className="visually-hidden">New sub-issue title</label>
         <input id={inputId} className="input" value={title} onChange={event => setTitle(event.target.value)}
           placeholder="Add a sub-issue…" maxLength={200} />
         <button type="submit" className="button" disabled={!title.trim() || createIssue.isPending}>
           {createIssue.isPending ? 'Adding…' : 'Add'}
         </button>
-      </form>
+      </form>}
       {createIssue.isError && <p className="inline-error" role="alert">The sub-issue was not added: {createIssue.error.message}</p>}
     </section>
   )
@@ -135,6 +136,7 @@ function BlockerInput({ teamKey, identifier, suggestions, onChange }) {
 function Blockers({ issue }) {
   const [identifier, setIdentifier] = useState('')
   const blocker = useBlocker(issue.identifier)
+  const canEdit = useCan('edit')
   const teamIssues = useIssues({ team: issue.team.key })
   const blockedBy = issue.blockedBy ?? []
   const blocking = issue.blocking ?? []
@@ -155,10 +157,10 @@ function Blockers({ issue }) {
         <ul className="relation-list">
           {blockedBy.map(item => (
             <IssueRef key={item.id} issue={item}>
-              <button type="button" className="icon-button" aria-label={`Remove ${item.identifier} as a blocker`}
+              {canEdit && <button type="button" className="icon-button" aria-label={`Remove ${item.identifier} as a blocker`}
                 disabled={blocker.isPending} onClick={() => blocker.mutate({ blocker: item.identifier, remove: true })}>
                 <X {...iconProps} />
-              </button>
+              </button>}
             </IssueRef>
           ))}
         </ul>
@@ -168,12 +170,12 @@ function Blockers({ issue }) {
           {blockedBy.length ? 'Also blocked' : 'Blocked'} by {issue.hiddenBlockerCount === 1 ? 'an open issue' : `${issue.hiddenBlockerCount} open issues`} in a team you can't see.
         </p>
       )}
-      <form className="relation-form" onSubmit={submit}>
+      {canEdit && <form className="relation-form" onSubmit={submit}>
         <BlockerInput teamKey={issue.team.key} identifier={identifier} suggestions={suggestions} onChange={setIdentifier} />
         <button type="submit" className="button" disabled={!identifier.trim() || blocker.isPending}>
           {blocker.isPending ? 'Adding…' : 'Add'}
         </button>
-      </form>
+      </form>}
       {blocker.isError && <p className="inline-error" role="alert">{blocker.error.message}</p>}
       {blocking.length > 0 && (
         <>

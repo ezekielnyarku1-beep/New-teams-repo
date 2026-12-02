@@ -21,7 +21,7 @@ async function makeToken(claims, { key = signingKey, tokenIssuer = issuer, expir
 }
 
 const callMe = token => server.call('GET', '/api/me', { headers: token ? { Authorization: `Bearer ${token}` } : {} })
-const person = { sub: 'auth-user-1', email: 'New.Person@Test.Example', name: 'New Person', emailVerified: false }
+const person = { sub: 'auth-user-1', email: 'New.Person@Test.Example', name: 'New Person', emailVerified: true }
 
 before(async () => {
   const pair = await generateKeyPair('EdDSA')
@@ -81,11 +81,20 @@ test('several requests at the same first sign-in create only one user', async ()
   assert.equal(await prisma.user.count(), 1)
 })
 
+test('an account whose email is not verified is refused, and no user is made for it', async () => {
+  const response = await callMe(await makeToken({ ...person, emailVerified: false }))
+  assert.equal(response.status, 403)
+  assert.equal(response.body.error, 'Verify your email address to continue.')
+  const missing = await callMe(await makeToken({ sub: person.sub, email: person.email, name: person.name }))
+  assert.equal(missing.status, 403)
+  assert.equal(await prisma.user.count(), 0)
+})
+
 test('an existing workspace user is linked only when the email is verified', async () => {
   await prisma.user.create({ data: { email: 'new.person@test.example', name: 'Existing', role: 'ADMIN' } })
-  const unverified = await callMe(await makeToken(person))
+  const unverified = await callMe(await makeToken({ ...person, emailVerified: false }))
   assert.equal(unverified.status, 403)
-  const verified = await callMe(await makeToken({ ...person, emailVerified: true }))
+  const verified = await callMe(await makeToken(person))
   assert.equal(verified.status, 200)
   assert.equal(verified.body.name, 'Existing')
   assert.equal(verified.body.role, 'ADMIN')
@@ -93,7 +102,7 @@ test('an existing workspace user is linked only when the email is verified', asy
 
 test('a second sign-in account cannot take over a linked user', async () => {
   await callMe(await makeToken(person))
-  const other = await callMe(await makeToken({ ...person, sub: 'auth-user-2', emailVerified: true }))
+  const other = await callMe(await makeToken({ ...person, sub: 'auth-user-2' }))
   assert.equal(other.status, 403)
 })
 

@@ -32,6 +32,18 @@ export const issuesRouter = Router()
 
 const statuses = Object.values(IssueStatus)
 const priorities = Object.values(IssuePriority)
+const searchLimit = 20
+const identifierSearch = /^([a-z][a-z0-9]{1,9})-(\d{1,9})$/i
+
+// Search (the Ctrl K menu): titles containing the text, or the issue whose ID was typed. Returns the newest matches only.
+function issueSearch(value) {
+  const text = String(value).trim().slice(0, 100)
+  const id = identifierSearch.exec(text)
+  return [
+    { title: { contains: text, mode: 'insensitive' } },
+    ...(id ? [{ number: Number(id[2]), team: { key: id[1].toUpperCase() } }] : []),
+  ]
+}
 
 function readIssueFields(body, { creating }) {
   const fields = {}
@@ -49,17 +61,20 @@ function readIssueFields(body, { creating }) {
 }
 
 issuesRouter.get('/', async (request, response) => {
-  const { team, project, cycle, assignee } = request.query
+  const { team, project, cycle, assignee, search } = request.query
+  const searching = typeof search === 'string' && search.trim() !== ''
   const where = { team: visibleTeamsWhere(request.user) }
   if (typeof team === 'string') where.team.key = team
   if (project !== undefined) where.projectId = readOptionalId(project, 'Project')
   if (cycle !== undefined) where.cycleId = readId(cycle, 'Cycle')
   await syncCycles(where.team)
   if (assignee === 'me') where.assigneeId = request.user.id
+  if (searching) where.OR = issueSearch(search)
   const issues = await prisma.issue.findMany({
     where,
     include: issueInclude,
-    orderBy: [{ status: 'asc' }, { number: 'desc' }],
+    orderBy: searching ? [{ updatedAt: 'desc' }] : [{ status: 'asc' }, { number: 'desc' }],
+    ...(searching && { take: searchLimit }),
   })
   response.json(issues.map(serializeIssue))
 })
@@ -143,7 +158,9 @@ async function issueDetail(user, identifier) {
     visibleTeamKeys(user),
   ])
   const result = serializeIssueDetail(issue, entry => hideUnseenIssueKeys(entry, visibleKeys))
-  if (!allowed(user, 'activity')) result.activity = []
+  // With Activity turned off the history is left out, and the page is told so it can say it is hidden, not empty.
+  result.activityHidden = !allowed(user, 'activity')
+  if (result.activityHidden) result.activity = []
   return result
 }
 

@@ -178,6 +178,7 @@ model Comment {
   author    User     @relation(fields: [authorId], references: [id])
 
   @@index([issueId])
+  @@index([authorId, createdAt])
 }
 
 model IssueActivity {
@@ -192,6 +193,7 @@ model IssueActivity {
   actor     User     @relation(fields: [actorId], references: [id])
 
   @@index([issueId])
+  @@index([actorId, createdAt])
 }
 
 model Workspace {
@@ -237,7 +239,8 @@ model AuditEntry {
   action    String
   summary   String
   createdAt DateTime @default(now())
-  actor     User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  // Restrict: the audit trail must outlive the person it names, so a user with audit entries cannot be deleted.
+  actor     User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
 
   @@index([createdAt])
 }

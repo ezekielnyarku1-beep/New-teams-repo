@@ -22,10 +22,10 @@ const groups = [
   {
     title: 'Can do',
     items: [
-      { key: 'create', label: 'Create', icon: Plus, description: 'Add new issues to their teams.' },
-      { key: 'edit', label: 'Edit', icon: Pencil, description: 'Change issues and write comments.' },
+      { key: 'create', label: 'Create', icon: Plus, description: 'Add new issues and sub-issues to their teams.' },
+      { key: 'edit', label: 'Edit', icon: Pencil, description: 'Change issues, link blockers, and write, edit or delete their own comments.' },
       { key: 'assign', label: 'Assign', icon: UserRoundPlus, description: 'Choose who an issue is assigned to.' },
-      { key: 'delete', label: 'Delete', icon: Trash2, description: 'Delete issues they created.' },
+      { key: 'delete', label: 'Delete', icon: Trash2, description: 'Delete issues they created. Comments are covered by Edit.' },
     ],
   },
 ]

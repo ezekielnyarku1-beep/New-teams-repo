@@ -5,7 +5,8 @@ import IssueLink from './IssueLink.jsx'
 import IssueProperties from './IssueProperties.jsx'
 import IssueRelations from './IssueRelations.jsx'
 import QueryState from './QueryState.jsx'
-import { useIssue, useUpdateIssue } from '../lib/queries.js'
+import { permissionOffMessages } from '../lib/permissions.js'
+import { useCan, useIssue, useUpdateIssue } from '../lib/queries.js'
 
 const trimTitle = value => value.trim()
 const titleChanges = value => (value.trim() ? { title: value.trim() } : null)
@@ -48,7 +49,7 @@ function useDraft(savedValue, normalize, toChanges, saveAsync) {
 
 // A one-line title box that wraps and grows, so long titles stay readable on phones instead of being cut off.
 // Enter still saves (by leaving the field) and line breaks are never added to the title.
-function TitleField({ id, field }) {
+function TitleField({ id, field, readOnly }) {
   const ref = useRef(null)
 
   useLayoutEffect(() => {
@@ -69,6 +70,7 @@ function TitleField({ id, field }) {
       className="issue-title-input"
       rows={1}
       maxLength={200}
+      readOnly={readOnly}
       {...field}
       onChange={event => {
         event.target.value = event.target.value.replace(/[\r\n]+/g, ' ')
@@ -106,6 +108,7 @@ function IssueEditor({ issue }) {
   const saveText = changes => updateText.mutateAsync({ identifier: issue.identifier, changes })
   const title = useDraft(issue.title, trimTitle, titleChanges, saveText)
   const description = useDraft(issue.description, trimDescription, descriptionChanges, saveText)
+  const canEdit = useCan('edit')
 
   return (
     <article className="issue-detail">
@@ -120,6 +123,7 @@ function IssueEditor({ issue }) {
           </IssueLink>
         </p>
       )}
+      {!canEdit && <p className="muted issue-locked-note" role="note">{permissionOffMessages.edit} You can still read this issue.</p>}
       {updateProperties.isError && (
         <p className="inline-error" role="alert">
           The change was not saved: {updateProperties.error.message}
@@ -128,7 +132,7 @@ function IssueEditor({ issue }) {
       <label htmlFor={`title-${issue.id}`} className="visually-hidden">
         Title
       </label>
-      <TitleField id={`title-${issue.id}`} field={title.field} />
+      <TitleField id={`title-${issue.id}`} field={title.field} readOnly={!canEdit} />
       <NotSaved draft={title} label="title" />
       <label htmlFor={`description-${issue.id}`} className="visually-hidden">
         Description
@@ -139,6 +143,7 @@ function IssueEditor({ issue }) {
         placeholder="Add a description…"
         rows={4}
         maxLength={10000}
+        readOnly={!canEdit}
         {...description.field}
       />
       <NotSaved draft={description} label="description" />

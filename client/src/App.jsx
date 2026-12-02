@@ -2,6 +2,7 @@ import PermissionsPage from './pages/settings/PermissionsPage.jsx'
 import { Navigate, Route, Routes } from 'react-router'
 import GuestOnly from './components/GuestOnly.jsx'
 import RequireAdmin from './components/RequireAdmin.jsx'
+import RequirePermission from './components/RequirePermission.jsx'
 import RequireSession from './components/RequireSession.jsx'
 import Shell from './components/Shell.jsx'
 import { signInWithGoogle } from './lib/auth.js'
@@ -48,13 +49,17 @@ export default function App() {
           <Route index element={<Navigate to="/overview" replace />} />
           <Route path="overview" element={<OverviewPage />} />
           <Route path="my-issues" element={<MyIssuesPage />} />
-          <Route path="inbox" element={<InboxPage />} />
+          <Route element={<RequirePermission permission="inbox" />}>
+            <Route path="inbox" element={<InboxPage />} />
+          </Route>
           <Route path="team/:teamKey" element={<TeamIssuesPage />} />
           <Route path="team/:teamKey/cycles" element={<TeamCyclesPage />} />
           <Route element={<RequireAdmin />}>
             <Route path="team/:teamKey/momentum" element={<TeamMomentumPage />} />
           </Route>
-          <Route path="people/:userId" element={<PersonPage />} />
+          <Route element={<RequirePermission permission="activity" />}>
+            <Route path="people/:userId" element={<PersonPage />} />
+          </Route>
           <Route path="team/:teamKey/cycles/:cycleNumber" element={<CyclePage />} />
           <Route path="views" element={<ViewsPage />} />
           <Route path="views/:viewId" element={<ViewPage />} />

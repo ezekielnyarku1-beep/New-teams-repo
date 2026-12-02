@@ -5,23 +5,30 @@ import { useEffect, useId, useState } from 'react'
 import { useNavigate } from 'react-router'
 import Dialog from './Dialog.jsx'
 import Skeleton from './Skeleton.jsx'
-import { useIssues, useProjects, useTeams } from '../lib/queries.js'
+import { useCan, useIssueSearch, useProjects, useTeams } from '../lib/queries.js'
 import { useShell } from '../lib/shellContext.js'
 
 export default function CommandMenu({ onClose }) {
   const listId = useId()
   const navigate = useNavigate()
   const { openCreateIssue } = useShell()
+  const canCreate = useCan('create')
   const [text, setText] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const teams = useTeams()
   const projects = useProjects()
-  const issues = useIssues()
-  const queries = [teams, projects, issues]
+  // Issues are searched on the server once typing pauses; teams and projects are few, so they are filtered here.
+  const [issueTerm, setIssueTerm] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setIssueTerm(text.trim()), 200)
+    return () => clearTimeout(timer)
+  }, [text])
+  const issues = useIssueSearch(issueTerm)
+  const queries = issueTerm ? [teams, projects, issues] : [teams, projects]
   const isLoading = queries.some(query => query.isPending)
 
   const commands = [
-    { id: 'create', group: 'Action', label: 'Create issue', run: () => openCreateIssue() },
+    ...(canCreate ? [{ id: 'create', group: 'Action', label: 'Create issue', run: () => openCreateIssue() }] : []),
     { id: 'my-issues', group: 'Go to', label: 'My issues', run: () => navigate('/my-issues') },
     { id: 'projects', group: 'Go to', label: 'Projects', run: () => navigate('/projects') },
     ...(teams.data ?? []).map(team => ({
@@ -30,7 +37,7 @@ export default function CommandMenu({ onClose }) {
     ...(projects.data ?? []).map(project => ({
       id: `project-${project.id}`, group: 'Project', label: project.name, progress: project.progress, hint: project.team.key, run: () => navigate(`/projects/${project.id}`),
     })),
-    ...(issues.data ?? []).map(issue => ({
+    ...(issueTerm ? issues.data ?? [] : []).map(issue => ({
       id: `issue-${issue.id}`, group: 'Issue', label: issue.title, hint: issue.identifier, run: () => navigate(`/issue/${issue.identifier}`),
     })),
   ]

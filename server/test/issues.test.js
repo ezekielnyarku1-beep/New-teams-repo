@@ -294,3 +294,20 @@ test('my issues: leaving a team unassigns my issues there and notes it in their 
   const history = await prisma.issueActivity.findMany({ where: { issueId: desIssue.id, field: 'assignee' } })
   assert.deepEqual(history.map(entry => [entry.fromValue, entry.toValue, entry.actorId]), [['Eng Person', null, fixtures.adminUser.id]])
 })
+
+test('search finds issues by title or ID, only in teams you can see, and returns at most 20', async () => {
+  const match = await addIssue(fixtures.eng, fixtures.engUser, { title: 'Fix the Login button', status: 'TODO' })
+  await addIssue(fixtures.des, fixtures.desUser, { title: 'Login screen colours', status: 'TODO' })
+  const byTitle = await server.call('GET', '/api/issues?search=login', { as: engMember })
+  assert.equal(byTitle.status, 200)
+  assert.deepEqual(byTitle.body.map(issue => issue.title), ['Fix the Login button'])
+  const byId = await server.call('GET', `/api/issues?search=eng-${match.number}`, { as: engMember })
+  assert.deepEqual(byId.body.map(issue => issue.id), [match.id])
+  for (let index = 0; index < 22; index += 1) {
+    await addIssue(fixtures.eng, fixtures.engUser, { title: `Bulk ${index}`, status: 'TODO' })
+  }
+  const capped = await server.call('GET', '/api/issues?search=bulk', { as: engMember })
+  assert.equal(capped.body.length, 20)
+  const everything = await server.call('GET', '/api/issues?team=ENG', { as: engMember })
+  assert.ok(everything.body.length > 20)
+})

@@ -17,7 +17,7 @@ function AccountMenuList({ me, onClose }) {
 
   const items = [
     { key: 'settings', label: 'Settings', run: () => navigate('/settings') },
-    ...(['ADMIN', 'SUPER_ADMIN'].includes(me.role) ? [{ key: 'members', label: 'Invite and manage members', run: () => navigate('/settings/users') }] : []),
+    ...(['ADMIN', 'SUPER_ADMIN'].includes(me.role) ? [{ key: 'members', label: 'Manage members', run: () => navigate('/settings/users') }] : []),
     {
       key: 'logout',
       label: logOut.busy ? 'Logging out…' : 'Log out',

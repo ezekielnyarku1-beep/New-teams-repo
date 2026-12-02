@@ -7,7 +7,8 @@ import PriorityIcon from './PriorityIcon.jsx'
 import StatusPicker from './StatusPicker.jsx'
 import { formatDateRange } from '../lib/format.js'
 import { priorities, priorityLabel } from '../lib/issueOptions.js'
-import { useAssignable, useCycles, useLabels, useProjects } from '../lib/queries.js'
+import { permissionOffMessages } from '../lib/permissions.js'
+import { useAssignable, useCan, useCycles, useLabels, useProjects } from '../lib/queries.js'
 
 const priorityOptions = priorities.map(priority => ({ ...priority, icon: <PriorityIcon priority={priority.value} /> }))
 const noneValue = ''
@@ -15,6 +16,9 @@ const cycleName = cycle => `Cycle ${cycle.number} · ${formatDateRange(cycle.sta
 
 export default function IssueProperties({ issue, onSave }) {
   const [dueDraft, setDueDraft] = useState(null)
+  const canEdit = useCan('edit')
+  const canAssign = useCan('assign')
+  const locked = { disabled: !canEdit, disabledReason: permissionOffMessages.edit }
   const { team, people } = useAssignable(issue.team.key)
   const labels = useLabels()
   const projects = useProjects({ team: issue.team.key })
@@ -54,7 +58,7 @@ export default function IssueProperties({ issue, onSave }) {
       <dl className="issue-properties">
         <dt>Status</dt>
         <dd>
-          <StatusPicker issue={issue} showLabel onChange={status => onSave({ status })} />
+          <StatusPicker issue={issue} showLabel onChange={status => onSave({ status })} {...locked} />
         </dd>
         <dt>Priority</dt>
         <dd>
@@ -63,6 +67,7 @@ export default function IssueProperties({ issue, onSave }) {
             options={priorityOptions}
             value={issue.priority}
             onChange={priority => onSave({ priority })}
+            {...locked}
             buttonClassName="property-button"
             buttonContent={
               <>
@@ -79,6 +84,8 @@ export default function IssueProperties({ issue, onSave }) {
             options={assigneeOptions}
             value={issue.assignee?.id ?? noneValue}
             onChange={assigneeId => onSave({ assigneeId: assigneeId || null })}
+            disabled={!canEdit || !canAssign}
+            disabledReason={canEdit ? permissionOffMessages.assign : permissionOffMessages.edit}
             buttonClassName="property-button"
             buttonContent={
               <>
@@ -96,6 +103,7 @@ export default function IssueProperties({ issue, onSave }) {
             value={issue.labels.map(label => label.id)}
             multiple
             onChange={labelIds => onSave({ labelIds })}
+            {...locked}
             buttonClassName="property-button"
             buttonContent={issue.labels.length ? <LabelList labels={issue.labels} /> : 'No labels'}
           />
@@ -107,6 +115,7 @@ export default function IssueProperties({ issue, onSave }) {
             options={projectOptions}
             value={issue.project?.id ?? noneValue}
             onChange={projectId => onSave({ projectId: projectId || null })}
+            {...locked}
             buttonClassName="property-button"
             buttonContent={<>{projectOptions.find(option => option.value === issue.project?.id)?.icon}{issue.project?.name ?? 'No project'}</>}
           />
@@ -120,6 +129,7 @@ export default function IssueProperties({ issue, onSave }) {
                 options={cycleOptions}
                 value={issue.cycle?.id ?? noneValue}
                 onChange={cycleId => onSave({ cycleId: cycleId || null })}
+                {...locked}
                 buttonClassName="property-button"
                 buttonContent={issue.cycle ? cycleName(issue.cycle) : 'No cycle'}
               />
@@ -134,6 +144,8 @@ export default function IssueProperties({ issue, onSave }) {
             id={`due-${issue.id}`}
             type="date"
             className="input"
+            disabled={!canEdit}
+            title={canEdit ? undefined : permissionOffMessages.edit}
             value={dueDraft ?? issue.dueDate ?? ''}
             onChange={event => {
               const value = event.target.value

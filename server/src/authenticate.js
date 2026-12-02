@@ -26,7 +26,7 @@ async function findOrCreateUser(claims) {
   if (!email) throw new HttpError(401, 'Your account has no email address.')
   const existing = await prisma.user.findUnique({ where: { email } })
   if (existing) {
-    if (existing.authUserId || claims.emailVerified !== true) {
+    if (existing.authUserId) {
       throw new HttpError(403, 'This email cannot be used yet. Ask an admin for help.')
     }
     return prisma.user.update({ where: { id: existing.id }, data: { authUserId: claims.sub } })
@@ -46,6 +46,9 @@ export function createAuthenticate({ keySet, issuer }) {
   return async (request, response, next) => {
     const claims = await readVerifiedClaims(request, { keySet, issuer })
     if (claims.banned === true) throw new HttpError(403, 'This account has been blocked.')
+    // Nobody uses the workspace until they prove they own the email, so an account made with someone else's address
+    // gets nothing, and cannot later be promoted by an admin who goes by that address.
+    if (claims.emailVerified !== true) throw new HttpError(403, 'Verify your email address to continue.')
     request.user = await findOrCreateUser(claims)
     next()
   }

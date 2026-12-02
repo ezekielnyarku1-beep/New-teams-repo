@@ -22,6 +22,7 @@ const actionMeta = {
   'team.member-added': { category: 'teams', label: 'Member added', tone: 'neutral' },
   'team.member-removed': { category: 'teams', label: 'Member removed', tone: 'neutral' },
   'project.created': { category: 'work', label: 'Project created', tone: 'positive' },
+  'project.updated': { category: 'work', label: 'Project updated', tone: 'neutral' },
   'project.archived': { category: 'work', label: 'Project archived', tone: 'destructive' },
   'project.restored': { category: 'work', label: 'Project restored', tone: 'positive' },
   'label.created': { category: 'work', label: 'Label created', tone: 'positive' },

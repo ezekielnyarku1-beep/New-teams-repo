@@ -14,6 +14,7 @@ import { describeChange, startOfFeed, timeAgo } from '../lib/activityText.js'
 import { closedStatuses, isOverdue, priorities, priorityLabel, statusLabel } from '../lib/issueOptions.js'
 import { countOf, formatDateTime, formatShortDate, localDay } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
+import { canUse } from '../lib/permissions.js'
 import { useIsAdmin, useIssues, useMe, usePerson, useProjects } from '../lib/queries.js'
 import { useShell } from '../lib/shellContext.js'
 import { useIssueMenu } from '../lib/useIssueMenu.js'
@@ -122,7 +123,8 @@ export default function OverviewPage() {
   const projects = useProjects()
   const isAdmin = useIsAdmin()
   const { openCreateIssue } = useShell()
-  const canSeeActivity = Boolean(me.data && (['ADMIN', 'SUPER_ADMIN'].includes(me.data.role) || me.data.permissions?.activity !== false))
+  const canSeeActivity = canUse(me.data, 'activity')
+  const canCreate = canUse(me.data, 'create')
   const activity = usePerson(canSeeActivity ? me.data.id : null, startOfFeed(localDay()))
 
   function changeScope(showTeam) {
@@ -142,7 +144,7 @@ export default function OverviewPage() {
             <button type="button" aria-pressed={!teamView} onClick={() => changeScope(false)}>My work</button>
             <button type="button" aria-pressed={teamView} onClick={() => changeScope(true)}>Team</button>
           </div>
-          <button type="button" className="button is-primary" onClick={() => openCreateIssue()}>New issue</button>
+          {canCreate && <button type="button" className="button is-primary" onClick={() => openCreateIssue()}>New issue</button>}
         </header>
         <div className="overview-columns">
           <div className="overview-main">
@@ -194,7 +196,7 @@ export default function OverviewPage() {
                     </>
                   ) : (
                     <EmptyState illustration={Checklist} title="No open priorities" description={teamView ? 'No open issues across your teams.' : 'You have no open assigned issues.'}>
-                      <button type="button" className="button is-primary" onClick={() => openCreateIssue()}>New issue</button>
+                      {canCreate && <button type="button" className="button is-primary" onClick={() => openCreateIssue()}>New issue</button>}
                       {!teamView && <button type="button" className="button" onClick={() => changeScope(true)}>See team priorities</button>}
                     </EmptyState>
                   )
@@ -212,7 +214,7 @@ export default function OverviewPage() {
               {data => {
                 // Every project with work left, including new ones with no issues yet (the ring's caption says "No issues yet").
                 // Only finished projects, where every issue is done, are left out.
-                const active = data.filter(({ progress }) => progress.issueCount === 0 || progress.doneCount < progress.activeCount)
+                const active = data.filter(({ progress }) => progress.issueCount === 0 || progress.doneCount < progress.issueCount)
                 return active.length ? (
                   <ul className="overview-projects">
                     {active.map(project => (

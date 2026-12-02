@@ -78,6 +78,15 @@ usersRouter.post('/:id/deactivate', async (request, response) => {
     if (isAdminRole(user.role) && admins.length <= 1) throw new HttpError(400, 'There must be at least one admin.')
     await tx.teamMember.deleteMany({ where: { userId: user.id } })
     await tx.savedView.deleteMany({ where: { ownerId: user.id } })
+    // As when someone leaves a team, their issues are unassigned (and it shows in each issue's history), so work does
+    // not sit with someone who can no longer sign in.
+    const assigned = await tx.issue.findMany({ where: { assigneeId: user.id }, select: { id: true } })
+    if (assigned.length) {
+      await tx.issue.updateMany({ where: { id: { in: assigned.map(issue => issue.id) } }, data: { assigneeId: null } })
+      await tx.issueActivity.createMany({
+        data: assigned.map(issue => ({ issueId: issue.id, actorId: request.user.id, field: 'assignee', fromValue: user.name, toValue: null })),
+      })
+    }
     await recordAudit(tx, request.user, 'user.deactivated', `Deactivated ${user.name} (${user.email})`)
     return tx.user.update({ where: { id: user.id }, data: { deactivatedAt: new Date() }, include: userInclude })
   }, transactionOptions)

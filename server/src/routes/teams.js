@@ -4,7 +4,7 @@ import { findVisibleTeam, requireAdmin, visibleTeamsWhere } from '../access.js'
 import { recordAudit } from '../audit.js'
 import { addDays, cycleLengths, cycleState, startOfTodayUtc, syncCycles } from '../cycles.js'
 import { HttpError } from '../errors.js'
-import { loadFeed, readSince, summarize } from '../activityFeed.js'
+import { countFeed, loadFeed, readSince } from '../activityFeed.js'
 import { calculateProgress } from '../progress.js'
 import { loadProgress } from '../progressQueries.js'
 import { personSelect, serializeCycleRef, toDateString } from '../serializers.js'
@@ -68,15 +68,23 @@ teamsRouter.get('/:key/momentum', requireAdmin, async (request, response) => {
   const members = await loadMembers(team.id)
   const teamWhere = { id: team.id }
   const rows = await Promise.all(members.map(async member => {
-    const [events, lastActivity, lastComment] = await Promise.all([
+    // Totals are counted in the database, so a very busy week is never cut short. The loaded events (at most 1000)
+    // only draw the 7-day chart and the recent list.
+    const [events, week, today, lastActivity, lastComment] = await Promise.all([
       loadFeed({ userId: member.id, teamWhere, since: weekStart, limit: 1000 }),
+      countFeed({ userId: member.id, teamWhere, since: weekStart }),
+      countFeed({ userId: member.id, teamWhere, since: todayStart }),
       prisma.issueActivity.findFirst({ where: { actorId: member.id, issue: { teamId: team.id } }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
       prisma.comment.findFirst({ where: { authorId: member.id, issue: { teamId: team.id } }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
     ])
     const last = [lastActivity?.createdAt, lastComment?.createdAt].filter(Boolean).sort((a, b) => b - a)[0]
     return {
       ...member,
-      ...summarize(events, todayStart),
+      actionsToday: today.actions,
+      actionsThisWeek: week.actions,
+      createdThisWeek: week.created,
+      doneThisWeek: week.completed,
+      commentsThisWeek: week.comments,
       daily: countByDay(events, weekStart),
       lastActiveAt: last ? last.toISOString() : null,
       recent: events.slice(0, 8),
@@ -119,7 +127,19 @@ teamsRouter.patch('/:key', requireAdmin, async (request, response) => {
   const updated = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM "Team" WHERE id = ${team.id} FOR NO KEY UPDATE`
     if (data.cycleWeeks === null) {
-      await tx.cycle.deleteMany({ where: { teamId: team.id, startDate: { gt: startOfTodayUtc() } } })
+      // Turning cycles off removes the cycles that have not started. Their issues leave the cycle, and each issue's
+      // history says so, the same as moving it by hand.
+      const future = await tx.cycle.findMany({ where: { teamId: team.id, startDate: { gt: startOfTodayUtc() } }, select: { id: true, number: true } })
+      if (future.length) {
+        const names = new Map(future.map(cycle => [cycle.id, `Cycle ${cycle.number}`]))
+        const moved = await tx.issue.findMany({ where: { cycleId: { in: [...names.keys()] } }, select: { id: true, cycleId: true } })
+        if (moved.length) {
+          await tx.issueActivity.createMany({
+            data: moved.map(issue => ({ issueId: issue.id, actorId: request.user.id, field: 'cycle', fromValue: names.get(issue.cycleId), toValue: null })),
+          })
+        }
+        await tx.cycle.deleteMany({ where: { id: { in: [...names.keys()] } } })
+      }
     }
     if (data.name && data.name !== team.name) {
       await recordAudit(tx, request.user, 'team.renamed', `Renamed team ${team.key} from ${team.name} to ${data.name}`)

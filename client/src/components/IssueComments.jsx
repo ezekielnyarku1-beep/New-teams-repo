@@ -5,7 +5,8 @@ import Avatar from './Avatar.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import MentionTextarea, { MentionText } from './MentionTextarea.jsx'
 import { formatDateTime } from '../lib/format.js'
-import { useAddComment, useCommentActions, useMe, useTeam } from '../lib/queries.js'
+import { isAdminRole, permissionOffMessages } from '../lib/permissions.js'
+import { useAddComment, useCan, useCommentActions, useMe, useTeam } from '../lib/queries.js'
 
 function CommentEditor({ comment, people, actions, onDone }) {
   const [body, setBody] = useState(comment.body)
@@ -44,6 +45,7 @@ export default function IssueComments({ issue }) {
   const actions = useCommentActions(issue.identifier)
   const me = useMe().data
   const people = useTeam(issue.team.key).data?.members ?? []
+  const canEdit = useCan('edit')
 
   function submit(event) {
     event.preventDefault()
@@ -66,7 +68,8 @@ export default function IssueComments({ issue }) {
       <ul className="comment-list">
         {issue.comments?.map(comment => {
           const own = comment.author.id === me?.id
-          const canDelete = own || ['ADMIN', 'SUPER_ADMIN'].includes(me?.role)
+          const canChangeOwn = own && canEdit
+          const canDelete = canChangeOwn || isAdminRole(me?.role)
           return (
             <li key={comment.id} className="comment">
               <div className="comment-head">
@@ -76,9 +79,9 @@ export default function IssueComments({ issue }) {
                   {formatDateTime(comment.createdAt)}
                 </time>
                 {comment.edited && <span className="muted comment-edited">(edited)</span>}
-                {editingId !== comment.id && (own || canDelete) && (
+                {editingId !== comment.id && (canChangeOwn || canDelete) && (
                   <span className="comment-actions">
-                    {own && (
+                    {canChangeOwn && (
                       <button type="button" className="comment-action" onClick={() => setEditingId(comment.id)}>
                         Edit<span className="visually-hidden"> your comment</span>
                       </button>
@@ -98,7 +101,8 @@ export default function IssueComments({ issue }) {
           )
         })}
       </ul>
-      <form className="comment-form" onSubmit={submit}>
+      {!canEdit && <p className="muted" role="note">{permissionOffMessages.edit}</p>}
+      {canEdit && <form className="comment-form" onSubmit={submit}>
         <label htmlFor={`new-comment-${issue.id}`} className="visually-hidden">
           Write a comment
         </label>
@@ -123,7 +127,7 @@ export default function IssueComments({ issue }) {
         <button type="submit" className="button is-primary" disabled={!body.trim() || addComment.isPending}>
           {addComment.isPending ? 'Saving…' : 'Comment'}
         </button>
-      </form>
+      </form>}
       {deleting && (
         <ConfirmDialog
           title="Delete this comment?"

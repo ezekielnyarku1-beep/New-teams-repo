@@ -2,11 +2,12 @@ import EmptyState from './EmptyState.jsx'
 import { People } from './EmptyPictures.jsx'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { matchPath, useLocation, useSearchParams } from 'react-router'
-import { Activity as ActivityIcon, ChevronDown, CircleDot, Gauge, Folder, Inbox, Layers, LayoutGrid, ListChecks, Menu, Search, SquarePen, X } from 'lucide-react'
+import { Activity as ActivityIcon, ChevronDown, CircleDot, Gauge, IterationCcw, Folder, Inbox, Layers, LayoutGrid, ListChecks, Menu, Search, SquarePen, X } from 'lucide-react'
 import AccountMenu from './AccountMenu.jsx'
 import ContextLink from './ContextLink.jsx'
 import Dialog from './Dialog.jsx'
-import { prefetchPage, useIsAdmin, useMe, useNotifications, useTeams, useViews } from '../lib/queries.js'
+import { canUse } from '../lib/permissions.js'
+import { prefetchPage, useCan, useIsAdmin, useMe, useNotifications, useTeams, useViews } from '../lib/queries.js'
 import { iconProps } from '../lib/icons.js'
 import { useShell } from '../lib/shellContext.js'
 import { useRememberedList } from '../lib/sidebarMemory.js'
@@ -21,6 +22,7 @@ const icons = {
   views: Layers,
   activity: ActivityIcon,
   momentum: Gauge,
+  cycles: IterationCcw,
 }
 
 const mobileNavigation = window.matchMedia('(max-width: 768px)')
@@ -107,6 +109,7 @@ export default function Sidebar() {
   const { openCreateIssue, openCommandMenu } = useShell()
   const me = useMe()
   const isAdmin = useIsAdmin()
+  const canCreate = useCan('create')
   const teams = useTeams()
   const views = useViews()
   const notifications = useNotifications().data
@@ -136,9 +139,9 @@ export default function Sidebar() {
         <button type="button" className="icon-button" aria-label="Search" title="Search · Ctrl K" onClick={() => { closeMenu(); openCommandMenu() }}>
           <Search {...iconProps} />
         </button>
-        <button type="button" className="icon-button" aria-label="New issue" title="New issue · C" onClick={() => { closeMenu(); openCreateIssue() }}>
+        {canCreate && <button type="button" className="icon-button" aria-label="New issue" title="New issue · C" onClick={() => { closeMenu(); openCreateIssue() }}>
           <SquarePen {...iconProps} />
-        </button>
+        </button>}
       </div>
 
       <div className="sidebar-scroll">
@@ -147,7 +150,7 @@ export default function Sidebar() {
             <SidebarLink to="/overview" active={onPath('/overview')} icon={icons.overview}>Overview</SidebarLink>
           </li>
           <li>
-            {(['ADMIN', 'SUPER_ADMIN'].includes(me.data?.role) || me.data?.permissions?.inbox !== false) && <SidebarLink to="/inbox" active={onPath('/inbox')} icon={icons.inbox}>
+            {canUse(me.data, 'inbox') && <SidebarLink to="/inbox" active={onPath('/inbox')} icon={icons.inbox}>
               <span className="sidebar-item-text">Inbox</span>
               {unread > 0 && (
                 <span className="sidebar-badge">
@@ -160,7 +163,7 @@ export default function Sidebar() {
           <li>
             <SidebarLink to="/my-issues" active={onPath('/my-issues')} icon={icons.myIssues}>My issues</SidebarLink>
           </li>
-          {me.data && (['ADMIN', 'SUPER_ADMIN'].includes(me.data.role) || me.data.permissions?.activity !== false) && (
+          {me.data && canUse(me.data, 'activity') && (
             <li>
               <SidebarLink to={`/people/${me.data.id}`} active={pathname === `/people/${me.data.id}`} icon={icons.activity}>My activity</SidebarLink>
             </li>
@@ -208,10 +211,17 @@ export default function Sidebar() {
                   </button>
                   <ul id={`sidebar-team-${team.key}`} className="sidebar-links sidebar-team-links" hidden={!open}>
                     <li>
-                      <SidebarLink to={`/team/${team.key}`} active={inTeam && !onPath('/projects') && !onPath('/views') && !pathname.endsWith('/momentum')} icon={icons.issues}>
+                      <SidebarLink to={`/team/${team.key}`} active={inTeam && !onPath('/projects') && !onPath('/views') && !pathname.endsWith('/momentum') && !onPath(`/team/${team.key}/cycles`)} icon={icons.issues}>
                         Issues
                       </SidebarLink>
                     </li>
+                    {team.cycleWeeks && (
+                      <li>
+                        <SidebarLink to={`/team/${team.key}/cycles`} active={onPath(`/team/${team.key}/cycles`)} icon={icons.cycles}>
+                          Cycles
+                        </SidebarLink>
+                      </li>
+                    )}
                     {isAdmin && (
                       <li>
                       <SidebarLink to={`/team/${team.key}/momentum`} active={pathname === `/team/${team.key}/momentum`} icon={icons.momentum}>
@@ -252,9 +262,9 @@ export default function Sidebar() {
         <button type="button" className="icon-button" aria-label="Search" onClick={openCommandMenu}>
           <Search {...iconProps} size={20} />
         </button>
-        <button type="button" className="icon-button" aria-label="New issue" onClick={() => openCreateIssue()}>
+        {canCreate && <button type="button" className="icon-button" aria-label="New issue" onClick={() => openCreateIssue()}>
           <SquarePen {...iconProps} size={20} />
-        </button>
+        </button>}
       </div>
       {menuOpen && (
         <Dialog label="Main menu" className="navigation-drawer" onClose={closeMenu}>

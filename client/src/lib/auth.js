@@ -34,7 +34,6 @@ function messageFor(error, fallback) {
   if (isNetworkFailure(error)) return unreachable()
   return error?.status === 429 ? tooManyAttempts : codeMessage(error ?? {}) ?? fallback
 }
-const pendingKey = 'overview-teams-verify-email'
 
 let cachedToken = null
 
@@ -98,30 +97,10 @@ const unverifiedEmailCodes = ['EMAIL_NOT_VERIFIED', 'email_not_confirmed']
 
 export const isUnverifiedEmail = error => unverifiedEmailCodes.includes(error.code)
 
-export function markPendingVerification(email) {
-  try {
-    window.sessionStorage.setItem(pendingKey, email.trim().toLowerCase())
-  } catch {
-    return false
-  }
-  return true
-}
-
-export function clearPendingVerification() {
-  try {
-    window.sessionStorage.removeItem(pendingKey)
-  } catch {
-    return false
-  }
-  return true
-}
-
+// Every signed-in account with an unverified email goes to the code page, in any tab or browser. The server refuses
+// unverified accounts too, so this only decides where the person lands.
 export function needsEmailCode(user) {
-  try {
-    return Boolean(user && !user.emailVerified && window.sessionStorage.getItem(pendingKey) === user.email.toLowerCase())
-  } catch {
-    return false
-  }
+  return Boolean(user && !user.emailVerified)
 }
 
 export function sendEmailCode(email) {
@@ -133,7 +112,6 @@ export function sendEmailCode(email) {
 
 export async function verifyEmailCode(email, otp) {
   await startFreshSession(() => authClient.emailOtp.verifyEmail({ email, otp }), 'The code could not be checked. Try again.')
-  clearPendingVerification()
 }
 
 // Resolves to true when Neon Auth already emailed a code (see signUpSentCode).

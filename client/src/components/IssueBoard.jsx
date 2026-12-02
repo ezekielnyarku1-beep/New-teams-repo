@@ -1,7 +1,7 @@
 import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import BoardColumn from './BoardColumn.jsx'
 import { statusLabel, statuses } from '../lib/issueOptions.js'
-import { useUpdateIssue } from '../lib/queries.js'
+import { useCan, useUpdateIssue } from '../lib/queries.js'
 
 const announcements = {
   onDragStart: ({ active }) => `Picked up ${active.id}.`,
@@ -12,6 +12,7 @@ const announcements = {
 
 export default function IssueBoard({ issues, onMenu }) {
   const updateIssue = useUpdateIssue()
+  const canEdit = useCan('edit')
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     // Press and hold to pick a card up on touch screens, so a quick swipe still scrolls the board.
@@ -19,7 +20,7 @@ export default function IssueBoard({ issues, onMenu }) {
   )
 
   function changeStatus(issue, status) {
-    if (issue.status !== status) updateIssue.mutate({ identifier: issue.identifier, changes: { status } })
+    if (canEdit && issue.status !== status) updateIssue.mutate({ identifier: issue.identifier, changes: { status } })
   }
 
   // On touch screens a long press picks the card up, which stops the browser's own long-press menu. So a long press

@@ -4,7 +4,7 @@ import AuthLayout from './AuthLayout.jsx'
 import CodeInput, { codeLength } from '../../components/CodeInput.jsx'
 import FormError from '../../components/FormError.jsx'
 import SubmitButton from '../../components/SubmitButton.jsx'
-import { authClient, clearPendingVerification, sendEmailCode, signOut, verifyEmailCode } from '../../lib/auth.js'
+import { authClient, sendEmailCode, signOut, verifyEmailCode } from '../../lib/auth.js'
 import { useFormAction } from '../../lib/useFormAction.js'
 
 const cooldownSeconds = 60
@@ -80,14 +80,14 @@ export default function VerifyEmailPage() {
         setDigits(emptyCode())
         throw error
       }
-      navigate('/overview', { replace: true })
+      // A full load reads the now-verified session afresh, so the app never sends the person back to this page.
+      window.location.replace('/overview')
     })
   }
 
   function goBack() {
     leave.run(async () => {
       if (session.data?.user) await signOut()
-      clearPendingVerification()
       navigate('/signup', { replace: true })
     })
   }

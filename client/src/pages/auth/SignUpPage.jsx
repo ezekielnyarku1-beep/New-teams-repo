@@ -6,7 +6,7 @@ import GoogleButton from '../../components/GoogleButton.jsx'
 import PasswordField from '../../components/PasswordField.jsx'
 import SubmitButton from '../../components/SubmitButton.jsx'
 import TextField from '../../components/TextField.jsx'
-import { clearPendingVerification, markPendingVerification, signUp, verifyEmailPath } from '../../lib/auth.js'
+import { signUp, verifyEmailPath } from '../../lib/auth.js'
 import { checkNewPassword, isEmail, passwordHint } from '../../lib/authValidation.js'
 import { useFormAction } from '../../lib/useFormAction.js'
 import { useGoogleError } from '../../lib/useGoogleError.js'
@@ -27,14 +27,7 @@ export default function SignUpPage({ onGoogle }) {
       if (!name.trim()) throw new Error('Enter your full name.')
       if (!isEmail(email)) throw new Error('Enter a valid email address.')
       checkNewPassword(password, confirm)
-      markPendingVerification(email)
-      let codeSent
-      try {
-        codeSent = await signUp({ name: name.trim(), email: email.trim(), password })
-      } catch (error) {
-        clearPendingVerification()
-        throw error
-      }
+      const codeSent = await signUp({ name: name.trim(), email: email.trim(), password })
       navigate(verifyEmailPath(email.trim(), codeSent), { replace: true })
     })
   }

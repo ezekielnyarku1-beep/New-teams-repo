@@ -88,6 +88,18 @@ test('a deactivated person is removed from their teams and cannot use the app un
   assert.deepEqual(await auditActions(), ['user.reactivated', 'user.deactivated'])
 })
 
+test('deactivating someone unassigns their issues and records it in each issue’s history', async () => {
+  const issue = await addIssue(fixtures.eng, fixtures.engUser, { title: 'Assigned work', status: 'TODO', assigneeId: fixtures.engUser.id })
+  const deactivated = await server.call('POST', `/api/users/${fixtures.engUser.id}/deactivate`, { as: admin })
+  assert.equal(deactivated.status, 200)
+  const after = await prisma.issue.findUnique({ where: { id: issue.id } })
+  assert.equal(after.assigneeId, null)
+  const history = await prisma.issueActivity.findFirst({ where: { issueId: issue.id, field: 'assignee' } })
+  assert.equal(history.fromValue, 'Eng Person')
+  assert.equal(history.toValue, null)
+  assert.equal(history.actorId, fixtures.adminUser.id)
+})
+
 test('the last active admin cannot be deactivated or demoted', async () => {
   const second = await prisma.user.create({ data: { email: 'second@test.example', name: 'Second Admin', role: 'SUPER_ADMIN' } })
   const first = await server.call('POST', `/api/users/${fixtures.adminUser.id}/deactivate`, { as: 'second@test.example' })

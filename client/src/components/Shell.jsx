@@ -6,6 +6,8 @@ import ErrorBoundary from './ErrorBoundary.jsx'
 import Sidebar from './Sidebar.jsx'
 import Toast from './Toast.jsx'
 import { recall, remember } from '../lib/pageMemory.js'
+import { permissionOffMessages } from '../lib/permissions.js'
+import { useCan } from '../lib/queries.js'
 import { ShellContext } from '../lib/shellContext.js'
 
 const isTypingIn = target =>
@@ -54,10 +56,14 @@ export default function Shell() {
   // On My issues a new issue starts assigned to you, so it shows up in the list you made it from.
   const onMyIssues = Boolean(matchPath('/my-issues', pathname))
 
+  const canCreate = useCan('create')
+  // With creating turned off (buttons are hidden then), the C shortcut explains why instead of opening a form the server would refuse.
   const openCreateIssue = useCallback(
-    (teamKey, cycleId = null) =>
-      setCreateIssue({ open: true, teamKey: teamKey ?? pageTeamKey, cycleId, projectId: pageProjectId, assignToMe: onMyIssues }),
-    [pageTeamKey, pageProjectId, onMyIssues],
+    (teamKey, cycleId = null) => {
+      if (!canCreate) return setToast({ message: permissionOffMessages.create, id: crypto.randomUUID() })
+      setCreateIssue({ open: true, teamKey: teamKey ?? pageTeamKey, cycleId, projectId: pageProjectId, assignToMe: onMyIssues })
+    },
+    [canCreate, pageTeamKey, pageProjectId, onMyIssues],
   )
   const shell = useMemo(() => ({
     openCreateIssue,

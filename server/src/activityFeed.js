@@ -61,22 +61,11 @@ export async function loadFeed({ userId, teamWhere, since, limit = 500, hideEntr
 export async function countFeed({ userId, teamWhere, since }) {
   const issue = { team: teamWhere }
   const activityWhere = { actorId: userId, createdAt: { gte: since }, issue }
-  const [activities, completed, comments] = await Promise.all([
+  const [activities, completed, created, comments] = await Promise.all([
     prisma.issueActivity.count({ where: activityWhere }),
     prisma.issueActivity.count({ where: { ...activityWhere, field: 'status', toValue: 'DONE' } }),
+    prisma.issueActivity.count({ where: { ...activityWhere, field: null } }),
     prisma.comment.count({ where: { authorId: userId, createdAt: { gte: since }, issue } }),
   ])
-  return { actions: activities + comments, completed, comments, updates: activities - completed }
-}
-
-// Counts for one member: everything they did, and how many issues they moved to Done.
-export function summarize(events, todayStart) {
-  const today = todayStart.toISOString()
-  return {
-    actionsToday: events.filter(event => event.at >= today).length,
-    actionsThisWeek: events.length,
-    createdThisWeek: events.filter(event => event.kind === 'created').length,
-    doneThisWeek: events.filter(event => event.field === 'status' && event.toValue === 'DONE').length,
-    commentsThisWeek: events.filter(event => event.kind === 'commented').length,
-  }
+  return { actions: activities + comments, completed, created, comments, updates: activities - completed }
 }

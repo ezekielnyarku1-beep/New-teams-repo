@@ -118,6 +118,9 @@ test('turning cycles off removes upcoming cycles, and turning on again continues
   assert.equal(intoLeftover.status, 400)
   const unplanned = await server.call('GET', `/api/issues/ENG-${issue.number}`, { as: admin })
   assert.equal(unplanned.body.cycle, null)
+  const leftCycle = unplanned.body.activity.find(entry => entry.field === 'cycle')
+  assert.equal(leftCycle.fromValue, `Cycle ${upcoming.number}`)
+  assert.equal(leftCycle.toValue, null)
 
   const overlap = await turnOn(1, day(0))
   assert.equal(overlap.status, 400)

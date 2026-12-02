@@ -6,7 +6,7 @@ import GoogleButton from '../../components/GoogleButton.jsx'
 import PasswordField from '../../components/PasswordField.jsx'
 import SubmitButton from '../../components/SubmitButton.jsx'
 import TextField from '../../components/TextField.jsx'
-import { isUnverifiedEmail, markPendingVerification, signIn, verifyEmailPath } from '../../lib/auth.js'
+import { isUnverifiedEmail, signIn, verifyEmailPath } from '../../lib/auth.js'
 import { isEmail } from '../../lib/authValidation.js'
 import { useFormAction } from '../../lib/useFormAction.js'
 import { useGoogleError } from '../../lib/useGoogleError.js'
@@ -29,7 +29,6 @@ export default function LoginPage({ onGoogle }) {
         await signIn(email.trim(), password)
       } catch (error) {
         if (!isUnverifiedEmail(error)) throw error
-        markPendingVerification(email)
         navigate(verifyEmailPath(email.trim()))
       }
     })

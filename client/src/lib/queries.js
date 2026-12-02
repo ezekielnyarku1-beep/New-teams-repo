@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as api from './api.js'
 import { queryClient } from './queryClient.js'
+import { canUse } from './permissions.js'
 import { useShell } from './shellContext.js'
 
 const teamQuery = key => ({ queryKey: ['team', key], queryFn: () => api.getTeam(key) })
@@ -37,6 +38,8 @@ export function prefetchPage(path) {
 }
 
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: api.getMe })
+// Whether the signed-in person may create, edit, assign or delete (see lib/permissions.js).
+export const useCan = key => canUse(useMe().data, key)
 export const useTeams = () => useQuery({ queryKey: ['teams'], queryFn: api.getTeams })
 export const useTeam = key => useQuery(teamQuery(key))
 export const useCycles = (key, enabled = true) => useQuery({ queryKey: ['cycles', key], queryFn: () => api.getCycles(key), enabled })
@@ -48,6 +51,8 @@ export const useNotifications = () => useQuery({ queryKey: ['notifications'], qu
 export const useProjects = filters => useQuery(projectsQuery(filters))
 export const useProject = id => useQuery({ queryKey: ['project', id], queryFn: () => api.getProject(id) })
 export const useIssues = filters => useQuery(issuesQuery(filters))
+// Up to 20 issues matching the text, searched on the server, so the search menu never downloads every issue.
+export const useIssueSearch = text => useQuery({ ...issuesQuery({ search: text }), enabled: Boolean(text), placeholderData: keepPreviousData })
 export const useIssue = identifier => useQuery({ ...issueQuery(identifier), placeholderData: () => issueFromLists(identifier) })
 export const useLabels = () => useQuery(labelsQuery)
 export const useUsers = () => useQuery({ queryKey: ['users'], queryFn: api.getUsers })
@@ -129,11 +134,10 @@ export function useUpdateIssue() {
   return useMutation({
     mutationFn: ({ identifier, changes }) => api.updateIssue(identifier, changes),
     onMutate: async ({ identifier, changes }) => {
-      if (changes.status === 'DONE') {
-        const before = client.getQueryData(['issue', identifier])
-          ?? client.getQueriesData({ queryKey: ['issues'] }).flatMap(([, issues]) => issues ?? []).find(issue => issue.identifier === identifier)
-        if (before?.status !== 'DONE') shell?.showToast(`Nice! ${identifier} is done ✓`)
-      }
+      // Celebrated only once the server has saved it (see onSuccess), never for a change that then fails.
+      const before = changes.status === 'DONE' && (client.getQueryData(['issue', identifier])
+        ?? client.getQueriesData({ queryKey: ['issues'] }).flatMap(([, issues]) => issues ?? []).find(issue => issue.identifier === identifier))
+      const celebrate = changes.status === 'DONE' && before?.status !== 'DONE'
       const teamKey = identifier.split('-')[0]
       const labels = client.getQueryData(['labels'])
       const members = client.getQueryData(['team', teamKey])?.members
@@ -149,6 +153,10 @@ export function useUpdateIssue() {
       client.setQueriesData({ queryKey: ['issues'] }, issues =>
         issues?.map(issue => (issue.identifier === identifier ? { ...issue, ...shown } : issue)))
       client.setQueryData(['issue', identifier], issue => issue && { ...issue, ...shown })
+      return { celebrate }
+    },
+    onSuccess: (issue, { identifier }, context) => {
+      if (context?.celebrate) shell?.showToast(`Nice! ${identifier} is done ✓`)
     },
     onSettled: refresh,
   })

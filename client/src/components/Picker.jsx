@@ -110,9 +110,10 @@ function PickerList({ label, options: allOptions, value, multiple, onPick }) {
   )
 }
 
-export default function Picker({ label, options, value, onChange, multiple = false, buttonContent, buttonClassName, triggerProps }) {
+export default function Picker({ label, options, value, onChange, multiple = false, buttonContent, buttonClassName, triggerProps, disabled = false, disabledReason }) {
+  const trigger = disabled ? { ...triggerProps, disabled: true, title: disabledReason } : triggerProps
   return (
-    <Popover triggerProps={triggerProps} label={label} buttonContent={buttonContent} buttonClassName={buttonClassName} popupRole="listbox">
+    <Popover triggerProps={trigger} label={label} buttonContent={buttonContent} buttonClassName={buttonClassName} popupRole="listbox">
       {close => (
         <PickerList
           label={label}

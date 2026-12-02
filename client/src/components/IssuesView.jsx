@@ -14,7 +14,7 @@ import { countOf } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
 import { applyFilter, emptyFilter } from '../lib/issueFilter.js'
 import { recall, remember } from '../lib/pageMemory.js'
-import { useIssues, useTeams } from '../lib/queries.js'
+import { useCan, useIssues, useTeams } from '../lib/queries.js'
 import { useShell } from '../lib/shellContext.js'
 import { useIssueMenu } from '../lib/useIssueMenu.js'
 
@@ -28,6 +28,7 @@ export default function IssuesView({ title, filters, teamKey, cycleId, summary, 
   const location = useLocation()
   const [filter, setFilter] = useState(() => recall('filter', location.key) ?? initialFilter)
   const { openCreateIssue } = useShell()
+  const canCreate = useCan('create')
   const issues = useIssues(filters)
   const { issue: menuIssue, anchor, openIssueMenu, closeIssueMenu } = useIssueMenu(issues.data)
   const view = searchParams.get('view') === 'board' ? 'board' : 'list'
@@ -83,7 +84,7 @@ export default function IssuesView({ title, filters, teamKey, cycleId, summary, 
             if (!data.length) {
               return (
                 <EmptyState illustration={filters?.assignee ? Checklist : filters?.project ? Folder : filters?.cycle ? Cycle : initialFilter !== emptyFilter ? Layers : Issue} title="No issues here yet" description={archived ? 'This project is archived. Restore it in Settings to add issues.' : 'Issues in this list will appear here.'}>
-                  {!archived && teams.data?.length > 0 && <button type="button" className="button is-primary" onClick={() => openCreateIssue(teamKey, cycleId)}>
+                  {!archived && canCreate && teams.data?.length > 0 && <button type="button" className="button is-primary" onClick={() => openCreateIssue(teamKey, cycleId)}>
                     Create an issue
                   </button>}
                 </EmptyState>

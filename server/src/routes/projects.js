@@ -45,6 +45,19 @@ async function checkProjectFields(teamId, { ownerId, startDate, targetDate }) {
   }
 }
 
+const dayOf = date => (date ? date.toISOString().slice(0, 10) : null)
+
+// What an edit changed, in plain words for the audit log. Only fields that really changed are named.
+function describeProjectChanges(before, after) {
+  const changes = []
+  if (before.name !== after.name) changes.push(`renamed from ${before.name} to ${after.name}`)
+  if (before.description !== after.description) changes.push('changed the description')
+  if ((before.owner?.id ?? null) !== (after.owner?.id ?? null)) changes.push(after.owner ? `set the owner to ${after.owner.name}` : 'removed the owner')
+  if (dayOf(before.startDate) !== dayOf(after.startDate)) changes.push(after.startDate ? `set the start date to ${dayOf(after.startDate)}` : 'removed the start date')
+  if (dayOf(before.targetDate) !== dayOf(after.targetDate)) changes.push(after.targetDate ? `set the target date to ${dayOf(after.targetDate)}` : 'removed the target date')
+  return changes
+}
+
 projectsRouter.get('/', async (request, response) => {
   const teamFilter = visibleTeamsWhere(request.user)
   if (typeof request.query.team === 'string') teamFilter.key = request.query.team
@@ -85,7 +98,14 @@ projectsRouter.patch('/:id', requireAdmin, async (request, response) => {
     startDate: 'startDate' in fields ? fields.startDate : project.startDate,
     targetDate: 'targetDate' in fields ? fields.targetDate : project.targetDate,
   })
-  const updated = await prisma.project.update({ where: { id: project.id }, data: fields, include: projectInclude })
+  const updated = await prisma.$transaction(async tx => {
+    const saved = await tx.project.update({ where: { id: project.id }, data: fields, include: projectInclude })
+    const changes = describeProjectChanges(project, saved)
+    if (changes.length) {
+      await recordAudit(tx, request.user, 'project.updated', `Updated project ${saved.name} in ${project.team.name}: ${changes.join('; ')}`)
+    }
+    return saved
+  })
   const [serialized] = await serializeWithProgress([updated])
   response.json(serialized)
 })

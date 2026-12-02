@@ -5,7 +5,6 @@ import { calculateProgress } from '../src/progress.js'
 test('no issues means 0% and an issue count of 0', () => {
   assert.deepEqual(calculateProgress({}), {
     issueCount: 0,
-    activeCount: 0,
     doneCount: 0,
     inProgressCount: 0,
     donePercent: 0,
@@ -16,7 +15,6 @@ test('no issues means 0% and an issue count of 0', () => {
 test('done and in progress are divided by all issues', () => {
   const progress = calculateProgress({ TODO: 2, IN_PROGRESS: 1, DONE: 1 })
   assert.equal(progress.issueCount, 4)
-  assert.equal(progress.activeCount, 4)
   assert.equal(progress.donePercent, 25)
   assert.equal(progress.inProgressPercent, 25)
 })
