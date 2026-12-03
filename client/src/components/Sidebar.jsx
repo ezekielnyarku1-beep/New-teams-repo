@@ -2,12 +2,12 @@ import EmptyState from './EmptyState.jsx'
 import { People } from './EmptyPictures.jsx'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { matchPath, useLocation, useSearchParams } from 'react-router'
-import { Activity as ActivityIcon, ChevronDown, CircleDot, Gauge, IterationCcw, Folder, Inbox, LayoutGrid, ListChecks, Menu, Search, SquarePen, X } from 'lucide-react'
+import { Activity as ActivityIcon, ChevronDown, CircleDot, Gauge, IterationCcw, Folder, LayoutGrid, ListChecks, Menu, Search, SquarePen, X } from 'lucide-react'
 import AccountMenu from './AccountMenu.jsx'
 import ContextLink from './ContextLink.jsx'
 import Dialog from './Dialog.jsx'
 import { canUse } from '../lib/permissions.js'
-import { prefetchPage, useCan, useIsAdmin, useMe, useNotifications, useTeams } from '../lib/queries.js'
+import { prefetchPage, useCan, useIsAdmin, useMe, useTeams } from '../lib/queries.js'
 import { iconProps } from '../lib/icons.js'
 import { useShell } from '../lib/shellContext.js'
 import { useRememberedList } from '../lib/sidebarMemory.js'
@@ -15,7 +15,6 @@ import './sidebar.css'
 
 const icons = {
   overview: LayoutGrid,
-  inbox: Inbox,
   myIssues: ListChecks,
   issues: CircleDot,
   projects: Folder,
@@ -108,8 +107,6 @@ export default function Sidebar() {
   const isAdmin = useIsAdmin()
   const canCreate = useCan('create')
   const teams = useTeams()
-  const notifications = useNotifications().data
-  const unread = notifications?.unreadCount ?? 0
   const closedSections = useRememberedList('closed-sections')
   const openTeams = useRememberedList('open-teams')
   const currentTeam = useCurrentTeam()
@@ -120,7 +117,6 @@ export default function Sidebar() {
   }
 
   const onPath = path => pathname === path || pathname.startsWith(`${path}/`)
-  const teamHasNews = key => notifications?.notifications.some(item => !item.read && item.issue.identifier.startsWith(`${key}-`))
 
   function closeMenu() {
     closeButton.current?.closest('dialog')?.close()
@@ -144,17 +140,6 @@ export default function Sidebar() {
         <ul className="sidebar-links">
           <li>
             <SidebarLink to="/overview" active={onPath('/overview')} icon={icons.overview}>Overview</SidebarLink>
-          </li>
-          <li>
-            {canUse(me.data, 'inbox') && <SidebarLink to="/inbox" active={onPath('/inbox')} icon={icons.inbox}>
-              <span className="sidebar-item-text">Inbox</span>
-              {unread > 0 && (
-                <span className="sidebar-badge">
-                  {unread > 99 ? '99+' : unread}
-                  <span className="visually-hidden"> unread</span>
-                </span>
-              )}
-            </SidebarLink>}
           </li>
           <li>
             <SidebarLink to="/my-issues" active={onPath('/my-issues')} icon={icons.myIssues}>My issues</SidebarLink>
@@ -201,11 +186,6 @@ export default function Sidebar() {
                     <span className="sidebar-team-icon" aria-hidden="true">{initials(team.name)}</span>
                     <span className="sidebar-item-text">{team.name}</span>
                     <Chevron />
-                    {!open && teamHasNews(team.key) && (
-                      <span className="sidebar-dot">
-                        <span className="visually-hidden">New activity</span>
-                      </span>
-                    )}
                   </button>
                   <ul id={`sidebar-team-${team.key}`} className="sidebar-links sidebar-team-links" hidden={!open}>
                     <li>

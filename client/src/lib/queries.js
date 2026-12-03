@@ -19,6 +19,9 @@ function issueFromLists(identifier) {
   return undefined
 }
 
+// The full issue, from the cache when it is there (for menus that need more than a list shows).
+export const fetchIssue = identifier => queryClient.fetchQuery(issueQuery(identifier))
+
 export function prefetchIssue(identifier) {
   const teamKey = identifier.split('-')[0]
   for (const query of [issueQuery(identifier), teamQuery(teamKey), projectsQuery({ team: teamKey }), labelsQuery]) {
@@ -64,7 +67,6 @@ export function useLiveActivity() {
     seen.current = at
   }, [at, client])
 }
-export const useNotifications = () => useQuery({ queryKey: ['notifications'], queryFn: api.getNotifications, refetchInterval: 60000 })
 export const useProjects = filters => useQuery(projectsQuery(filters))
 export const useProject = id => useQuery({ queryKey: ['project', id], queryFn: () => api.getProject(id) })
 export const useIssues = filters => useQuery(issuesQuery(filters))
@@ -100,7 +102,7 @@ function useSaving(mutationFn, keysToRefresh) {
 }
 
 // A name shows up across the app (assignees, members, history), so everything that lists people is refreshed.
-export const useUpdateMyName = () => useSaving(api.updateMyName, ['me', 'users', ...workDataKeys, 'notifications', 'audit'])
+export const useUpdateMyName = () => useSaving(api.updateMyName, ['me', 'users', ...workDataKeys, 'audit'])
 export const useUpdateWorkspace =() => useSaving(api.updateWorkspace, ['workspace', 'audit'])
 export const useUpdateUserRole = () => useSaving(({ id, role }) => api.updateUserRole(id, role), ['users', 'me', 'audit'])
 export const useCreateTeam = () => useSaving(api.createTeam, ['teams', 'users'])
@@ -109,23 +111,13 @@ export const useAddTeamMember = () => useSaving(({ key, userId }) => api.addTeam
 export const useRemoveTeamMember = () => useSaving(({ key, userId }) => api.removeTeamMember(key, userId), ['team', 'teams', 'users'])
 export const useCreateLabel = () => useSaving(api.createLabel, ['labels'])
 export const useUpdateLabel = () => useSaving(({ id, fields }) => api.updateLabel(id, fields), ['labels', 'issues', 'issue'])
-export function useUpdateInbox() {
-  const client = useQueryClient()
-  return useMutation({
-    scope: { id: 'inbox-read-state' },
-    mutationFn: change => change
-      ? api.markNotification(change.id, change.read)
-      : api.markAllNotificationsRead(),
-    onSettled: () => client.invalidateQueries({ queryKey: ['notifications'] }),
-  })
-}
 export const useSaveProject = () => useSaving(
   ({ id, fields }) => (id ? api.updateProject(id, fields) : api.createProject(fields)),
   ['projects', 'project'],
 )
 
 const workDataKeys = ['issues', 'issue', 'projects', 'project', 'teams', 'team', 'cycles', 'person', 'momentum']
-const fieldsShownRightAway = ['status', 'priority', 'title', 'description', 'dueDate']
+const fieldsShownRightAway = ['status', 'priority', 'type', 'progress', 'title', 'description', 'dueDate']
 
 function useRefreshWorkData() {
   const client = useQueryClient()
@@ -178,23 +170,25 @@ export function useCreateIssue() {
   return useMutation({ mutationFn: api.createIssue, onSettled: () => { refresh() } })
 }
 
-// Adds or removes a "blocked by" link. The server answers with the updated issue, so the page updates at once.
-export function useBlocker(identifier) {
-  const client = useQueryClient()
-  const refresh = useRefreshWorkData()
-  return useMutation({
-    mutationFn: ({ blocker, remove }) => (remove ? api.removeBlocker(identifier, blocker) : api.addBlocker(identifier, blocker)),
-    onSuccess: issue => client.setQueryData(['issue', identifier], issue),
-    onSettled: refresh,
-  })
-}
-
 export function useAddComment(identifier) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: body => api.addComment(identifier, body),
     onSuccess: () => client.invalidateQueries({ queryKey: ['issue', identifier] }),
   })
+}
+
+// Links and files on an issue. Each change reloads the issue, which also brings its new history entry.
+export function useIssueFiles(identifier) {
+  const client = useQueryClient()
+  const reload = () => client.invalidateQueries({ queryKey: ['issue', identifier] })
+  return {
+    addLink: useMutation({ mutationFn: link => api.addLink(identifier, link), onSuccess: reload }),
+    removeLink: useMutation({ mutationFn: linkId => api.removeLink(identifier, linkId), onSettled: reload }),
+    upload: useMutation({ mutationFn: file => api.uploadAttachment(identifier, file), onSuccess: reload }),
+    removeAttachment: useMutation({ mutationFn: attachmentId => api.removeAttachment(identifier, attachmentId), onSettled: reload }),
+    download: useMutation({ mutationFn: attachment => api.downloadAttachment(identifier, attachment) }),
+  }
 }
 
 // Admin controls in Settings. Each refreshes the lists it changes and the audit log.

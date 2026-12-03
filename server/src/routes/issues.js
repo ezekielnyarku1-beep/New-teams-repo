@@ -1,11 +1,11 @@
 import { allowed } from '../permissions.js'
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { findVisibleIssue, findVisibleTeam, hideUnseenIssueKeys, isAdmin, lockVisibleIssue, teamKeyOf, visibleTeamKeys, visibleTeamsWhere } from '../access.js'
+import { findVisibleIssue, findVisibleTeam, isAdmin, lockVisibleIssue, teamKeyOf, visibleTeamsWhere } from '../access.js'
 import { recordAudit } from '../audit.js'
 import { syncCycles } from '../cycles.js'
 import { HttpError } from '../errors.js'
-import { IssuePriority, IssueStatus } from '../generated/prisma/enums.ts'
+import { IssuePriority, IssueStatus, IssueType } from '../generated/prisma/enums.ts'
 import { checkIssueReferences, createIssue, describeChanges, findMentions, notifyAssignee, notifyPeople } from '../issues.js'
 import {
   creationActivity,
@@ -33,6 +33,7 @@ export const issuesRouter = Router()
 
 const statuses = Object.values(IssueStatus)
 const priorities = Object.values(IssuePriority)
+const types = Object.values(IssueType)
 const searchLimit = 20
 const identifierSearch = /^([a-z][a-z0-9]{1,9})-(\d{1,9})$/i
 
@@ -52,6 +53,7 @@ function readIssueFields(body, { creating }) {
   if (creating || 'status' in body) fields.status = readChoice(body.status, 'Status', statuses)
   if ('description' in body) fields.description = readText(body.description, 'Description', { max: 10000, allowEmpty: true, keepSpaces: true })
   if ('priority' in body) fields.priority = readChoice(body.priority, 'Priority', priorities)
+  if ('type' in body) fields.type = readChoice(body.type, 'Type', types)
   if ('assigneeId' in body) fields.assigneeId = readOptionalId(body.assigneeId, 'Assignee')
   if ('projectId' in body) fields.projectId = readOptionalId(body.projectId, 'Project')
   if ('cycleId' in body) fields.cycleId = readOptionalId(body.cycleId, 'Cycle')
@@ -165,54 +167,15 @@ issuesRouter.delete('/:identifier', async (request, response) => {
   response.status(204).end()
 })
 
-const issueId = identifier => readText(identifier, 'Issue ID', { max: 30 }).toUpperCase()
-// The full issue as this person may see it: linked issues and history from teams they cannot see are left out.
+// The full issue as this person may see it.
 async function issueDetail(user, identifier) {
-  const [issue, visibleKeys] = await Promise.all([
-    findVisibleIssue(user, identifier, issueDetailInclude(visibleTeamsWhere(user))),
-    visibleTeamKeys(user),
-  ])
-  const result = serializeIssueDetail(issue, entry => hideUnseenIssueKeys(entry, visibleKeys))
+  const issue = await findVisibleIssue(user, identifier, issueDetailInclude)
+  const result = serializeIssueDetail(issue)
   // With Activity turned off the history is left out, and the page is told so it can say it is hidden, not empty.
   result.activityHidden = !allowed(user, 'activity')
   if (result.activityHidden) result.activity = []
   return result
 }
-
-// Marks this issue as blocked by another one you can see (any team). An issue cannot block itself, and two issues
-// cannot block each other.
-issuesRouter.post('/:identifier/blocked-by', async (request, response) => {
-  const body = readBody(request)
-  const blocked = await findVisibleIssue(request.user, request.params.identifier)
-  const blockerKey = issueId(body.identifier)
-  const blocker = await findVisibleIssue(request.user, blockerKey)
-  if (blocker.id === blocked.id) throw new HttpError(400, 'An issue cannot block itself.')
-  const pair = { blockerId: blocker.id, blockedId: blocked.id }
-  const created = await prisma.$transaction(async tx => {
-    // Both rows are locked, always in the same order, so two people linking A→B and B→A at once cannot both get in,
-    // and two identical requests at once see each other's link instead of failing.
-    const [first, second] = [blocker.id, blocked.id].sort()
-    await tx.$queryRaw`SELECT id FROM "Issue" WHERE id IN (${first}, ${second}) ORDER BY id FOR UPDATE`
-    const reverse = await tx.issueBlock.findUnique({ where: { blockerId_blockedId: { blockerId: blocked.id, blockedId: blocker.id } } })
-    if (reverse) throw new HttpError(400, `${blockerKey} is already blocked by this issue.`)
-    if (await tx.issueBlock.findUnique({ where: { blockerId_blockedId: pair } })) return false
-    await tx.issueBlock.create({ data: pair })
-    await tx.issueActivity.create({ data: { issueId: blocked.id, actorId: request.user.id, field: 'blockedBy', toValue: blockerKey } })
-    return true
-  })
-  response.status(created ? 201 : 200).json(await issueDetail(request.user, request.params.identifier))
-})
-
-issuesRouter.delete('/:identifier/blocked-by/:blocker', async (request, response) => {
-  const blocked = await findVisibleIssue(request.user, request.params.identifier)
-  const blockerKey = issueId(request.params.blocker)
-  const blocker = await findVisibleIssue(request.user, blockerKey)
-  const { count } = await prisma.issueBlock.deleteMany({ where: { blockerId: blocker.id, blockedId: blocked.id } })
-  if (count) {
-    await prisma.issueActivity.create({ data: { issueId: blocked.id, actorId: request.user.id, field: 'blockedBy', fromValue: blockerKey } })
-  }
-  response.json(await issueDetail(request.user, request.params.identifier))
-})
 
 issuesRouter.post('/:identifier/comments', async (request, response) => {
   const body = readBody(request)

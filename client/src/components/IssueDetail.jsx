@@ -3,6 +3,7 @@ import IssueActivity from './IssueActivity.jsx'
 import IssueComments from './IssueComments.jsx'
 import IssueLink from './IssueLink.jsx'
 import IssueProperties from './IssueProperties.jsx'
+import IssueAttachments from './IssueAttachments.jsx'
 import IssueRelations from './IssueRelations.jsx'
 import QueryState from './QueryState.jsx'
 import { permissionOffMessages } from '../lib/permissions.js'
@@ -117,7 +118,7 @@ function IssueEditor({ issue }) {
       </h1>
       {issue.parent && (
         <p className="issue-parent">
-          Sub-issue of{' '}
+          Parent:{' '}
           <IssueLink identifier={issue.parent.identifier} contextActions>
             {issue.parent.identifier} {issue.parent.title}
           </IssueLink>
@@ -149,6 +150,7 @@ function IssueEditor({ issue }) {
       <NotSaved draft={description} label="description" />
       <IssueProperties issue={issue} onSave={save} />
       <IssueRelations issue={issue} />
+      <IssueAttachments issue={issue} />
       <IssueComments issue={issue} />
       <IssueActivity issue={issue} />
     </article>

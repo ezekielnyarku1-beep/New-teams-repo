@@ -1,4 +1,4 @@
-import { priorityLabel, statusLabel } from './issueOptions.js'
+import { priorityLabel, statusLabel, typeLabel } from './issueOptions.js'
 
 // Spreadsheet apps run cells that start with these characters as formulas, so they are prefixed with an apostrophe.
 const formulaStart = /^[=+\-@\t\r]/
@@ -17,6 +17,7 @@ const columns = [
   ['ID', issue => issue.identifier],
   ['Title', issue => issue.title],
   ['Status', issue => statusLabel(issue.status)],
+  ['Type', issue => typeLabel(issue.type)],
   ['Priority', issue => priorityLabel(issue.priority)],
   ['Assignee', issue => issue.assignee?.name],
   ['Labels', issue => issue.labels?.map(label => label.name).join('; ')],
@@ -24,7 +25,6 @@ const columns = [
   ['Cycle', issue => (issue.cycle ? `Cycle ${issue.cycle.number}` : '')],
   ['Due date', issue => issue.dueDate],
   ['Parent', issue => issue.parent?.identifier],
-  ['Blocked', issue => (issue.blocked ? 'Yes' : 'No')],
   ['Sub-issues done', issue => (issue.subIssues ? `${issue.subIssues.done} of ${issue.subIssues.total}` : '')],
   ['Created', issue => issue.createdAt?.slice(0, 10)],
   ['Updated', issue => issue.updatedAt?.slice(0, 10)],

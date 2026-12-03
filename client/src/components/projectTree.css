@@ -1,0 +1,376 @@
+/* Project tree map: sub-issues (left) → issues (middle) → Project card (right, sticky). Lines come from the sub-issue
+   diagram's ConnectorLines (subIssues.css), so they share its tones, which are set here for the tree too. */
+.project-tree {
+  --subissue-accent: color-mix(in srgb, var(--acc) 55%, var(--line));
+  --subissue-surface: color-mix(in srgb, var(--hover) 70%, var(--panel));
+  --subissue-border: color-mix(in srgb, var(--mut) 28%, var(--line));
+  --subissue-line: color-mix(in srgb, var(--mut) 55%, var(--line));
+  --subissue-tint: var(--progress-active);
+  --subissue-hover: 150ms;
+  --tree-sub-width: 190px;
+  --tree-sub-gap: var(--space-7);
+  --tree-main-gap: calc(var(--space-7) + var(--space-5));
+  --tree-project-width: 15rem;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--tree-main-gap) minmax(0, var(--tree-project-width));
+  padding: var(--space-5) var(--page-padding) var(--space-7);
+}
+
+.tree-issues {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+}
+
+/* Each row: the issue's sub-issues on the left (when open), the issue card on the right. */
+.tree-row {
+  display: grid;
+  grid-template-columns: var(--tree-sub-width) var(--tree-sub-gap) minmax(0, 1fr);
+  grid-template-areas: "subs . issue";
+  align-items: center;
+}
+
+.tree-issue,
+.tree-sub,
+.tree-more {
+  background: var(--subissue-surface);
+  border: 0.5px solid var(--subissue-border);
+  border-radius: 12px;
+  transition:
+    transform var(--subissue-hover) var(--ease-out),
+    border-color var(--subissue-hover) var(--ease-out),
+    background-color var(--subissue-hover) var(--ease-out),
+    opacity var(--subissue-hover) var(--ease-out);
+}
+
+.tree-issue,
+.tree-sub {
+  position: relative;
+  z-index: 1;
+}
+
+.tree-issue {
+  grid-area: issue;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 64px;
+}
+
+.tree-issue.is-compact {
+  min-height: 52px;
+}
+
+.tree-issue-main,
+.tree-sub-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0 var(--space-4);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.tree-open {
+  flex: none;
+  margin-inline-end: var(--space-2);
+}
+
+.tree-key,
+.tree-status,
+.tree-count {
+  flex: none;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--mut);
+}
+
+.tree-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--weight-semibold);
+  color: var(--tx);
+}
+
+.tree-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tree-chevron {
+  transition: rotate var(--subissue-hover) var(--ease-out);
+}
+
+.tree-issue.is-open .tree-chevron,
+.tree-sub.is-open .tree-chevron {
+  rotate: 90deg;
+}
+
+.tree-subs {
+  grid-area: subs;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.tree-sub {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 48px;
+}
+
+.tree-sub-main {
+  padding: 0 var(--space-3);
+}
+
+.tree-sub .tree-open {
+  margin-inline-end: var(--space-1);
+}
+
+.tree-sub-item {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Deeper levels: indented under their sub-issue, with a thin line on the left. */
+.tree-subs.is-nested {
+  /* Not the row's "subs" area: inside a sub-issue it simply sits underneath the card. */
+  grid-area: auto;
+  margin-left: var(--space-3);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--subissue-line);
+}
+
+.tree-sub.is-loading {
+  padding: 0 var(--space-3);
+  pointer-events: none;
+}
+
+.tree-sub.is-loading .skeleton-line {
+  width: 70%;
+}
+
+.tree-note {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--mut);
+}
+
+.tree-sub .tree-title {
+  font-weight: var(--weight-medium);
+}
+
+/* Hover: the card moves 3px right and its border takes the accent; its whole path lights up (ConnectorLines). */
+.tree-issue:hover,
+.tree-issue:focus-within,
+.tree-sub:hover,
+.tree-sub:focus-visible,
+.tree-more:hover,
+.tree-more:focus-visible {
+  background: var(--hover);
+  border-color: var(--subissue-accent);
+}
+
+.tree-issue:hover,
+.tree-issue:focus-within,
+.tree-sub:hover,
+.tree-sub:focus-visible {
+  transform: translateX(3px);
+}
+
+.tree-issue.is-closed,
+.tree-sub.is-closed {
+  opacity: 0.7;
+}
+
+.tree-issue.is-closed:hover,
+.tree-issue.is-closed:focus-within,
+.tree-sub.is-closed:hover,
+.tree-sub.is-closed:focus-visible {
+  opacity: 1;
+}
+
+.tree-more {
+  min-height: 40px;
+  margin-left: calc(var(--tree-sub-width) + var(--tree-sub-gap));
+  color: var(--tx);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+/* The Project card: centred against the issues, and kept in view while a long tree scrolls. */
+.tree-project-wrap {
+  position: relative;
+  z-index: 1;
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+}
+
+.tree-project {
+  position: sticky;
+  top: var(--space-5);
+  bottom: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--subissue-tint) 7%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--subissue-tint) 45%, var(--line));
+  border-radius: 14px;
+}
+
+.tree-project-label {
+  font-size: var(--text-small);
+  color: var(--mut);
+}
+
+.tree-project-name {
+  font-size: var(--text-section-title);
+  font-weight: var(--weight-semibold);
+  color: var(--tx);
+  overflow-wrap: anywhere;
+}
+
+.tree-project-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--mut);
+}
+
+.tree-project-progress strong {
+  font-weight: var(--weight-semibold);
+  color: var(--tx);
+}
+
+.tree-project-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-3);
+  font-size: var(--text-small);
+  border-top: 0.5px solid var(--subissue-border);
+}
+
+.tree-project-facts dt {
+  color: var(--mut);
+}
+
+.tree-project-facts dd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--tx);
+}
+
+/* Loading: a few placeholder cards in the issue column. */
+.tree-skeleton .tree-issue {
+  pointer-events: none;
+}
+
+/* Touch screens: no sideways movement. */
+@media (hover: none) {
+  .tree-issue:hover,
+  .tree-issue:focus-within,
+  .tree-sub:hover,
+  .tree-sub:focus-visible {
+    transform: none;
+  }
+}
+
+/* Medium widths: no room for a sub-issue column, so an opened issue's sub-issues sit indented under it (with a thin
+   line on the left instead of branch lines), and the issues get the full middle column. */
+@media (max-width: 1099px) {
+  .project-tree {
+    --tree-main-gap: var(--space-7);
+    --tree-project-width: 13rem;
+  }
+
+  .tree-row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "issue" "subs";
+  }
+
+  .tree-subs {
+    margin: var(--space-2) 0 0 var(--space-4);
+    padding-left: var(--space-3);
+    border-left: 1px solid var(--subissue-line);
+  }
+
+  .tree-branch-lines {
+    display: none;
+  }
+
+  .tree-more {
+    margin-left: 0;
+  }
+}
+
+/* Phones: no lines. The Project card first, then the issues in one column; an opened issue's sub-issues sit indented
+   under it with a thin line on the left. */
+@media (max-width: 759px) {
+  .project-tree {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .project-tree .subissues-svg {
+    display: none;
+  }
+
+  .tree-project-wrap {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .tree-project {
+    position: static;
+  }
+
+  /* The ring icon already shows the status; the title gets the room. */
+  .tree-status {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-issue,
+  .tree-sub,
+  .tree-more,
+  .tree-chevron {
+    transition: none;
+  }
+}
+
+.tree-skeleton-line {
+  margin-inline: var(--space-4);
+}

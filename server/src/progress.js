@@ -11,8 +11,9 @@ export function calculateProgress(countsByStatus) {
   return {
     issueCount,
     doneCount: count('DONE'),
-    inProgressCount: count('IN_PROGRESS'),
+    inProgressCount: count('IN_PROGRESS') + count('IN_REVIEW'),
     donePercent: percentOfAll(count('DONE')),
-    inProgressPercent: percentOfAll(count('DONE') + count('IN_PROGRESS')) - percentOfAll(count('DONE')),
+    // In review is still work in progress: started, not finished.
+    inProgressPercent: percentOfAll(count('DONE') + count('IN_PROGRESS') + count('IN_REVIEW')) - percentOfAll(count('DONE')),
   }
 }

@@ -22,8 +22,12 @@ const views = [
   { value: 'list', label: 'List' },
   { value: 'board', label: 'Board' },
 ]
+const treeView = { value: 'tree', label: 'Tree' }
 
-export default function IssuesView({ title, filters, teamKey, cycleId, summary, initialFilter = emptyFilter, headerProgress, archived = false }) {
+// `tree` (optional) adds a Tree view: tree(visibleIssues, allIssues) draws it, and `treeSkeleton` shows while it loads.
+// `defaultView` is the view shown when the address names none. `back` goes before the title; `treeActions` are
+// extra header buttons for the Tree view, where the summary (which holds its own buttons) is not shown.
+export default function IssuesView({ title, filters, teamKey, cycleId, summary, initialFilter = emptyFilter, headerProgress, archived = false, tree, treeSkeleton, treeActions, defaultView = 'list', back }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const [filter, setFilter] = useState(() => recall('filter', location.key) ?? initialFilter)
@@ -31,7 +35,9 @@ export default function IssuesView({ title, filters, teamKey, cycleId, summary, 
   const canCreate = useCan('create')
   const issues = useIssues(filters)
   const { issue: menuIssue, anchor, openIssueMenu, closeIssueMenu } = useIssueMenu(issues.data)
-  const view = searchParams.get('view') === 'board' ? 'board' : 'list'
+  const options = tree ? [...views, treeView] : views
+  const requested = searchParams.get('view')
+  const view = options.some(option => option.value === requested) ? requested : defaultView
 
   const setParam = useCallback((name, value) => {
     setSearchParams(params => {
@@ -55,15 +61,15 @@ export default function IssuesView({ title, filters, teamKey, cycleId, summary, 
   return (
     <div className="issues-view">
       <div className="issues-view-main">
-        <PageHeader title={title} meta={meta} progress={headerProgress}>
+        <PageHeader title={title} meta={meta} progress={view === 'tree' ? null : headerProgress} before={back}>
           <IssueFilters issues={issues.data ?? []} filter={filter} onChange={setFilter} />
           <div className="segmented" role="group" aria-label="View">
-            {views.map(option => (
+            {options.map(option => (
               <button
                 key={option.value}
                 type="button"
                 aria-pressed={view === option.value}
-                onClick={() => setParam('view', option.value === 'list' ? null : option.value)}
+                onClick={() => setParam('view', option.value === defaultView ? null : option.value)}
               >
                 {option.label}
               </button>
@@ -75,10 +81,13 @@ export default function IssuesView({ title, filters, teamKey, cycleId, summary, 
             <Download {...iconProps} />
             Export CSV
           </button>
+          {view === 'tree' && treeActions}
         </PageHeader>
-        {summary}
-        <QueryState query={issues} label="issues">
+        {view !== 'tree' && summary}
+        {view === 'tree' && issues.isPending && treeSkeleton}
+        <QueryState query={issues} label="issues" skeleton={view === 'tree' ? false : 'rows'}>
           {data => {
+            if (view === 'tree' && !data.length) return tree(data, data)
             if (!data.length && view === 'board') return <IssueBoard issues={data} onMenu={openIssueMenu} />
             if (!data.length) {
               return (
@@ -98,6 +107,7 @@ export default function IssuesView({ title, filters, teamKey, cycleId, summary, 
                 </EmptyState>
               )
             }
+            if (view === 'tree') return tree(visible, data)
             return view === 'board'
               ? <IssueBoard issues={visible} onMenu={openIssueMenu} />
               : <IssueList issues={visible} onMenu={openIssueMenu} />

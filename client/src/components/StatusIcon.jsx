@@ -16,6 +16,8 @@ export default function StatusIcon({ status }) {
       onAnimationEnd={() => setJustDone(false)}>
       <circle cx="8" cy="8" r="6.72" stroke="currentColor" strokeWidth="2.56" />
       {status === 'IN_PROGRESS' && <path d="M8 2.56 A5.44 5.44 0 0 1 8 13.44Z" fill="currentColor" />}
+      {/* Three quarters filled: further along than in progress, not yet done. */}
+      {status === 'IN_REVIEW' && <path d="M8 2.56 A5.44 5.44 0 1 1 2.56 8 L8 8Z" fill="currentColor" />}
       {status === 'DONE' && <path d="m4.8 8 2.1 2.1 4.3-4.3" stroke="currentColor" strokeWidth="1.4" />}
     </svg>
   )

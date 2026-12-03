@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Activity, Check, Inbox, LoaderCircle, LockKeyhole, Pencil, Plus, Search, ShieldCheck, Trash2, UserRoundPlus } from 'lucide-react'
+import { Activity, Check, LoaderCircle, LockKeyhole, Pencil, Plus, Search, ShieldCheck, Trash2, UserRoundPlus } from 'lucide-react'
 import Avatar from '../../components/Avatar.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import FieldPicker from '../../components/FieldPicker.jsx'
@@ -16,14 +16,13 @@ const groups = [
     title: 'Can see',
     items: [
       { key: 'activity', label: 'Activity', icon: Activity, description: 'Activity feeds and the history of changes to issues.' },
-      { key: 'inbox', label: 'Inbox', icon: Inbox, description: 'Their own notifications. Nobody can read someone else’s inbox.' },
     ],
   },
   {
     title: 'Can do',
     items: [
       { key: 'create', label: 'Create', icon: Plus, description: 'Add new issues and sub-issues to their teams.' },
-      { key: 'edit', label: 'Edit', icon: Pencil, description: 'Change issues, link blockers, and write, edit or delete their own comments.' },
+      { key: 'edit', label: 'Edit', icon: Pencil, description: 'Change issues, and write, edit or delete their own comments.' },
       { key: 'assign', label: 'Assign', icon: UserRoundPlus, description: 'Choose who an issue is assigned to.' },
       { key: 'delete', label: 'Delete', icon: Trash2, description: 'Delete issues they created. Comments are covered by Edit.' },
     ],
@@ -31,7 +30,7 @@ const groups = [
 ]
 const items = groups.flatMap(group => group.items)
 const keys = items.map(item => item.key)
-const viewOnlyKeys = ['activity', 'inbox']
+const viewOnlyKeys = ['activity']
 
 const isAdminRole = role => ['ADMIN', 'SUPER_ADMIN'].includes(role)
 // A permission is on unless it was turned off, so everyone starts with full access.

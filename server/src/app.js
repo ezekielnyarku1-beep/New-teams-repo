@@ -7,6 +7,7 @@ import { createWriteLimiter } from './rateLimit.js'
 import { adminRouter } from './routes/admin.js'
 import { errorHandler, notFoundHandler } from './errors.js'
 import { issuesRouter } from './routes/issues.js'
+import { issueFilesRouter } from './routes/issueFiles.js'
 import { labelsRouter } from './routes/labels.js'
 import { meRouter } from './routes/me.js'
 import { notificationsRouter } from './routes/notifications.js'
@@ -32,6 +33,7 @@ export function createApp({ clientOrigin, authenticate, writeLimiter = createWri
   app.use('/api/teams', teamsRouter)
   app.use('/api/projects', projectsRouter)
   app.use('/api/issues', issuesRouter)
+  app.use('/api/issues', issueFilesRouter)
   app.use('/api/labels', labelsRouter)
   app.use('/api/users', usersRouter)
   app.use('/api/workspace', workspaceRouter)

@@ -1,17 +1,18 @@
 import { formatShortDate, localDay } from './format.js'
-import { priorityLabel, statusLabel } from './issueOptions.js'
+import { priorityLabel, statusLabel, typeLabel } from './issueOptions.js'
 
 // Plain-language description of one recorded change, shared by an issue's history and a member's activity feed.
-const fieldNames = { progress: 'progress', title: 'title', assignee: 'assignee', project: 'project', cycle: 'cycle', dueDate: 'due date', labels: 'labels', parent: 'parent issue' }
-const valueFormatters = { status: statusLabel, priority: priorityLabel, dueDate: formatShortDate, progress: value => `${value}%` }
+const fieldNames = { type: 'type', progress: 'progress', title: 'title', assignee: 'assignee', project: 'project', cycle: 'cycle', dueDate: 'due date', labels: 'labels', parent: 'parent issue' }
+const valueFormatters = { status: statusLabel, priority: priorityLabel, dueDate: formatShortDate, type: typeLabel, progress: value => `${value}%` }
 
 export function describeChange({ field, fromValue, toValue }, target = 'this') {
   if (field === null) return target === 'this' ? 'created the issue' : `created ${target}`
   const on = target === 'this' ? '' : ` on ${target}`
   if (field === 'description') return `edited the description${on}`
   if (field === 'comment') return `edited a comment${on}`
+  if (field === 'link') return toValue ? `added the link "${toValue}"${on}` : `removed the link "${fromValue}"${on}`
+  if (field === 'attachment') return toValue ? `attached "${toValue}"${on}` : `removed the file "${fromValue}"${on}`
   if (field === 'deleted') return target === 'this' ? 'deleted the issue' : `deleted ${target}`
-  if (field === 'blockedBy') return toValue ? `marked ${target} as blocked by ${toValue}` : `removed ${fromValue} as a blocker${on}`
   const show = value => (valueFormatters[field] ?? String)(value)
   if (field === 'status' && toValue === 'DONE' && target !== 'this') return `completed ${target}`
   if (field === 'status' || field === 'priority') return `changed ${field}${on} from ${show(fromValue)} to ${show(toValue)}`

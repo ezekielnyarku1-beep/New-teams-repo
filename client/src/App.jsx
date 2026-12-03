@@ -12,7 +12,6 @@ import ResetPasswordPage from './pages/auth/ResetPasswordPage.jsx'
 import VerifyEmailPage from './pages/auth/VerifyEmailPage.jsx'
 import SignUpPage from './pages/auth/SignUpPage.jsx'
 import CyclePage from './pages/CyclePage.jsx'
-import InboxPage from './pages/InboxPage.jsx'
 import IssuePage from './pages/IssuePage.jsx'
 import MyIssuesPage from './pages/MyIssuesPage.jsx'
 import OverviewPage from './pages/OverviewPage.jsx'
@@ -47,9 +46,6 @@ export default function App() {
           <Route index element={<Navigate to="/overview" replace />} />
           <Route path="overview" element={<OverviewPage />} />
           <Route path="my-issues" element={<MyIssuesPage />} />
-          <Route element={<RequirePermission permission="inbox" />}>
-            <Route path="inbox" element={<InboxPage />} />
-          </Route>
           <Route path="team/:teamKey" element={<TeamIssuesPage />} />
           <Route path="team/:teamKey/cycles" element={<TeamCyclesPage />} />
           <Route element={<RequireAdmin />}>

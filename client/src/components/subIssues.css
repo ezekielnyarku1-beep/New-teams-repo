@@ -1,0 +1,344 @@
+/* Sub-issues diagram: left sub-issue cards, dynamic SVG trunk lines, right sticky parent card. */
+/* Shared tones, all mixed from the app's own colour variables. */
+.subissues-diagram,
+.subissues-list,
+.subissues-toggle-row {
+  --subissue-accent: color-mix(in srgb, var(--acc) 55%, var(--line));
+  --subissue-surface: color-mix(in srgb, var(--hover) 70%, var(--panel));
+  --subissue-border: color-mix(in srgb, var(--mut) 28%, var(--line));
+  --subissue-line: color-mix(in srgb, var(--mut) 55%, var(--line));
+  --subissue-tint: var(--progress-active);
+  --subissue-hover: 150ms;
+}
+
+/* A small, quiet heading: "Sub-issues 15". */
+.issue-section .subissues-heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  color: var(--mut);
+}
+
+.subissues-count {
+  color: var(--tx);
+  font-variant-numeric: tabular-nums;
+}
+
+.subissues-diagram {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--space-7) + var(--space-5)) minmax(0, 15rem);
+  align-items: stretch;
+  margin-top: var(--space-3);
+}
+
+.subissues-list {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  /* One column that never grows past the list: a long title is cut with "…" instead of widening the cards. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+}
+
+.subissue-card {
+  display: grid;
+  min-width: 0;
+  align-content: space-between;
+  gap: var(--space-2);
+  min-height: 80px;
+  padding: var(--space-3) var(--space-4);
+  border: 0.5px solid var(--subissue-border);
+  border-radius: 12px;
+  background: var(--subissue-surface);
+  transition:
+    transform var(--subissue-hover) var(--ease-out),
+    border-color var(--subissue-hover) var(--ease-out),
+    background-color var(--subissue-hover) var(--ease-out),
+    opacity var(--subissue-hover) var(--ease-out);
+}
+
+.subissue-card:hover,
+.subissue-card:focus-visible {
+  transform: translateX(3px);
+  background: var(--hover);
+  border-color: var(--subissue-accent);
+}
+
+.subissue-card.is-closed { opacity: 0.65; }
+.subissue-card.is-closed:hover,
+.subissue-card.is-closed:focus-visible { opacity: 1; }
+
+.subissue-card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.subissue-key {
+  flex: none;
+  color: var(--mut);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.subissue-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--weight-semibold);
+  color: var(--tx);
+}
+
+.subissue-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--mut);
+  font-size: var(--text-small);
+}
+
+.subissue-card-right {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+/* Compact mode (> 6 sub-issues) */
+.subissue-card.is-compact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 60px;
+  padding: 0 var(--space-4);
+}
+
+/* Parent card on the right, centered vertically and sticky while scrolling long lists */
+.subissues-parent-wrap {
+  position: relative;
+  z-index: 1;
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+}
+
+.subissues-parent {
+  position: sticky;
+  /* Both offsets: on a list taller than the screen, the card is pulled into view from above or below. */
+  top: var(--space-5);
+  bottom: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--subissue-tint) 38%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--subissue-tint) 7%, var(--panel));
+}
+
+.subissues-parent-eyebrow {
+  color: var(--mut);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.subissues-parent-title {
+  color: var(--tx);
+  font-size: var(--text-section-title);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.subissues-parent-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  color: var(--mut);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.subissues-parent-progress strong {
+  color: var(--tx);
+  font-weight: var(--weight-semibold);
+}
+
+/* "Show 7 more": full width under the cards, lined up with the left column. */
+.subissues-toggle-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--space-7) + var(--space-5)) minmax(0, 15rem);
+  margin-top: var(--space-4);
+}
+
+.subissues-toggle {
+  grid-column: 1;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  color: var(--tx);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  background: var(--subissue-surface);
+  border: 0.5px solid var(--subissue-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background-color var(--subissue-hover) var(--ease-out), border-color var(--subissue-hover) var(--ease-out);
+}
+
+.subissues-toggle:hover,
+.subissues-toggle:focus-visible {
+  background: var(--hover);
+  border-color: var(--subissue-accent);
+}
+
+/* Dynamic SVG lines overlay */
+.subissues-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.subissues-line {
+  fill: none;
+  stroke: var(--subissue-line);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.subissues-line.is-active {
+  stroke: var(--subissue-accent);
+  stroke-width: 1.5;
+}
+
+.subissues-route {
+  animation: subissue-route-in var(--subissue-hover) var(--ease-out);
+}
+
+@keyframes subissue-route-in {
+  from { opacity: 0; }
+}
+
+.subissues-svg.is-drawing .subissues-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: subissue-draw 1s var(--ease-out) forwards;
+}
+
+@keyframes subissue-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+.subissues-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* Link existing sub-issue picker */
+.subissues-link-error {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+
+.subissues-link-panel {
+  margin-top: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+  max-width: 420px;
+}
+
+.subissues-link-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  min-height: 36px;
+  border-bottom: 1px solid var(--line);
+  color: var(--mut);
+}
+
+.subissues-link-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--tx);
+  font: inherit;
+}
+
+.subissues-link-list {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.subissues-link-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--tx);
+  text-align: left;
+  cursor: pointer;
+}
+
+.subissues-link-option:hover:not(:disabled) { background: var(--hover); }
+.subissues-link-option + .subissues-link-option { border-top: 1px solid var(--line); }
+
+/* Mobile (< 560px): stack parent on top, cards below with a thin vertical line on the left */
+@media (max-width: 560px) {
+  .subissues-diagram {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .subissues-parent-wrap {
+    grid-column: 1;
+    order: -1;
+  }
+
+  .subissues-parent { position: static; }
+  .subissues-toggle-row { grid-template-columns: minmax(0, 1fr); }
+  .subissues-svg { display: none; }
+
+  .subissues-list {
+    margin-left: var(--space-2);
+    padding-left: var(--space-3);
+    border-left: 1px solid var(--subissue-line);
+  }
+
+  .subissue-card:hover,
+  .subissue-card:focus-visible { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subissue-card,
+  .subissues-line { transition: none; }
+  .subissues-route { animation: none; }
+  .subissues-svg.is-drawing .subissues-line {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+}

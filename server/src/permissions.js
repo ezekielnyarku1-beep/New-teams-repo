@@ -16,7 +16,7 @@ export const permissionMessages = {
 // Which switch covers a change to issues:
 // - create: making a new issue (sub-issues included)
 // - delete: deleting a whole issue
-// - edit: every other change, including comments and blocker links
+// - edit: every other change, including comments
 // - assign: also needed whenever the change sets an assignee
 export function issuePermissionFor(method, path) {
   if (method === 'POST' && /^\/issues\/?$/.test(path)) return 'create'

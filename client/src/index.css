@@ -16,6 +16,7 @@
   --status-todo: light-dark(#7255a0, #b8a2e2);
   /* Status colours are also used for text, so they keep text contrast; the brighter progress colours are for fills only. */
   --status-active: light-dark(#2862ad, #84b9ff);
+  --status-review: light-dark(#a1530a, #f0a95b);
   --status-done: light-dark(#257447, #75ce94);
   --progress-track: color-mix(in srgb, var(--mut) 28%, transparent);
   --progress-done: light-dark(#1a9a4a, #24e56a);

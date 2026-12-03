@@ -9,8 +9,9 @@ import PriorityIcon from './PriorityIcon.jsx'
 import ProgressRing from './ProgressRing.jsx'
 import QueryState from './QueryState.jsx'
 import StatusIcon from './StatusIcon.jsx'
+import TypeIcon from './TypeIcon.jsx'
 import { iconProps } from '../lib/icons.js'
-import { priorities, priorityLabel, statuses, statusLabel } from '../lib/issueOptions.js'
+import { priorities, priorityLabel, statuses, statusLabel, typeLabel, types } from '../lib/issueOptions.js'
 import { useAssignable, useCan, useCreateIssue, useMe, useProjects, useTeams } from '../lib/queries.js'
 import { useShell } from '../lib/shellContext.js'
 import './createIssueDialog.css'
@@ -21,7 +22,7 @@ function initialTeamKey(teams, defaultTeamKey, project) {
   return teams.some(team => team.key === defaultTeamKey) ? defaultTeamKey : teams[0].key
 }
 
-function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, assignToMe = false, onClose }) {
+function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, parent, assignToMe = false, onClose }) {
   const createIssue = useCreateIssue()
   const { showIssueCreated } = useShell()
   const me = useMe().data
@@ -39,6 +40,7 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
       description: '',
       status: 'TODO',
       priority: 'NO_PRIORITY',
+      type: 'TASK',
     }
   })
 
@@ -70,6 +72,7 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
       ...rest,
       ...(chosenProject && { projectId: chosenProject }),
       ...(inCycle && { cycleId }),
+      ...(parent && { parentId: parent.id }),
       ...(validAssignee && { assigneeId: validAssignee }),
     }, {
       onSuccess: created => {
@@ -94,6 +97,7 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
   const teamOptions = teams.map(team => ({ value: team.key, label: team.name }))
   const statusOptions = statuses.map(status => ({ value: status.value, label: status.label, icon: <StatusIcon status={status.value} /> }))
   const priorityOptions = priorities.map(priority => ({ value: priority.value, label: priority.label, icon: <PriorityIcon priority={priority.value} /> }))
+  const typeOptions = types.map(type => ({ value: type.value, label: type.label, icon: <TypeIcon type={type.value} /> }))
   const assigneeOptions = [
     { value: '', label: 'Unassigned', icon: <UserRound size={14} aria-hidden="true" /> },
     ...people.map(person => ({
@@ -115,16 +119,26 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
     <form className="create-issue-form" onSubmit={submit} onKeyDown={handleKeyDown}>
       <div className="create-issue-header">
         <div className="create-issue-context">
-          <Picker
-            label={`Team: ${selectedTeam?.name ?? fields.teamKey}`}
-            options={teamOptions}
-            value={fields.teamKey}
-            onChange={setTeam}
-            buttonClassName="create-issue-team"
-            buttonContent={<><span>{selectedTeam?.name ?? fields.teamKey}</span><ChevronDown size={13} aria-hidden="true" /></>}
-          />
-          <ChevronRight size={13} aria-hidden="true" />
-          <span>New issue</span>
+          {parent ? (
+            <>
+              <span className="create-issue-team">{selectedTeam?.name ?? fields.teamKey}</span>
+              <ChevronRight size={13} aria-hidden="true" />
+              <span>Sub-issue of {parent.identifier}</span>
+            </>
+          ) : (
+            <>
+              <Picker
+                label={`Team: ${selectedTeam?.name ?? fields.teamKey}`}
+                options={teamOptions}
+                value={fields.teamKey}
+                onChange={setTeam}
+                buttonClassName="create-issue-team"
+                buttonContent={<><span>{selectedTeam?.name ?? fields.teamKey}</span><ChevronDown size={13} aria-hidden="true" /></>}
+              />
+              <ChevronRight size={13} aria-hidden="true" />
+              <span>New issue</span>
+            </>
+          )}
         </div>
         <button type="button" className="icon-button create-issue-close" aria-label="Close" onClick={onClose}>
           <X {...iconProps} />
@@ -158,6 +172,14 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
       </div>
 
       <div className="create-issue-pills" role="group" aria-label="Issue properties">
+        <Picker
+          label={`Type: ${typeLabel(fields.type)}`}
+          options={typeOptions}
+          value={fields.type}
+          onChange={setValue('type')}
+          buttonClassName="create-issue-pill"
+          buttonContent={<><TypeIcon type={fields.type} /><span>{typeLabel(fields.type)}</span></>}
+        />
         <Picker
           label={`Status: ${statusLabel(fields.status)}`}
           options={statusOptions}
@@ -222,11 +244,11 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
   )
 }
 
-export default function CreateIssueDialog({ defaultTeamKey, cycleId, projectId, assignToMe, onClose }) {
+export default function CreateIssueDialog({ defaultTeamKey, cycleId, projectId, parent, assignToMe, onClose }) {
   const teams = useTeams()
   const projects = useProjects()
   return (
-    <Dialog label="New issue" className="is-form" onClose={onClose}>
+    <Dialog label={parent ? `New sub-issue of ${parent.identifier}` : 'New issue'} className="is-form" onClose={onClose}>
       <QueryState query={teams} label="teams" skeleton="form">
         {teamList =>
           teamList.length ? (
@@ -238,6 +260,7 @@ export default function CreateIssueDialog({ defaultTeamKey, cycleId, projectId, 
                   defaultTeamKey={defaultTeamKey}
                   cycleId={cycleId}
                   projectId={projectId}
+                  parent={parent}
                   assignToMe={assignToMe}
                   onClose={onClose}
                 />

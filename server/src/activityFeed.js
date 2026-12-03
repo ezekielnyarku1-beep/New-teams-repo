@@ -25,8 +25,7 @@ const issueRef = entry => (entry.issue
   ? { identifier: `${entry.issue.team.key}-${entry.issue.number}`, title: entry.issue.title, status: entry.issue.status, deleted: false }
   : { identifier: entry.issueKey, title: entry.issueTitle, status: null, deleted: true })
 
-// `hideEntry` lets a caller hide issue IDs from teams the viewer cannot see (see hideUnseenIssueKeys in access.js).
-export async function loadFeed({ userId, teamWhere, since, limit = 500, hideEntry = entry => entry }) {
+export async function loadFeed({ userId, teamWhere, since, limit = 500 }) {
   const scope = inTeams(teamWhere)
   const [activities, comments] = await Promise.all([
     prisma.issueActivity.findMany({
@@ -43,7 +42,7 @@ export async function loadFeed({ userId, teamWhere, since, limit = 500, hideEntr
     }),
   ])
   return [
-    ...activities.map(hideEntry).map(entry => ({
+    ...activities.map(entry => ({
       id: entry.id,
       kind: entry.field === null ? 'created' : 'changed',
       at: entry.createdAt.toISOString(),

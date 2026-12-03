@@ -7,7 +7,6 @@ export const canUse = (me, key) => Boolean(me && (isAdminRole(me.role) || me.per
 // Shown where an action is locked, in the same words the server uses.
 export const permissionOffMessages = {
   activity: 'An admin has turned off activity for you.',
-  inbox: 'An admin has turned off your inbox.',
   create: 'An admin has turned off creating issues for you.',
   edit: 'An admin has turned off editing issues and comments for you.',
   assign: 'An admin has turned off assigning issues for you.',

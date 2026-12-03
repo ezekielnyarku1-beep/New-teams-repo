@@ -7,8 +7,9 @@ import IssueMarkers from './IssueMarkers.jsx'
 import LabelList from './LabelList.jsx'
 import PriorityIcon from './PriorityIcon.jsx'
 import StatusPicker from './StatusPicker.jsx'
+import TypeIcon from './TypeIcon.jsx'
 import { formatShortDate } from '../lib/format.js'
-import { isOverdue, priorityLabel } from '../lib/issueOptions.js'
+import { isOverdue, priorityLabel, typeLabel } from '../lib/issueOptions.js'
 import { permissionOffMessages } from '../lib/permissions.js'
 import { useCan } from '../lib/queries.js'
 
@@ -23,6 +24,8 @@ export default function BoardCard({ issue, onMenu, onStatusChange }) {
       {...listeners}
     >
       <div className="board-card-top">
+        <TypeIcon type={issue.type} />
+        <span className="visually-hidden">{typeLabel(issue.type)}</span>
         <span className="issue-row-id">{issue.identifier}</span>
         <PriorityIcon priority={issue.priority} />
         <span className="visually-hidden">{priorityLabel(issue.priority)}</span>

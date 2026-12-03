@@ -4,7 +4,7 @@ import NoAccessPage from '../pages/NoAccessPage.jsx'
 import { canUse, permissionOffMessages } from '../lib/permissions.js'
 import { useMe } from '../lib/queries.js'
 
-// Pages behind a member permission (Inbox, activity) show a plain "no access" page when an admin turned it off,
+// Pages behind a member permission (activity) show a plain "no access" page when an admin turned it off,
 // instead of a load error from the server.
 export default function RequirePermission({ permission }) {
   const me = useMe()

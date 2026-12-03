@@ -17,6 +17,7 @@ import './activity.css'
 const issueMark = '\u0000'
 const isCompleted = event => event.field === 'status' && event.toValue === 'DONE'
 const isComment = event => event.kind === 'commented'
+const roleNames = { SUPER_ADMIN: 'Super admin', ADMIN: 'Admin', MEMBER: 'Member' }
 // `count` names the server total for each filter, which covers the whole period even past the 500 events sent.
 const filters = [
   { id: 'all', label: 'All activity', count: 'actions', matches: () => true },
@@ -53,7 +54,8 @@ function ActivityContent({ data, isMe, refreshError, retry, isFetching }) {
 
   return (
     <>
-      <PageHeader title={isMe ? 'My activity' : data.name} meta={teamNames || (isMe ? 'Not in a team yet' : 'No shared teams')} />
+      <PageHeader title={isMe ? 'My activity' : data.name}
+        meta={[roleNames[data.role], teamNames || (isMe ? 'Not in a team yet' : 'No shared teams')].filter(Boolean).join(' · ')} />
       <div className="activity-content">
         <section className="activity-overview" aria-label="Activity summary for the last 14 days">
           <div className="activity-overview-heading">

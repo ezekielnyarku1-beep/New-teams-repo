@@ -269,6 +269,15 @@
 
 .status-icon.is-TODO { color: var(--status-todo); }
 .status-icon.is-IN_PROGRESS { color: var(--status-active); }
+.status-icon.is-IN_REVIEW { color: var(--status-review); }
+
+.type-icon {
+  flex: none;
+  color: var(--mut);
+}
+
+.type-icon.is-FEATURE { color: var(--status-active); }
+.type-icon.is-BUG { color: var(--danger); }
 .status-icon.is-DONE { color: var(--status-done); }
 
 .issue-row-date.is-overdue {
@@ -393,18 +402,67 @@ span.priority-icon {
 }
 
 .issue-row-title {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.issue-row-title-text {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.issue-row-meta {
-  display: flex;
+/* Table cells. Narrow screens show only their icons; wide screens show the full table (below). */
+.issue-cell {
+  display: inline-flex;
   flex: none;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-small);
+  color: var(--mut);
+}
+
+.issue-cell-text {
+  display: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.issue-cell.is-status,
+.issue-table-head {
+  display: none;
+}
+
+/* The list as a table with column headings, once there is room for the columns and a readable title. */
+@media (min-width: 1100px) {
+  .issue-table-head,
+  .issue-row {
+    display: grid;
+    grid-template-columns: 16px 64px minmax(0, 1fr) 88px 96px 104px 152px 56px;
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+
+  .issue-table-head {
+    min-height: var(--row-compact);
+    /* The rows have an actions button after them, so the headings stop where the rows' cells do. */
+    padding: 0 calc(var(--page-padding) + var(--control-height) + var(--space-2)) 0 var(--page-padding);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    color: var(--mut);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .issue-cell.is-status { display: inline-flex; }
+  .issue-cell-text { display: block; }
+  .issue-row-date { text-align: left; }
 }
 
 .issue-row-date {
@@ -466,7 +524,11 @@ span.priority-icon {
 .board-card-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.board-card-top .issue-row-id {
+  margin-right: auto;
 }
 
 .board-card-title {
@@ -838,7 +900,6 @@ span.priority-icon {
 .issue-row-id,
 .issue-row-date,
 .issue-detail-id,
-.sidebar-badge,
 .project-summary,
 .progress-ring-label,
 .simple-row.is-cycle,
@@ -859,7 +920,6 @@ span.priority-icon {
   .sidebar-item,
   .issue-row,
   .simple-row,
-  .inbox-link,
   .board-column,
   .settings-sidebar a,
   .picker li,
@@ -904,7 +964,6 @@ span.priority-icon {
   .issue-list,
   .board,
   .simple-rows,
-  .inbox-list,
   .settings-list,
   .settings-cards {
     animation: fade-in var(--motion) ease-out both;
@@ -1037,82 +1096,6 @@ span.priority-icon {
   margin: 0;
 }
 
-.inbox-error {
-  padding: var(--space-2) var(--page-padding) 0;
-}
-
-.inbox-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding-right: var(--page-padding);
-  border-bottom: 1px solid var(--line);
-}
-
-.inbox-link {
-  display: grid;
-  grid-template-columns: 8px auto minmax(0, 1fr) auto;
-  align-items: center;
-  flex: 1;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: var(--space-3) 0 var(--space-3) var(--page-padding);
-}
-
-.inbox-link:hover,
-.inbox-link:focus-visible {
-  background: var(--hover);
-}
-
-.inbox-link:focus-visible {
-  outline-offset: -2px;
-}
-
-.inbox-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.inbox-item.is-unread .inbox-dot {
-  background: var(--acc);
-}
-
-.inbox-text {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.inbox-text strong {
-  font-weight: var(--weight-medium);
-}
-
-.inbox-title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  min-width: 0;
-  color: var(--mut);
-}
-
-.inbox-title svg { flex-shrink: 0; align-self: flex-start; margin-top: 0.15em; }
-
-.inbox-item.is-unread .inbox-title {
-  color: var(--tx);
-}
-
-.inbox-time {
-  font-size: var(--text-small);
-  color: var(--mut);
-  white-space: nowrap;
-}
-
-.inbox-toggle {
-  flex: none;
-}
-
 @media (max-width: 768px) {
   .shell {
     grid-template: auto 1fr / minmax(0, 1fr);
@@ -1188,7 +1171,7 @@ span.priority-icon {
     min-height: var(--tap-target);
   }
 
-  .issue-row-meta .label-list {
+  .issue-row-title .label-list {
     display: none;
   }
 
@@ -1249,19 +1232,6 @@ span.priority-icon {
 
   .simple-row-meta { overflow-wrap: anywhere; }
 
-  .inbox-link {
-    grid-template-columns: 8px auto minmax(0, 1fr);
-    padding-left: var(--page-padding);
-  }
-
-  .inbox-time {
-    grid-column: 3;
-  }
-
-  .inbox-item {
-    padding-right: var(--page-padding);
-  }
-
   .cycle-summary-links {
     display: flex;
     margin: var(--space-1) 0 0;
@@ -1276,7 +1246,7 @@ span.priority-icon {
 @media (max-width: 480px) {
   .issue-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) repeat(4, auto);
     gap: var(--space-1) var(--space-2);
     padding-block: var(--space-2);
   }
@@ -1284,13 +1254,11 @@ span.priority-icon {
   .issue-row-title {
     grid-column: 2 / -1;
     grid-row: 2;
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
 
-  .issue-row-meta {
-    grid-column: 3;
-    grid-row: 1;
+  .issue-row-title-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -1397,7 +1365,7 @@ html:has(.navigation-drawer[open]) { overflow: hidden; }
   }
 
   /* An empty dashed avatar on every unassigned row is noise on a small screen. */
-  .issue-row-meta .avatar.is-empty {
+  .issue-row .avatar.is-empty {
     display: none;
   }
 
@@ -1438,7 +1406,7 @@ html:has(.navigation-drawer[open]) { overflow: hidden; }
   .field-picker > svg { transition: rotate var(--motion-fast) var(--ease-out); }
 }
 
-/* Blocked and sub-issue markers on rows and cards */
+/* Sub-issue markers on rows and cards */
 .issue-markers {
   display: inline-flex;
   flex: none;
@@ -1459,12 +1427,7 @@ html:has(.navigation-drawer[open]) { overflow: hidden; }
   border-radius: 999px;
 }
 
-.issue-marker.is-blocked {
-  color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
-}
-
-/* Parent link, sub-issues and blockers on the issue page */
+/* Parent link and sub-issues on the issue page */
 .issue-parent {
   margin: 0;
   font-size: var(--text-small);
@@ -1487,19 +1450,6 @@ html:has(.navigation-drawer[open]) { overflow: hidden; }
   font-size: var(--text-small);
   font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;
-  color: var(--mut);
-}
-
-.relation-note {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-small);
-  color: var(--mut);
-}
-
-.relation-subheading {
-  margin: var(--space-4) 0 var(--space-2);
-  font-size: var(--text-small);
-  font-weight: var(--weight-medium);
   color: var(--mut);
 }
 
@@ -1554,16 +1504,48 @@ html:has(.navigation-drawer[open]) { overflow: hidden; }
   min-width: 0;
 }
 
-/* @mention suggestions and highlighted mentions */
-.mention-field,
-.blocker-input {
-  position: relative;
-  width: 100%;
+/* Links and files on the issue page */
+.relation-icon {
+  flex: none;
+  color: var(--mut);
 }
 
-.blocker-input {
-  flex: 1;
-  min-width: 0;
+.relation-file {
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.issue-link-form .issue-link-name {
+  flex: 0 1 12rem;
+}
+
+.issue-file-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  font-size: var(--text-small);
+}
+
+@media (max-width: 480px) {
+  .issue-link-form {
+    flex-wrap: wrap;
+  }
+
+  .issue-link-form .input:first-of-type {
+    flex-basis: 100%;
+  }
+}
+
+/* @mention suggestions and highlighted mentions */
+.mention-field {
+  position: relative;
+  width: 100%;
 }
 
 .suggestion-panel {
@@ -1592,7 +1574,7 @@ html:has(.navigation-drawer[open]) { overflow: hidden; }
     min-height: var(--tap-target);
   }
 
-  .issue-row-meta .issue-markers .issue-marker:not(.is-blocked) {
+  .issue-row-title .issue-markers .issue-marker {
     display: none;
   }
 }
@@ -1608,4 +1590,124 @@ html:has(.navigation-drawer[open]) { overflow: hidden; }
   0% { transform: scale(1); }
   40% { transform: scale(1.45); }
   100% { transform: scale(1); }
+}
+
+/* Issue lists and board cards share the sub-issue card look: raised cards with 12px corners, a thin 0.5px border,
+   bold titles and a calm 150ms hover. The tones are mixed from the app's own colour variables. */
+.issue-list,
+.board {
+  --card-surface: color-mix(in srgb, var(--hover) 70%, var(--panel));
+  --card-border: color-mix(in srgb, var(--mut) 28%, var(--line));
+  --card-accent: color-mix(in srgb, var(--acc) 55%, var(--line));
+  --card-hover: 150ms;
+}
+
+/* Status groups: a small, quiet heading above each group of cards, like "Sub-issues 15". */
+.issue-list .issue-group-heading {
+  min-height: 0;
+  padding: var(--space-4) var(--page-padding) var(--space-2);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  color: var(--mut);
+  background: none;
+  border-bottom: 0;
+}
+
+.issue-list .issue-group-heading .muted {
+  color: var(--tx);
+}
+
+.issue-list .issue-rows {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0 var(--page-padding);
+}
+
+.issue-list .context-link-row {
+  background: var(--card-surface);
+  border: 0.5px solid var(--card-border);
+  border-radius: 12px;
+  transition:
+    transform var(--card-hover) var(--ease-out),
+    border-color var(--card-hover) var(--ease-out),
+    background-color var(--card-hover) var(--ease-out);
+}
+
+.issue-list .context-link-row:hover,
+.issue-list .context-link-row:focus-within {
+  transform: translateX(3px);
+  background: var(--hover);
+  border-color: var(--card-accent);
+}
+
+/* Finished work steps back a little. */
+.issue-list .context-link-row:has(.status-icon.is-DONE) {
+  opacity: 0.75;
+}
+
+.issue-list .context-link-row:has(.status-icon.is-DONE):hover,
+.issue-list .context-link-row:has(.status-icon.is-DONE):focus-within {
+  opacity: 1;
+}
+
+.issue-list .issue-row {
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border-bottom: 0;
+  border-radius: 12px;
+}
+
+.issue-list .issue-row:hover,
+.issue-list .issue-row:focus-visible {
+  background: none;
+}
+
+.issue-list .issue-row-title-text {
+  font-weight: var(--weight-semibold);
+  color: var(--tx);
+}
+
+/* The table headings line up with the cells inside the cards. */
+@media (min-width: 1100px) {
+  .issue-list .issue-table-head {
+    padding: var(--space-3) calc(var(--page-padding) + var(--control-height) + var(--space-2) + var(--space-2)) var(--space-1) calc(var(--page-padding) + var(--space-4));
+    border-bottom: 0;
+  }
+}
+
+.board-card {
+  background: var(--card-surface);
+  border: 0.5px solid var(--card-border);
+  border-radius: 12px;
+  transition:
+    border-color var(--card-hover) var(--ease-out),
+    background-color var(--card-hover) var(--ease-out);
+}
+
+.board-card:hover {
+  background: var(--hover);
+  border-color: var(--card-accent);
+}
+
+/* Three classes, so it wins over the app-wide muted link colour (one of its selectors counts as two classes and a tag). */
+.board .board-card .board-card-title {
+  font-weight: var(--weight-semibold);
+  color: var(--tx);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .issue-list .context-link-row,
+  .board-card {
+    transition: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .issue-list .issue-rows {
+    padding: 0 var(--page-padding);
+  }
+
+  .issue-list .context-link-row:hover,
+  .issue-list .context-link-row:focus-within {
+    transform: none;
+  }
 }

@@ -20,6 +20,17 @@ export default function IssueList({ issues, onMenu }) {
 
   return (
     <div className="issue-list" onKeyDown={moveFocusWithArrows}>
+      {/* Column headings for the table layout on wide screens. Each row is read out in full, so they are visual only. */}
+      <div className="issue-table-head" aria-hidden="true">
+        <span />
+        <span>ID</span>
+        <span>Title</span>
+        <span>Type</span>
+        <span>Status</span>
+        <span>Priority</span>
+        <span>Assignee</span>
+        <span>Due</span>
+      </div>
       {groups.map(group => (
         <section key={group.value} aria-labelledby={`group-${group.value}`}>
           <h2 className="issue-group-heading" id={`group-${group.value}`}>

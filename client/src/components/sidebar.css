@@ -145,28 +145,6 @@
   padding-left: var(--space-5);
 }
 
-.sidebar-badge {
-  min-width: 18px;
-  margin-left: auto;
-  padding: 0 var(--space-1);
-  border-radius: 9px;
-  background: var(--panel);
-  color: var(--mut);
-  font-size: var(--text-small);
-  font-weight: var(--weight-medium);
-  line-height: 18px;
-  text-align: center;
-}
-
-.sidebar-dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  margin-left: auto;
-  background: var(--mut);
-  border-radius: 50%;
-}
-
 .sidebar-note {
   margin: 0;
   padding: var(--space-1) var(--space-2);

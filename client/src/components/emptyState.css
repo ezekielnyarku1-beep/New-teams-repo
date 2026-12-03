@@ -12,7 +12,6 @@
 
 @keyframes empty-fill { 0%, 100% { stroke-dashoffset: 1; } 50%, 70% { stroke-dashoffset: 0; } }
 
-@keyframes empty-drop { 0%, 100% { transform: translateY(-4px); } 50%, 70% { transform: translateY(9px); } }
 
 @keyframes empty-fan { 0%, 100% { transform: rotate(0); } 50%, 70% { transform: translate(2px,-3px) rotate(-7deg); } }
 
@@ -44,7 +43,6 @@
   .empty-panel .motion-lock { animation: empty-lock 2.5s ease-in-out infinite; }
   .empty-panel .motion-check { animation: empty-check 2.20s ease-in-out infinite; stroke-dasharray: 1; }
   .empty-panel .motion-fill { animation: empty-fill 2.35s ease-in-out infinite; stroke-dasharray: 1; }
-  .empty-panel .motion-drop { animation: empty-drop 2.50s ease-in-out infinite; }
   .empty-panel .motion-fan { animation: empty-fan 2.65s ease-in-out infinite; }
   .empty-panel .motion-write { animation: empty-write 2.80s ease-in-out infinite; }
   .empty-panel .motion-pulse { animation: empty-pulse 2.20s ease-in-out infinite; }

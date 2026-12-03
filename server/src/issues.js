@@ -90,6 +90,7 @@ export function describeChanges(before, after) {
     ['title', before.title, after.title],
     ['status', before.status, after.status],
     ['priority', before.priority, after.priority],
+    ['type', before.type, after.type],
     ['assignee', before.assignee?.name ?? null, after.assignee?.name ?? null],
     ['project', before.project?.name ?? null, after.project?.name ?? null],
     ['cycle', cycleName(before.cycle), cycleName(after.cycle)],

@@ -35,7 +35,7 @@ export async function startServer(authenticate = authenticateFromTestHeader) {
     return { status: response.status, headers: response.headers, body: text ? JSON.parse(text) : null }
   }
 
-  return { call, close: () => new Promise(resolve => server.close(resolve)) }
+  return { call, baseUrl, close: () => new Promise(resolve => server.close(resolve)) }
 }
 
 export async function resetDatabase() {
@@ -44,7 +44,7 @@ export async function resetDatabase() {
     throw new Error(`Refusing to wipe "${databaseName}". Tests only run on a database whose name ends with _test.`)
   }
   // One statement, so the wipe never stops halfway on a foreign key. Only one `npm test` can use this database at a time.
-  await prisma.$executeRaw`TRUNCATE "AuditEntry", "Notification", "IssueActivity", "Comment", "IssueBlock", "Issue",
+  await prisma.$executeRaw`TRUNCATE "AuditEntry", "Notification", "IssueActivity", "Comment", "Issue",
     "Cycle", "Project", "TeamMember", "Label", "Team", "User", "Workspace" CASCADE`
 }
 

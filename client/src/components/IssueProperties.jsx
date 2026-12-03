@@ -5,12 +5,14 @@ import LabelList from './LabelList.jsx'
 import Picker from './Picker.jsx'
 import PriorityIcon from './PriorityIcon.jsx'
 import StatusPicker from './StatusPicker.jsx'
+import TypeIcon from './TypeIcon.jsx'
 import { formatDateRange } from '../lib/format.js'
-import { priorities, priorityLabel } from '../lib/issueOptions.js'
+import { priorities, priorityLabel, typeLabel, types } from '../lib/issueOptions.js'
 import { permissionOffMessages } from '../lib/permissions.js'
 import { useAssignable, useCan, useCycles, useLabels, useProjects } from '../lib/queries.js'
 
 const priorityOptions = priorities.map(priority => ({ ...priority, icon: <PriorityIcon priority={priority.value} /> }))
+const typeOptions = types.map(type => ({ ...type, icon: <TypeIcon type={type.value} /> }))
 const noneValue = ''
 // How far along the work is. Members set it as they go, and each change shows in their activity.
 const progressLabel = value => (value === null || value === undefined ? 'Not set' : `${value}% done`)
@@ -69,6 +71,18 @@ export default function IssueProperties({ issue, onSave }) {
         <dt>Status</dt>
         <dd>
           <StatusPicker issue={issue} showLabel onChange={status => onSave({ status })} {...locked} />
+        </dd>
+        <dt>Type</dt>
+        <dd>
+          <Picker
+            label={`Type: ${typeLabel(issue.type)}`}
+            options={typeOptions}
+            value={issue.type}
+            onChange={type => onSave({ type })}
+            {...locked}
+            buttonClassName="property-button"
+            buttonContent={<><TypeIcon type={issue.type} />{typeLabel(issue.type)}</>}
+          />
         </dd>
         <dt>Priority</dt>
         <dd>

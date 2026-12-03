@@ -22,16 +22,6 @@ export function Folder() {
   )
 }
 
-export function Inbox() {
-  return (
-    <Picture>
-      <path className="wash" d="m11 51 10-20h43l10 20v13H11z" />
-      <path d="M11 51h19l4 6h17l4-6h19" />
-      <g className="motion-drop"><rect x="28" y="16" width="29" height="20" rx="3" /><path d="m29 18 13 10 14-10" /></g>
-    </Picture>
-  )
-}
-
 export function Layers() {
   return (
     <Picture>

@@ -38,6 +38,54 @@ async function request(method, path, body) {
   return data
 }
 
+// For requests that send or receive a file instead of JSON. Errors read the same as request()'s.
+async function fileRequest(method, path, { body, headers } = {}) {
+  if (!apiUrl) throw new Error('VITE_API_URL is not set. Copy client/.env.example to client/.env and restart the client.')
+  const token = await getAccessToken()
+  if (!token) throw failure('Sign in to continue.', 401)
+  let response
+  try {
+    response = await fetch(`${apiUrl}${path}`, { method, body, headers: { Authorization: `Bearer ${token}`, ...headers } })
+  } catch (error) {
+    throw new Error("Can't reach the server. Check that it is running, then try again.", { cause: error })
+  }
+  if (response.status === 401) forgetAccessToken()
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+    const tooBig = response.status === 413 && 'The file is too large. Files can be at most 4 MB.'
+    throw failure(data?.error && !tooBig ? data.error : tooBig || `The server answered with an error (${response.status}). Try again.`, response.status)
+  }
+  return response
+}
+
+export const maxAttachmentBytes = 4 * 1024 * 1024
+
+// Always sent as application/octet-stream, so the server's JSON reader never touches the file; the real type and the
+// name travel in headers.
+export async function uploadAttachment(identifier, file) {
+  if (file.size > maxAttachmentBytes) throw failure('The file is too large. Files can be at most 4 MB.', 413)
+  const response = await fileRequest('POST', `/api/issues/${encodeURIComponent(identifier)}/attachments`, {
+    body: file,
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'X-File-Name': encodeURIComponent(file.name),
+      'X-File-Type': file.type || 'application/octet-stream',
+    },
+  })
+  return response.json()
+}
+
+// Downloads go through fetch so the sign-in token is sent, then the browser saves the file under its own name.
+export async function downloadAttachment(identifier, attachment) {
+  const response = await fileRequest('GET', `/api/issues/${encodeURIComponent(identifier)}/attachments/${encodeURIComponent(attachment.id)}`)
+  const url = URL.createObjectURL(await response.blob())
+  const link = Object.assign(document.createElement('a'), { href: url, download: attachment.name })
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
+
 function toQueryString(filters) {
   const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value))
   return params.size ? `?${params}` : ''
@@ -57,8 +105,6 @@ export const getProjects = filters => request('GET', `/api/projects${toQueryStri
 export const getProject = id => request('GET', `/api/projects/${encode(id)}`)
 export const getIssues = filters => request('GET', `/api/issues${toQueryString(filters)}`)
 export const getIssue = identifier => request('GET', `/api/issues/${encode(identifier)}`)
-export const addBlocker = (identifier, blocker) => request('POST', `/api/issues/${encode(identifier)}/blocked-by`, { identifier: blocker })
-export const removeBlocker = (identifier, blocker) => request('DELETE', `/api/issues/${encode(identifier)}/blocked-by/${encode(blocker)}`)
 export const createIssue = fields => request('POST', '/api/issues', fields)
 export const updateIssue = (identifier, changes) => request('PATCH', `/api/issues/${encode(identifier)}`, changes)
 export const deleteIssue = identifier => request('DELETE', `/api/issues/${encode(identifier)}`)
@@ -76,9 +122,6 @@ export const getUsers = () => request('GET', '/api/users')
 export const updateUserRole = (id, role) => request('PATCH', `/api/users/${encode(id)}`, { role })
 export const getWorkspace = () => request('GET', '/api/workspace')
 export const updateWorkspace = name => request('PATCH', '/api/workspace', { name })
-export const getNotifications = () => request('GET', '/api/notifications')
-export const markNotification = (id, read) => request('PATCH', `/api/notifications/${encode(id)}`, { read })
-export const markAllNotificationsRead = () => request('POST', '/api/notifications/read-all')
 export const editComment = (identifier, commentId, body) => request('PATCH', `/api/issues/${encode(identifier)}/comments/${encode(commentId)}`, { body })
 export const deleteComment = (identifier, commentId) => request('DELETE', `/api/issues/${encode(identifier)}/comments/${encode(commentId)}`)
 export const deleteLabel = id => request('DELETE', `/api/labels/${encode(id)}`)
@@ -92,3 +135,6 @@ export const getArchived = () => request('GET', '/api/admin/archived')
 export const getAuditLog = () => request('GET', '/api/admin/audit')
 
 export const updatePermissions = (id, fields) => request('PATCH', `/api/users/${encode(id)}/permissions`, fields)
+export const addLink = (identifier, link) => request('POST', `/api/issues/${encode(identifier)}/links`, link)
+export const removeLink = (identifier, linkId) => request('DELETE', `/api/issues/${encode(identifier)}/links/${encode(linkId)}`)
+export const removeAttachment = (identifier, attachmentId) => request('DELETE', `/api/issues/${encode(identifier)}/attachments/${encode(attachmentId)}`)
