@@ -21,6 +21,22 @@ const cardClass = (base, issue, ...extra) => [base, isClosedSubIssue(issue.statu
 const subCount = issue => issue.subIssues?.total ?? issue.subIssueCount ?? 0
 const groupId = id => `tree-group-${id}`
 
+// Placeholder cards while the issues load, in the tree's own layout.
+export function TreeSkeleton({ label }) {
+  return (
+    <div className="project-tree tree-skeleton" role="status" aria-label={label}>
+      <div className="tree-issues">
+        {Array.from({ length: 5 }, (_, index) => (
+          <div key={index} className="tree-row">
+            <div className="tree-issue"><span className="skeleton skeleton-line tree-skeleton-line" style={{ width: `${60 - index * 6}%` }} /></div>
+          </div>
+        ))}
+      </div>
+      <div className="tree-project-wrap"><div className="tree-project"><span className="skeleton skeleton-line" /><span className="skeleton skeleton-line" /></div></div>
+    </div>
+  )
+}
+
 // The parts every tree item shares: tree roles for screen readers, and the data the arrow keys move by.
 const itemProps = ({ issue, level, parentId, expandable, open }) => ({
   role: 'treeitem',
@@ -149,29 +165,45 @@ const IssueCard = memo(function IssueCard({ issue, compact, open, onRegister, on
   )
 })
 
-function ProjectCard({ project, issues, cardRef }) {
+// The card at the root of the tree: what the issues belong to, how far along they are, and a few facts about it.
+function RootCard({ label, name, issues, cardRef, children }) {
   const progress = useMemo(() => subIssueProgress(issues), [issues])
   return (
     <div ref={cardRef} className="tree-project">
-      <span className="tree-project-label">Project</span>
-      <span className="tree-project-name">{project.name}</span>
+      <span className="tree-project-label">{label}</span>
+      <span className="tree-project-name">{name}</span>
       <div className="tree-project-progress">
         <ProgressRing done={progress.donePercent} size={22} showLabel={false} />
         <span><strong>{progress.done} of {progress.total}</strong> issues done</span>
       </div>
-      <dl className="tree-project-facts">
-        <dt>Lead</dt>
-        <dd>{project.owner ? <><Avatar name={project.owner.name} />{project.owner.name}</> : 'No lead'}</dd>
-        <dt>Team</dt>
-        <dd>{project.team.name}</dd>
-        <dt>Start</dt>
-        <dd>{project.startDate ? formatDateWithYear(project.startDate) : 'Not set'}</dd>
-        <dt>Target</dt>
-        <dd>{project.targetDate ? formatDateWithYear(project.targetDate) : 'No target date'}</dd>
-      </dl>
+      <dl className="tree-project-facts">{children}</dl>
     </div>
   )
 }
+
+const projectFacts = project => (
+  <>
+    <dt>Lead</dt>
+    <dd>{project.owner ? <><Avatar name={project.owner.name} />{project.owner.name}</> : 'No lead'}</dd>
+    <dt>Team</dt>
+    <dd>{project.team.name}</dd>
+    <dt>Start</dt>
+    <dd>{project.startDate ? formatDateWithYear(project.startDate) : 'Not set'}</dd>
+    <dt>Target</dt>
+    <dd>{project.targetDate ? formatDateWithYear(project.targetDate) : 'No target date'}</dd>
+  </>
+)
+
+const teamFacts = team => (
+  <>
+    <dt>Key</dt>
+    <dd>{team.key}</dd>
+    <dt>Members</dt>
+    <dd>{team.members?.length ?? 0}</dd>
+    <dt>Cycles</dt>
+    <dd>{!team.cycleWeeks ? 'Off' : team.cycleWeeks === 1 ? 'Every week' : `Every ${team.cycleWeeks} weeks`}</dd>
+  </>
+)
 
 // Arrow keys move through the tree like a file tree: up and down between items, right opens (or steps into) an item,
 // left closes it (or steps back to its parent), Home and End jump to the first and last items.
@@ -197,10 +229,13 @@ function moveInTree(event) {
   }
 }
 
-// The project as a tree map, growing from right to left: the Project card on the right, its issues in the middle, and
+// A project's or a team's issues as a tree map, growing from right to left: the Project (or Team) card on the right, its
+// issues in the middle, and
 // an opened issue's sub-issues on its left (indented under it on narrower screens). The lines reuse the sub-issue
 // diagram's ConnectorLines. `issues` are the ones shown (after filters); `allIssues` count towards progress.
-export default function ProjectTree({ project, issues, allIssues = issues }) {
+export default function ProjectTree({ project, team, issues, allIssues = issues }) {
+  const owner = project ?? team
+  const teamKey = project ? project.team.key : team.key
   const { openCreateIssue, showToast } = useShell()
   const canCreate = useCan('create')
   const [openIds, setOpenIds] = useState(() => new Set())
@@ -217,7 +252,7 @@ export default function ProjectTree({ project, issues, allIssues = issues }) {
     else cardRefs.current.delete(id)
   }, [])
 
-  // An issue whose parent is not in this project still belongs here, so it shows as one of the project's issues.
+  // An issue whose parent is not in this list still belongs here, so it shows as one of the top-level issues.
   const topLevel = useMemo(() => {
     const ids = new Set(issues.map(issue => issue.id))
     return sortSubIssues(issues.filter(issue => !issue.parent || !ids.has(issue.parent.id)))
@@ -261,9 +296,10 @@ export default function ProjectTree({ project, issues, allIssues = issues }) {
 
   if (!issues.length) {
     return (
-      <EmptyState illustration={Folder} title="No issues in this project yet" description={project.archivedAt ? 'This project is archived. Restore it in Settings to add issues.' : 'Issues you add to this project appear here as a tree.'}>
-        {!project.archivedAt && canCreate && (
-          <button type="button" className="button is-primary" onClick={() => openCreateIssue(project.team.key)}>Add issue</button>
+      <EmptyState illustration={Folder} title={`No issues in this ${project ? 'project' : 'team'} yet`}
+        description={owner.archivedAt ? 'This project is archived. Restore it in Settings to add issues.' : `Issues you add to this ${project ? 'project' : 'team'} appear here as a tree.`}>
+        {!owner.archivedAt && canCreate && (
+          <button type="button" className="button is-primary" onClick={() => openCreateIssue(teamKey)}>Add issue</button>
         )}
       </EmptyState>
     )
@@ -274,7 +310,7 @@ export default function ProjectTree({ project, issues, allIssues = issues }) {
 
   return (
     <div ref={treeRef} className="project-tree">
-      <div ref={issuesRef} className="tree-issues" role="tree" aria-label={`Issues in ${project.name}`} onKeyDown={moveInTree}>
+      <div ref={issuesRef} className="tree-issues" role="tree" aria-label={`Issues in ${owner.name}`} onKeyDown={moveInTree}>
         {visible.map(issue => {
           const open = openIds.has(issue.id)
           return (
@@ -299,7 +335,9 @@ export default function ProjectTree({ project, issues, allIssues = issues }) {
       </div>
 
       <div className="tree-project-wrap">
-        <ProjectCard project={project} issues={allIssues} cardRef={projectRef} />
+        <RootCard label={project ? 'Project' : 'Team'} name={owner.name} issues={allIssues} cardRef={projectRef}>
+          {project ? projectFacts(project) : teamFacts(team)}
+        </RootCard>
       </div>
 
       <ConnectorLines diagramRef={treeRef} parentRef={projectRef} cardRefs={cardRefs} visibleIds={visibleIds} hoveredId={mainHover} className="tree-main-lines" />

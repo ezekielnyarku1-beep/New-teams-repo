@@ -1,6 +1,7 @@
 import { useParams } from 'react-router'
 import CycleSummary from '../components/CycleSummary.jsx'
 import IssuesView from '../components/IssuesView.jsx'
+import ProjectTree, { TreeSkeleton } from '../components/ProjectTree.jsx'
 import QueryState from '../components/QueryState.jsx'
 import { useCycles, useTeam } from '../lib/queries.js'
 
@@ -23,6 +24,8 @@ export default function TeamIssuesPage() {
           filters={{ team: data.key }}
           teamKey={data.key}
           summary={<TeamCycle team={data} />}
+          tree={(visible, all) => <ProjectTree team={data} issues={visible} allIssues={all} />}
+          treeSkeleton={<TreeSkeleton label="Loading the team's issues" />}
         />
       )}
     </QueryState>
