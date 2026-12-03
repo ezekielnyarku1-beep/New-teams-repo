@@ -19,8 +19,9 @@ function issueFromLists(identifier) {
   return undefined
 }
 
-// The full issue, from the cache when it is there (for menus that need more than a list shows).
-export const fetchIssue = identifier => queryClient.fetchQuery(issueQuery(identifier))
+// The full issue, from the cache when it is there (for menus that need more than a list shows). A cached copy is
+// returned as is (an open useIssue refreshes it), so a failed refresh never closes a menu already showing it.
+export const fetchIssue = identifier => queryClient.ensureQueryData(issueQuery(identifier))
 
 export function prefetchIssue(identifier) {
   const teamKey = identifier.split('-')[0]
@@ -72,7 +73,7 @@ export const useProject = id => useQuery({ queryKey: ['project', id], queryFn: (
 export const useIssues = filters => useQuery(issuesQuery(filters))
 // Up to 20 issues matching the text, searched on the server, so the search menu never downloads every issue.
 export const useIssueSearch = text => useQuery({ ...issuesQuery({ search: text }), enabled: Boolean(text), placeholderData: keepPreviousData })
-export const useIssue = identifier => useQuery({ ...issueQuery(identifier), placeholderData: () => issueFromLists(identifier) })
+export const useIssue = (identifier, options) => useQuery({ ...issueQuery(identifier), placeholderData: () => issueFromLists(identifier), ...options })
 export const useLabels = () => useQuery(labelsQuery)
 export const useUsers = () => useQuery({ queryKey: ['users'], queryFn: api.getUsers })
 export const useWorkspace = () => useQuery({ queryKey: ['workspace'], queryFn: api.getWorkspace })

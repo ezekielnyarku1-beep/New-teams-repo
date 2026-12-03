@@ -2,13 +2,16 @@ import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo
 import { Link2, Plus, Search, X } from 'lucide-react'
 import Avatar from './Avatar.jsx'
 import CreateIssueDialog from './CreateIssueDialog.jsx'
+import IssueContextMenu from './IssueContextMenu.jsx'
 import IssueLink from './IssueLink.jsx'
 import PriorityIcon from './PriorityIcon.jsx'
 import ProgressRing from './ProgressRing.jsx'
 import StatusIcon from './StatusIcon.jsx'
 import { iconProps } from '../lib/icons.js'
 import { statusLabel } from '../lib/issueOptions.js'
-import { useCan, useIssues, useUpdateIssue } from '../lib/queries.js'
+import { fetchIssue, useCan, useIssue, useIssues, useUpdateIssue } from '../lib/queries.js'
+import { useCancelPendingMenu, useIssueMenu } from '../lib/useIssueMenu.js'
+import { useShell } from '../lib/shellContext.js'
 import {
   buildConnectorPaths,
   isClosedSubIssue,
@@ -19,7 +22,7 @@ import {
 import './subIssues.css'
 
 // Memoised: a card re-renders only when its own sub-issue, size or ref changes, not when another card is hovered.
-const SubIssueCard = memo(function SubIssueCard({ child, compact, onRegister, onHover }) {
+const SubIssueCard = memo(function SubIssueCard({ child, compact, onRegister, onHover, onMenu }) {
   const cardRef = useCallback(element => onRegister(child.id, element), [onRegister, child.id])
   const closed = isClosedSubIssue(child.status)
   const className = [
@@ -37,6 +40,7 @@ const SubIssueCard = memo(function SubIssueCard({ child, compact, onRegister, on
       onMouseLeave={() => onHover(null)}
       onFocus={() => onHover(child.id)}
       onBlur={() => onHover(null)}
+      onContextMenu={event => onMenu(child, event)}
     >
       {compact ? (
         <>
@@ -233,6 +237,26 @@ export default function IssueRelations({ issue }) {
   const diagramRef = useRef(null)
   const parentRef = useRef(null)
   const cardRefs = useRef(new Map())
+
+  // Right-click on a sub-issue opens the usual issue menu. The cards only carry a summary of each sub-issue, so the
+  // full issue is loaded first (from the cache when it is there); the menu appears as soon as it has it. It is read
+  // from the query cache, so a change made in the open menu (such as a label toggle) shows in it straight away.
+  const shell = useShell()
+  const { anchor, openIssueMenu, closeIssueMenu, closeIssueMenuFor } = useIssueMenu()
+  const menuQuery = useIssue(anchor?.identifier, { enabled: Boolean(anchor) })
+  const menuIssue = anchor && !menuQuery.isPlaceholderData ? menuQuery.data : undefined
+  useCancelPendingMenu(anchor, Boolean(menuIssue), closeIssueMenu)
+  const menuHandler = useRef(null)
+  useEffect(() => {
+    menuHandler.current = (child, event) => {
+      openIssueMenu(child, event)
+      fetchIssue(child.identifier).catch(() => {
+        if (closeIssueMenuFor(child.identifier)) shell?.showToast(`Could not load ${child.identifier}. Try again.`)
+      })
+    }
+  })
+  const openMenu = useCallback((child, event) => menuHandler.current?.(child, event), [])
+
   // Stable, so cards that did not change are not re-rendered or re-attached.
   const registerCard = useCallback((id, element) => {
     if (element) cardRefs.current.set(id, element)
@@ -260,7 +284,7 @@ export default function IssueRelations({ issue }) {
         <div ref={diagramRef} className="subissues-diagram">
           <div className="subissues-list">
             {visible.map(child => (
-              <SubIssueCard key={child.id} child={child} compact={isCompact} onRegister={registerCard} onHover={setHoveredId} />
+              <SubIssueCard key={child.id} child={child} compact={isCompact} onRegister={registerCard} onHover={setHoveredId} onMenu={openMenu} />
             ))}
           </div>
 
@@ -314,6 +338,11 @@ export default function IssueRelations({ issue }) {
           childrenIds={childrenIds}
           onClose={() => setLinking(false)}
         />
+      )}
+
+      {menuIssue && (
+        <IssueContextMenu key={`${menuIssue.identifier}-${anchor.x}-${anchor.y}`} issue={menuIssue} x={anchor.x} y={anchor.y}
+          trigger={anchor.trigger} onClose={closeIssueMenu} />
       )}
 
       {creating && (

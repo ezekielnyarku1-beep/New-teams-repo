@@ -4,6 +4,7 @@ import { ChevronDown, LogOut, Settings, UserPlus } from 'lucide-react'
 import Avatar from './Avatar.jsx'
 import Popover from './Popover.jsx'
 import { iconProps } from '../lib/icons.js'
+import { roleNames } from '../lib/permissions.js'
 import { signOut } from '../lib/auth.js'
 import { useFormAction } from '../lib/useFormAction.js'
 import './accountMenu.css'
@@ -96,7 +97,10 @@ export default function AccountMenu({ me }) {
       buttonContent={
         <>
           <Avatar name={me.name} />
-          <span className="account-button-name">{me.name}</span>
+          <span className="account-button-who">
+            <span className="account-button-name">{me.name}</span>
+            {roleNames[me.role] && <span className="account-button-role">{roleNames[me.role]}</span>}
+          </span>
           <ChevronDown {...iconProps} />
         </>
       }

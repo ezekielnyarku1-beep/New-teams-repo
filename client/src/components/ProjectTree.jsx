@@ -13,7 +13,7 @@ import { iconProps } from '../lib/icons.js'
 import { statusLabel } from '../lib/issueOptions.js'
 import { fetchIssue, useCan, useIssue } from '../lib/queries.js'
 import { isClosedSubIssue, sliceSubIssues, sortSubIssues, subIssueProgress } from '../lib/subIssues.js'
-import { useIssueMenu } from '../lib/useIssueMenu.js'
+import { useCancelPendingMenu, useIssueMenu } from '../lib/useIssueMenu.js'
 import { useShell } from '../lib/shellContext.js'
 import './projectTree.css'
 
@@ -201,13 +201,12 @@ function moveInTree(event) {
 // an opened issue's sub-issues on its left (indented under it on narrower screens). The lines reuse the sub-issue
 // diagram's ConnectorLines. `issues` are the ones shown (after filters); `allIssues` count towards progress.
 export default function ProjectTree({ project, issues, allIssues = issues }) {
-  const { openCreateIssue } = useShell()
+  const { openCreateIssue, showToast } = useShell()
   const canCreate = useCan('create')
   const [openIds, setOpenIds] = useState(() => new Set())
   const [expanded, setExpanded] = useState(false)
   const [hovered, setHovered] = useState(null)
   const [branchIds, setBranchIds] = useState(() => new Map())
-  const [fullIssues, setFullIssues] = useState(() => new Map())
   const treeRef = useRef(null)
   const issuesRef = useRef(null)
   const projectRef = useRef(null)
@@ -227,15 +226,22 @@ export default function ProjectTree({ project, issues, allIssues = issues }) {
   const visibleKey = visible.map(issue => issue.id).join(',')
   const visibleIds = useMemo(() => (visibleKey ? visibleKey.split(',') : []), [visibleKey])
 
-  // The menu needs the full issue: project issues have it; for a sub-issue it is loaded on right-click.
-  const menuIssues = useMemo(() => [...issues, ...fullIssues.values()], [issues, fullIssues])
-  const { issue: menuIssue, anchor, openIssueMenu, closeIssueMenu } = useIssueMenu(menuIssues)
+  // The menu needs the full issue: project issues have it, kept up to date by their list. A sub-issue is loaded on
+  // right-click and read from the query cache, so the menu never acts on stale fields such as labels or status, even
+  // after a change made in the open menu (such as a label toggle).
+  const { anchor, openIssueMenu, closeIssueMenu, closeIssueMenuFor } = useIssueMenu()
+  const projectMenuIssue = anchor ? issues.find(item => item.identifier === anchor.identifier) : undefined
+  const subMenuQuery = useIssue(anchor?.identifier, { enabled: Boolean(anchor) && !projectMenuIssue })
+  const menuIssue = projectMenuIssue ?? (anchor && !subMenuQuery.isPlaceholderData ? subMenuQuery.data : undefined)
+  useCancelPendingMenu(anchor, Boolean(menuIssue), closeIssueMenu)
   const menuHandler = useRef(null)
   useEffect(() => {
     menuHandler.current = (issue, event) => {
       openIssueMenu(issue, event)
-      if (!issues.some(item => item.id === issue.id) && !fullIssues.has(issue.id)) {
-        fetchIssue(issue.identifier).then(full => setFullIssues(current => new Map(current).set(issue.id, full)), () => {})
+      if (!issues.some(item => item.id === issue.id)) {
+        fetchIssue(issue.identifier).catch(() => {
+          if (closeIssueMenuFor(issue.identifier)) showToast(`Could not load ${issue.identifier}. Try again.`)
+        })
       }
     }
   })

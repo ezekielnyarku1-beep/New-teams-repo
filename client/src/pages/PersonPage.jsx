@@ -11,13 +11,13 @@ import StatRing from '../components/StatRing.jsx'
 import { dayHeading, describeChange, groupByDay, startOfFeed } from '../lib/activityText.js'
 import { countOf, localDay } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
+import { roleNames } from '../lib/permissions.js'
 import { useLiveActivity, useMe, usePerson } from '../lib/queries.js'
 import './activity.css'
 
 const issueMark = '\u0000'
 const isCompleted = event => event.field === 'status' && event.toValue === 'DONE'
 const isComment = event => event.kind === 'commented'
-const roleNames = { SUPER_ADMIN: 'Super admin', ADMIN: 'Admin', MEMBER: 'Member' }
 // `count` names the server total for each filter, which covers the whole period even past the 500 events sent.
 const filters = [
   { id: 'all', label: 'All activity', count: 'actions', matches: () => true },

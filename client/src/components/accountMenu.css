@@ -31,6 +31,21 @@
   background: var(--hover);
 }
 
+.account-button-who {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.account-button-role {
+  overflow: hidden;
+  color: var(--mut);
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .account-button-name {
   min-width: 0;
   overflow: hidden;
