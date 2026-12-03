@@ -4,6 +4,7 @@ import { useOutletContext } from 'react-router'
 import QueryState from '../../components/QueryState.jsx'
 import { appearances, getAppearance, changeAppearance as switchAppearance } from '../../lib/appearance.js'
 import { useMe, useUpdateMyName } from '../../lib/queries.js'
+import { roleNames } from '../../lib/permissions.js'
 
 function Preferences() {
   const [appearance, setAppearance] = useState(getAppearance)
@@ -96,7 +97,7 @@ function Profile() {
                 </div>
                 <div className="settings-row settings-pair">
                   <dt><strong>Role</strong><span className="settings-description">Your access level in this workspace.</span></dt>
-                  <dd>{user.role === 'SUPER_ADMIN' ? 'Super admin' : user.role === 'ADMIN' ? 'Admin' : 'Member'}</dd>
+                  <dd>{roleNames[user.role] ?? roleNames.MEMBER}</dd>
                 </div>
               </dl>
               </>

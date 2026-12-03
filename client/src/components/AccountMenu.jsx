@@ -98,7 +98,7 @@ export default function AccountMenu({ me }) {
         <>
           <Avatar name={me.name} />
           <span className="account-button-who">
-            <span className="account-button-name">{me.name}</span>
+            <span className="account-button-name" title={me.name}>{me.name}</span>
             {roleNames[me.role] && <span className="account-button-role">{roleNames[me.role]}</span>}
           </span>
           <ChevronDown {...iconProps} />

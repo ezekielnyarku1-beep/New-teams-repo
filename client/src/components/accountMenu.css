@@ -31,26 +31,30 @@
   background: var(--hover);
 }
 
+/* Name over role: a small gap between the two lines, and room above and below them inside the button. */
 .account-button-who {
   display: grid;
+  gap: calc(var(--space-1) / 2);
   min-width: 0;
+  padding-block: var(--space-1);
   line-height: 1.2;
 }
 
-.account-button-role {
+.account-button > .avatar {
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+.account-button-who > * {
   overflow: hidden;
-  color: var(--mut);
-  font-size: var(--text-small);
-  font-weight: var(--weight-regular);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.account-button-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.account-button-role {
+  color: var(--mut);
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
 }
 
 .account-button > svg {

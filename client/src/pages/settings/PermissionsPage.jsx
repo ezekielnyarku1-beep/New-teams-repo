@@ -8,6 +8,7 @@ import { People } from '../../components/EmptyPictures.jsx'
 import QueryState from '../../components/QueryState.jsx'
 import StatRing from '../../components/StatRing.jsx'
 import { useMe, useUpdatePermissions, useUsers } from '../../lib/queries.js'
+import { roleNames } from '../../lib/permissions.js'
 import './permissions.css'
 
 // What a member can do. Admins can always do everything, so only members get switches.
@@ -213,7 +214,7 @@ function PeopleLists({ users, meId }) {
                 <li key={user.id}>
                   <Avatar name={user.name} />
                   <span className="permission-name">{user.name}{user.id === meId && <span className="muted"> (you)</span>}</span>
-                  <span className="permission-admin-badge"><LockKeyhole size={11} aria-hidden="true" />{user.role === 'SUPER_ADMIN' ? 'Super admin' : 'Admin'}</span>
+                  <span className="permission-admin-badge"><LockKeyhole size={11} aria-hidden="true" />{roleNames[user.role]}</span>
                 </li>
               ))}
             </ul>
