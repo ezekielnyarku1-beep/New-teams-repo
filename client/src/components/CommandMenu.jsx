@@ -5,7 +5,8 @@ import { useEffect, useId, useState } from 'react'
 import { useNavigate } from 'react-router'
 import Dialog from './Dialog.jsx'
 import Skeleton from './Skeleton.jsx'
-import { useCan, useIssueSearch, useProjects, useTeams } from '../lib/queries.js'
+import { canOpen } from '../lib/permissions.js'
+import { useCan, useIssueSearch, useMe, useProjects, useTeams } from '../lib/queries.js'
 import { useShell } from '../lib/shellContext.js'
 
 export default function CommandMenu({ onClose }) {
@@ -13,6 +14,7 @@ export default function CommandMenu({ onClose }) {
   const navigate = useNavigate()
   const { openCreateIssue } = useShell()
   const canCreate = useCan('create')
+  const me = useMe().data
   const [text, setText] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const teams = useTeams()
@@ -29,12 +31,13 @@ export default function CommandMenu({ onClose }) {
 
   const commands = [
     ...(canCreate ? [{ id: 'create', group: 'Action', label: 'Create issue', run: () => openCreateIssue() }] : []),
-    { id: 'my-issues', group: 'Go to', label: 'My issues', run: () => navigate('/my-issues') },
-    { id: 'projects', group: 'Go to', label: 'Projects', run: () => navigate('/projects') },
-    ...(teams.data ?? []).map(team => ({
+    // Only pages this person's role lets them open.
+    ...(canOpen(me, 'issues') ? [{ id: 'my-issues', group: 'Go to', label: 'My issues', run: () => navigate('/my-issues') }] : []),
+    ...(canOpen(me, 'projects') ? [{ id: 'projects', group: 'Go to', label: 'Projects', run: () => navigate('/projects') }] : []),
+    ...(canOpen(me, 'issues') ? teams.data ?? [] : []).map(team => ({
       id: `team-${team.key}`, group: 'Team', label: team.name, hint: team.key, run: () => navigate(`/team/${team.key}`),
     })),
-    ...(projects.data ?? []).map(project => ({
+    ...(canOpen(me, 'projects') ? projects.data ?? [] : []).map(project => ({
       id: `project-${project.id}`, group: 'Project', label: project.name, progress: project.progress, hint: project.team.key, run: () => navigate(`/projects/${project.id}`),
     })),
     ...(issueTerm ? issues.data ?? [] : []).map(issue => ({

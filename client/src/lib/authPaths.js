@@ -1,7 +1,8 @@
 // Auth helpers with no Neon client, so they can be tested with plain Node.
 
+// Anywhere unsafe goes to /, which sends each person to the first page their role lets them open.
 export function safeRedirectPath(value) {
-  return value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\') ? value : '/overview'
+  return value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\') ? value : '/'
 }
 
 export const verifyEmailPath = (email, codeSent = false) =>

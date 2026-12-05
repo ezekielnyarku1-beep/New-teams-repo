@@ -2,7 +2,7 @@ import { enforcePermissions } from './permissions.js'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
-import { rejectDeactivated } from './access.js'
+import { loadAccessRole, rejectDeactivated } from './access.js'
 import { createWriteLimiter } from './rateLimit.js'
 import { adminRouter } from './routes/admin.js'
 import { errorHandler, notFoundHandler } from './errors.js'
@@ -14,6 +14,7 @@ import { notificationsRouter } from './routes/notifications.js'
 import { activityRouter } from './routes/activity.js'
 import { peopleRouter } from './routes/people.js'
 import { projectsRouter } from './routes/projects.js'
+import { rolesRouter } from './routes/roles.js'
 import { teamsRouter } from './routes/teams.js'
 import { usersRouter } from './routes/users.js'
 import { workspaceRouter } from './routes/workspace.js'
@@ -28,8 +29,9 @@ export function createApp({ clientOrigin, authenticate, writeLimiter = createWri
     response.json({ status: 'ok' })
   })
 
-  app.use('/api', express.json({ limit: '100kb' }), authenticate, rejectDeactivated, writeLimiter, enforcePermissions)
+  app.use('/api', express.json({ limit: '100kb' }), authenticate, rejectDeactivated, loadAccessRole, writeLimiter, enforcePermissions)
   app.use('/api/me', meRouter)
+  app.use('/api/roles', rolesRouter)
   app.use('/api/teams', teamsRouter)
   app.use('/api/projects', projectsRouter)
   app.use('/api/issues', issuesRouter)

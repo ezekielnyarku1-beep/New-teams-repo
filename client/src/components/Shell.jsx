@@ -7,8 +7,8 @@ import Sidebar from './Sidebar.jsx'
 import Toast from './Toast.jsx'
 import IssueCreatedToast from './IssueCreatedToast.jsx'
 import { recall, remember } from '../lib/pageMemory.js'
-import { permissionOffMessages } from '../lib/permissions.js'
-import { useCan } from '../lib/queries.js'
+import { canOpen, lockedReason } from '../lib/permissions.js'
+import { useCan, useMe } from '../lib/queries.js'
 import { ShellContext } from '../lib/shellContext.js'
 
 const isTypingIn = target =>
@@ -60,28 +60,32 @@ export default function Shell() {
   // On My issues a new issue starts assigned to you, so it shows up in the list you made it from.
   const onMyIssues = Boolean(matchPath('/my-issues', pathname))
 
+  const me = useMe().data
   const canCreate = useCan('create')
-  // With creating turned off (buttons are hidden then), the C shortcut explains why instead of opening a form the server would refuse.
+  const canSearch = canOpen(me, 'work')
+  // With creating turned off (buttons are hidden then), the C shortcut explains why instead of opening a form the server
+  // would refuse. Someone whose role shows no issues at all gets no shortcuts.
   const openCreateIssue = useCallback(
     (teamKey, cycleId = null) => {
-      if (!canCreate) return setToast({ message: permissionOffMessages.create, id: crypto.randomUUID() })
+      if (!canSearch) return
+      if (!canCreate) return setToast({ message: lockedReason(me, 'create'), id: crypto.randomUUID() })
       setCreateIssue({ open: true, id: crypto.randomUUID(), teamKey: teamKey ?? pageTeamKey, cycleId, projectId: pageProjectId, assignToMe: onMyIssues })
     },
-    [canCreate, pageTeamKey, pageProjectId, onMyIssues],
+    [canSearch, canCreate, me, pageTeamKey, pageProjectId, onMyIssues],
   )
   const shell = useMemo(() => ({
     openCreateIssue,
-    openCommandMenu: () => setCommandMenuOpen(true),
+    openCommandMenu: () => setCommandMenuOpen(canSearch),
     showToast: message => setToast({ message, id: crypto.randomUUID() }),
     showIssueCreated: issue => setCreatedIssue(issue),
-  }), [openCreateIssue])
+  }), [openCreateIssue, canSearch])
 
   useEffect(() => {
     function handleShortcut(event) {
       if (document.querySelector('dialog[open]')) return
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        setCommandMenuOpen(true)
+        setCommandMenuOpen(canSearch)
         return
       }
       const plainC = event.key.toLowerCase() === 'c' && !event.ctrlKey && !event.metaKey && !event.altKey
@@ -92,7 +96,7 @@ export default function Shell() {
     }
     document.addEventListener('keydown', handleShortcut)
     return () => document.removeEventListener('keydown', handleShortcut)
-  }, [openCreateIssue])
+  }, [openCreateIssue, canSearch])
 
   useScrollMemory()
 

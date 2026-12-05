@@ -18,15 +18,19 @@ export function readSince(value, fallback) {
 }
 
 // Work in the given teams, including work on issues that were deleted later (their rows keep the team they were in).
-export const inTeams = teamWhere => ({ OR: [{ issue: { team: teamWhere } }, { issueId: null, team: teamWhere }] })
+// With `projectIds`, for a viewer whose role limits them to those projects: only work on issues in them. Deleted issues
+// are left out then, since nothing records which project they were in.
+export const inTeams = (teamWhere, projectIds = null) => (projectIds
+  ? { issue: { team: teamWhere, projectId: { in: projectIds } } }
+  : { OR: [{ issue: { team: teamWhere } }, { issueId: null, team: teamWhere }] })
 
 // The issue an entry is about. A deleted issue is described from what was saved when it was deleted.
 const issueRef = entry => (entry.issue
   ? { identifier: `${entry.issue.team.key}-${entry.issue.number}`, title: entry.issue.title, status: entry.issue.status, deleted: false }
   : { identifier: entry.issueKey, title: entry.issueTitle, status: null, deleted: true })
 
-export async function loadFeed({ userId, teamWhere, since, limit = 500 }) {
-  const scope = inTeams(teamWhere)
+export async function loadFeed({ userId, teamWhere, projectIds = null, since, limit = 500 }) {
+  const scope = inTeams(teamWhere, projectIds)
   const [activities, comments] = await Promise.all([
     prisma.issueActivity.findMany({
       where: { actorId: userId, createdAt: { gte: since }, ...scope },
@@ -65,13 +69,13 @@ export async function loadFeed({ userId, teamWhere, since, limit = 500 }) {
 
 // True totals for the same period as loadFeed, which stops at `limit` events. Without these, a busy member's page would
 // show the cap (500) as their number of actions.
-export async function countFeed({ userId, teamWhere, since }) {
-  const activityWhere = { actorId: userId, createdAt: { gte: since }, ...inTeams(teamWhere) }
+export async function countFeed({ userId, teamWhere, projectIds = null, since }) {
+  const activityWhere = { actorId: userId, createdAt: { gte: since }, ...inTeams(teamWhere, projectIds) }
   const [activities, completed, created, comments] = await Promise.all([
     prisma.issueActivity.count({ where: activityWhere }),
     prisma.issueActivity.count({ where: { ...activityWhere, field: 'status', toValue: 'DONE' } }),
     prisma.issueActivity.count({ where: { ...activityWhere, field: null } }),
-    prisma.comment.count({ where: { authorId: userId, createdAt: { gte: since }, ...inTeams(teamWhere) } }),
+    prisma.comment.count({ where: { authorId: userId, createdAt: { gte: since }, ...inTeams(teamWhere, projectIds) } }),
   ])
   return { actions: activities + comments, completed, created, comments, updates: activities - completed }
 }

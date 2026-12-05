@@ -45,7 +45,8 @@ export function prefetchPage(path) {
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: api.getMe })
 // Whether the signed-in person may create, edit, assign or delete (see lib/permissions.js).
 export const useCan = key => canUse(useMe().data, key)
-export const useTeams = () => useQuery({ queryKey: ['teams'], queryFn: api.getTeams })
+// `enabled` is false for someone whose role shows no teams, so nothing asks the server for what it would refuse.
+export const useTeams = (enabled = true) => useQuery({ queryKey: ['teams'], queryFn: api.getTeams, enabled })
 export const useTeam = key => useQuery(teamQuery(key))
 export const useCycles = (key, enabled = true) => useQuery({ queryKey: ['cycles', key], queryFn: () => api.getCycles(key), enabled })
 export const usePerson = (id, since) => useQuery({ queryKey: ['person', id, since], queryFn: () => api.getPerson(id, since), enabled: Boolean(id), refetchInterval: 60000 })
@@ -218,4 +219,14 @@ export function useCommentActions(identifier) {
   }
 }
 
-export const useUpdatePermissions = () => useSaving(({ id, fields }) => api.updatePermissions(id, fields), ['users', 'me'])
+// Custom roles. A role decides what its members can do and see, so changing one refreshes people and their work.
+export const useRoles = () => useQuery({ queryKey: ['roles'], queryFn: api.getRoles })
+export const useSaveRole = () => useSaving(
+  ({ id, fields }) => (id ? api.updateRole(id, fields) : api.createRole(fields)),
+  ['roles', 'users', 'me', 'audit', ...workDataKeys],
+)
+export const useDeleteRole = () => useSaving(api.deleteRole, ['roles', 'audit'])
+export const useSetUserAccessRole = () => useSaving(
+  ({ id, accessRoleId }) => api.setUserAccessRole(id, accessRoleId),
+  ['users', 'roles', 'me', 'audit', ...workDataKeys],
+)

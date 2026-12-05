@@ -134,7 +134,11 @@ export const reactivateUser = id => request('POST', `/api/users/${encode(id)}/re
 export const getArchived = () => request('GET', '/api/admin/archived')
 export const getAuditLog = () => request('GET', '/api/admin/audit')
 
-export const updatePermissions = (id, fields) => request('PATCH', `/api/users/${encode(id)}/permissions`, fields)
+export const setUserAccessRole = (id, accessRoleId) => request('PATCH', `/api/users/${encode(id)}/access-role`, { accessRoleId })
+export const getRoles = () => request('GET', '/api/roles')
+export const createRole = fields => request('POST', '/api/roles', fields)
+export const updateRole = (id, fields) => request('PATCH', `/api/roles/${encode(id)}`, fields)
+export const deleteRole = id => request('DELETE', `/api/roles/${encode(id)}`)
 export const addLink = (identifier, link) => request('POST', `/api/issues/${encode(identifier)}/links`, link)
 export const removeLink = (identifier, linkId) => request('DELETE', `/api/issues/${encode(identifier)}/links/${encode(linkId)}`)
 export const removeAttachment = (identifier, attachmentId) => request('DELETE', `/api/issues/${encode(identifier)}/attachments/${encode(attachmentId)}`)

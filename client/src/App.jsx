@@ -1,8 +1,7 @@
-import PermissionsPage from './pages/settings/PermissionsPage.jsx'
 import { Navigate, Route, Routes } from 'react-router'
 import GuestOnly from './components/GuestOnly.jsx'
 import RequireAdmin from './components/RequireAdmin.jsx'
-import RequirePermission from './components/RequirePermission.jsx'
+import RequirePermission, { GoHome } from './components/RequirePermission.jsx'
 import RequireSession from './components/RequireSession.jsx'
 import Shell from './components/Shell.jsx'
 import { signInWithGoogle } from './lib/auth.js'
@@ -26,6 +25,7 @@ import AuditLogPage from './pages/settings/AuditLogPage.jsx'
 import LabelsSettingsPage from './pages/settings/LabelsSettingsPage.jsx'
 import ProjectsSettingsPage from './pages/settings/ProjectsSettingsPage.jsx'
 import PersonalSettingsPage from './pages/settings/PersonalSettingsPage.jsx'
+import RolesSettingsPage from './pages/settings/RolesSettingsPage.jsx'
 import SettingsLayout from './pages/settings/SettingsLayout.jsx'
 import TeamsSettingsPage from './pages/settings/TeamsSettingsPage.jsx'
 import UsersSettingsPage from './pages/settings/UsersSettingsPage.jsx'
@@ -43,32 +43,44 @@ export default function App() {
       <Route path="verify-email" element={<VerifyEmailPage />} />
       <Route element={<RequireSession />}>
         <Route element={<Shell />}>
-          <Route index element={<Navigate to="/overview" replace />} />
-          <Route path="overview" element={<OverviewPage />} />
-          <Route path="my-issues" element={<MyIssuesPage />} />
-          <Route path="team/:teamKey" element={<TeamIssuesPage />} />
-          <Route path="team/:teamKey/cycles" element={<TeamCyclesPage />} />
-          <Route element={<RequireAdmin />}>
+          {/* Each page opens only if the person's role allows it; "/" goes to the first page they can open. */}
+          <Route index element={<GoHome />} />
+          <Route element={<RequirePermission page="overview" />}>
+            <Route path="overview" element={<OverviewPage />} />
+          </Route>
+          <Route element={<RequirePermission page="issues" />}>
+            <Route path="my-issues" element={<MyIssuesPage />} />
+            <Route path="team/:teamKey" element={<TeamIssuesPage />} />
+            <Route path="team/:teamKey/cycles" element={<TeamCyclesPage />} />
+            <Route path="team/:teamKey/cycles/:cycleNumber" element={<CyclePage />} />
+          </Route>
+          <Route element={<RequirePermission page="projects" />}>
+            <Route path="projects" element={<ProjectsPage />} />
+            <Route path="projects/:projectId" element={<ProjectPage />} />
+          </Route>
+          {/* Overview and Projects link to issues too, so one issue opens for anyone who can see work. */}
+          <Route element={<RequirePermission page="work" />}>
+            <Route path="issue/:identifier" element={<IssuePage />} />
+          </Route>
+          <Route element={<RequirePermission page="momentum" />}>
             <Route path="momentum" element={<MomentumPage />} />
           </Route>
-          <Route element={<RequirePermission permission="activity" />}>
+          <Route element={<RequirePermission page="people" />}>
             <Route path="people/:userId" element={<PersonPage />} />
           </Route>
-          <Route path="team/:teamKey/cycles/:cycleNumber" element={<CyclePage />} />
-          <Route path="projects" element={<ProjectsPage />} />
-          <Route path="projects/:projectId" element={<ProjectPage />} />
-          <Route path="issue/:identifier" element={<IssuePage />} />
           <Route path="settings" element={<SettingsLayout />}>
             <Route index element={<Navigate to="personal" replace />} />
             <Route path="personal" element={<PersonalSettingsPage />} />
+            <Route element={<RequirePermission page="audit" />}>
+              <Route path="audit" element={<AuditLogPage />} />
+            </Route>
             <Route element={<RequireAdmin />}>
               <Route path="workspace" element={<WorkspaceSettingsPage />} />
               <Route path="users" element={<UsersSettingsPage />} />
-              <Route path="permissions" element={<PermissionsPage />} />
+              <Route path="roles" element={<RolesSettingsPage />} />
               <Route path="teams" element={<TeamsSettingsPage />} />
               <Route path="projects" element={<ProjectsSettingsPage />} />
               <Route path="labels" element={<LabelsSettingsPage />} />
-              <Route path="audit" element={<AuditLogPage />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFoundPage />} />

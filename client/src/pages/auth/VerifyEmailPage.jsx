@@ -81,7 +81,7 @@ export default function VerifyEmailPage() {
         throw error
       }
       // A full load reads the now-verified session afresh, so the app never sends the person back to this page.
-      window.location.replace('/overview')
+      window.location.replace('/')
     })
   }
 

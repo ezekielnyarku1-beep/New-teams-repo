@@ -47,8 +47,10 @@ model User {
   authUserId     String?           @unique
   email          String            @unique
   name           String
-  permissions    Json              @default("{}")
   role           Role              @default(MEMBER)
+  // A custom role an admin made. When set, it decides which pages this member can open and what they can do there.
+  accessRoleId   String?
+  accessRole     AccessRole?       @relation(fields: [accessRoleId], references: [id], onDelete: Restrict)
   deactivatedAt  DateTime?
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
@@ -62,6 +64,24 @@ model User {
   auditEntries   AuditEntry[]
   issueLinks     IssueLink[]
   attachments    IssueAttachment[]
+
+  @@index([accessRoleId])
+}
+
+// A role admins name and set up themselves (Viewer, Auditor, Team lead, Client...). `permissions` holds a level for each
+// page (none, view or edit; see server/src/permissions.js) and the issue actions allowed when Issues is editable.
+// With allProjects off, its members see only issues in the role's projects, inside the teams they are in.
+// A role still given to someone cannot be deleted, so nobody silently falls back to different access.
+model AccessRole {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String    @default("")
+  permissions Json      @default("{}")
+  allProjects Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  projects    Project[]
+  users       User[]
 }
 
 model Team {
@@ -120,6 +140,7 @@ model Project {
   team        Team      @relation(fields: [teamId], references: [id])
   owner       User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   issues      Issue[]
+  accessRoles AccessRole[]
 
   @@index([teamId])
 }

@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { findVisibleTeam, requireAdmin, visibleTeamsWhere } from '../access.js'
+import { findVisibleTeam, limitedProjectIds, requireAdmin, visibleTeamsWhere } from '../access.js'
 import { recordAudit } from '../audit.js'
 import { cycleLengths, cycleState, startOfTodayUtc, syncCycles } from '../cycles.js'
 import { HttpError } from '../errors.js'
@@ -37,13 +37,13 @@ const loadMembers = teamId =>
 
 teamsRouter.get('/', async (request, response) => {
   const teams = await prisma.team.findMany({ where: visibleTeamsWhere(request.user), orderBy: { name: 'asc' } })
-  const progress = await loadProgress('teamId', teams.map(team => team.id))
+  const progress = await loadProgress('teamId', teams.map(team => team.id), limitedProjectIds(request.user))
   response.json(teams.map(team => serializeTeam(team, progress.get(team.id))))
 })
 
 teamsRouter.get('/:key', async (request, response) => {
   const team = await findVisibleTeam(request.user, request.params.key)
-  const [members, progress] = await Promise.all([loadMembers(team.id), loadProgress('teamId', [team.id])])
+  const [members, progress] = await Promise.all([loadMembers(team.id), loadProgress('teamId', [team.id], limitedProjectIds(request.user))])
   response.json({ ...serializeTeam(team, progress.get(team.id)), members })
 })
 
@@ -51,7 +51,7 @@ teamsRouter.get('/:key/cycles', async (request, response) => {
   const team = await findVisibleTeam(request.user, request.params.key)
   await syncCycles({ id: team.id })
   const cycles = await prisma.cycle.findMany({ where: { teamId: team.id }, orderBy: { number: 'desc' } })
-  const progress = await loadProgress('cycleId', cycles.map(cycle => cycle.id))
+  const progress = await loadProgress('cycleId', cycles.map(cycle => cycle.id), limitedProjectIds(request.user))
   const today = startOfTodayUtc()
   response.json(cycles.map(cycle => ({
     ...serializeCycleRef(cycle),
@@ -109,7 +109,7 @@ teamsRouter.post('/:key/members', requireAdmin, async (request, response) => {
   const team = await findVisibleTeam(request.user, request.params.key)
   const user = await prisma.user.findUnique({ where: { id: userId } })
   if (!user) throw new HttpError(404, 'User not found.')
-  if (user.deactivatedAt) throw new HttpError(400, `${user.name} is deactivated. Reactivate them in Users and roles first.`)
+  if (user.deactivatedAt) throw new HttpError(400, `${user.name} is deactivated. Reactivate them in Users and access first.`)
   const existing = await prisma.teamMember.findUnique({ where: { teamId_userId: { teamId: team.id, userId } } })
   if (existing) throw new HttpError(409, `${user.name} is already in this team.`)
   await prisma.$transaction([

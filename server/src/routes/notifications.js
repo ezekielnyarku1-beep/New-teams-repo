@@ -1,13 +1,13 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { visibleTeamsWhere } from '../access.js'
+import { visibleIssuesWhere } from '../access.js'
 import { HttpError } from '../errors.js'
 import { personSelect, teamSelect } from '../serializers.js'
 import { isId, readBody, readBoolean } from '../validation.js'
 
 export const notificationsRouter = Router()
 
-const ownVisibleNotifications = user => ({ userId: user.id, issue: { team: visibleTeamsWhere(user) } })
+const ownVisibleNotifications = user => ({ userId: user.id, issue: visibleIssuesWhere(user) })
 const notificationInclude = {
   actor: personSelect,
   issue: { select: { number: true, title: true, status: true, team: teamSelect } },

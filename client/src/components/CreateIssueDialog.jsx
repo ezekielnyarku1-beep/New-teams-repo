@@ -30,11 +30,15 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
   const canAssign = useCan('assign')
   const titleRef = useRef(null)
   const [createMore, setCreateMore] = useState(false)
+  // A member whose role only shows certain projects has to put each issue in one, or it would vanish from their view.
+  const needsProject = Boolean(me?.limitedToProjects)
+  const firstProjectOf = teamKey => (needsProject ? projects.find(project => project.team.key === teamKey)?.id ?? '' : '')
   const [fields, setFields] = useState(() => {
     const startProject = projects.find(project => project.id === projectId)
+    const teamKey = initialTeamKey(teams, defaultTeamKey, startProject)
     return {
-      teamKey: initialTeamKey(teams, defaultTeamKey, startProject),
-      projectId: startProject?.id ?? '',
+      teamKey,
+      projectId: startProject?.id ?? firstProjectOf(teamKey),
       assigneeId: assignToMe && canAssign && me?.id ? me.id : '',
       title: '',
       description: '',
@@ -58,7 +62,7 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
     setFields(current => ({
       ...current,
       teamKey,
-      projectId: projects.some(project => project.id === current.projectId && project.team.key === teamKey) ? current.projectId : '',
+      projectId: projects.some(project => project.id === current.projectId && project.team.key === teamKey) ? current.projectId : firstProjectOf(teamKey),
     }))
   }
 
@@ -107,7 +111,7 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
     })),
   ]
   const projectOptions = [
-    { value: '', label: 'No project', icon: <Folder size={14} aria-hidden="true" /> },
+    ...(needsProject ? [] : [{ value: '', label: 'No project', icon: <Folder size={14} aria-hidden="true" /> }]),
     ...teamProjects.map(project => ({
       value: project.id,
       label: project.name,

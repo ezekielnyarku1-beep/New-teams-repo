@@ -31,6 +31,35 @@ export function rejectDeactivated(request, response, next) {
   next()
 }
 
+// Runs after sign-in: reads the member's custom role, if they have one, so every check below can use it.
+// Admins always have full access, so a role is never loaded for them.
+export async function loadAccessRole(request, response, next) {
+  const { accessRoleId } = request.user
+  request.user.accessRole = accessRoleId && !isAdmin(request.user)
+    ? await prisma.accessRole.findUnique({ where: { id: accessRoleId }, include: { projects: { select: { id: true } } } })
+    : null
+  next()
+}
+
+// Null when this person sees every project in their teams. Otherwise the only projects whose issues they may see:
+// their custom role limits them to these.
+export function limitedProjectIds(user) {
+  const role = !isAdmin(user) && user.accessRole
+  return role && !role.allProjects ? role.projects.map(project => project.id) : null
+}
+
+// Issues this person may see: in their visible teams, and in their role's projects when the role limits them.
+export function visibleIssuesWhere(user) {
+  const projectIds = limitedProjectIds(user)
+  return { team: visibleTeamsWhere(user), ...(projectIds && { projectId: { in: projectIds } }) }
+}
+
+// Projects this person may see, by the same rules as issues.
+export function visibleProjectsWhere(user) {
+  const projectIds = limitedProjectIds(user)
+  return { team: visibleTeamsWhere(user), ...(projectIds && { id: { in: projectIds } }) }
+}
+
 export async function findVisibleTeam(user, key) {
   const team = await prisma.team.findFirst({ where: { key, ...visibleTeamsWhere(user) } })
   if (!team) throw new HttpError(404, 'Team not found.')
@@ -43,8 +72,9 @@ export const teamKeyOf = identifier => identifierPattern.exec(identifier)?.[1] ?
 
 export async function findVisibleIssue(user, identifier, include) {
   const match = identifierPattern.exec(identifier)
+  const visible = visibleIssuesWhere(user)
   const issue = match && await prisma.issue.findFirst({
-    where: { number: Number(match[2]), team: { key: match[1], ...visibleTeamsWhere(user) } },
+    where: { ...visible, number: Number(match[2]), team: { ...visible.team, key: match[1] } },
     include,
   })
   if (!issue) throw new HttpError(404, 'Issue not found.')
@@ -55,10 +85,12 @@ export async function findVisibleIssue(user, identifier, include) {
 // transaction ends, in one round trip. Returns its id, or throws 404.
 export async function lockVisibleIssue(tx, user, identifier) {
   const match = identifierPattern.exec(identifier)
+  const projectIds = limitedProjectIds(user)
   const rows = match && await tx.$queryRaw`
     SELECT i.id FROM "Issue" i JOIN "Team" t ON t.id = i."teamId"
     WHERE t.key = ${match[1]} AND i.number = ${Number(match[2])} AND t."archivedAt" IS NULL
       AND (${isAdmin(user)} OR EXISTS (SELECT 1 FROM "TeamMember" m WHERE m."teamId" = t.id AND m."userId" = ${user.id}))
+      AND (${projectIds === null} OR i."projectId" = ANY(${projectIds ?? []}::text[]))
     FOR UPDATE OF i`
   if (!rows?.length) throw new HttpError(404, 'Issue not found.')
   return rows[0].id

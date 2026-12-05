@@ -41,6 +41,10 @@ import './audit.css'
 const icons = {
   'user.role': ShieldCheck,
   'user.permissions': ShieldCheck,
+  'user.access-role': ShieldCheck,
+  'role.created': ShieldCheck,
+  'role.updated': ShieldCheck,
+  'role.deleted': ShieldCheck,
   'user.deactivated': UserMinus,
   'user.reactivated': UserPlus,
   'team.created': Plus,

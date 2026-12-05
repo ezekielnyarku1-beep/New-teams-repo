@@ -1,4 +1,4 @@
-import { isAdmin } from './access.js'
+import { isAdmin, limitedProjectIds } from './access.js'
 import { recordAudit } from './audit.js'
 import { startOfTodayUtc } from './cycles.js'
 import { HttpError } from './errors.js'
@@ -22,7 +22,7 @@ export async function createIssue(tx, { teamId, actorId, labelIds = [], ...field
 }
 
 export async function checkIssueReferences(tx, teamId, { assigneeId, projectId, cycleId, labelIds, parentId }, { issueId, actor } = {}) {
-  if (parentId) await checkParent(tx, teamId, parentId, issueId)
+  if (parentId) await checkParent(tx, teamId, parentId, issueId, actor ? limitedProjectIds(actor) : null)
   if (assigneeId) {
     const membership = await tx.teamMember.findUnique({ where: { teamId_userId: { teamId, userId: assigneeId } } })
     // Admins see every team without being in it. Assigning themselves joins the team, so assignees stay team members.
@@ -52,10 +52,12 @@ async function joinTeam(tx, teamId, user) {
   await recordAudit(tx, user, 'team.member-added', `${user.name} joined ${team.name} by assigning themselves an issue`)
 }
 
-// A parent must be in the same team, and an issue can never end up inside its own sub-issues.
-async function checkParent(tx, teamId, parentId, issueId) {
+// A parent must be in the same team, and an issue can never end up inside its own sub-issues. A member limited to
+// certain projects can only pick a parent they can see.
+async function checkParent(tx, teamId, parentId, issueId, projectIds) {
   if (parentId === issueId) throw new HttpError(400, 'An issue cannot be its own parent.')
-  let current = await tx.issue.findFirst({ where: { id: parentId, teamId }, select: { parentId: true } })
+  const inScope = projectIds ? { projectId: { in: projectIds } } : {}
+  let current = await tx.issue.findFirst({ where: { id: parentId, teamId, ...inScope }, select: { parentId: true } })
   if (!current) throw new HttpError(400, 'The parent issue must be in the same team.')
   for (let depth = 0; issueId && current?.parentId && depth < 50; depth++) {
     if (current.parentId === issueId) throw new HttpError(400, 'An issue cannot be moved under one of its own sub-issues.')

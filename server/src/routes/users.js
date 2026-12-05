@@ -1,4 +1,3 @@
-import { permissionKeys } from '../permissions.js'
 import { Router } from 'express'
 import { prisma } from '../db.js'
 import { isAdmin, isSuperAdmin, requireAdmin } from '../access.js'
@@ -12,7 +11,10 @@ export const usersRouter = Router()
 
 usersRouter.use(requireAdmin)
 
-const userInclude = { memberships: { include: { team: teamSelect }, orderBy: { team: { name: 'asc' } } } }
+const userInclude = {
+  memberships: { include: { team: teamSelect }, orderBy: { team: { name: 'asc' } } },
+  accessRole: { select: { id: true, name: true } },
+}
 const serializeWithTeams = user => ({ ...serializeUser(user), teams: user.memberships.map(membership => membership.team) })
 const roleNames = { SUPER_ADMIN: 'Super admin', ADMIN: 'Admin', MEMBER: 'Member' }
 const transactionOptions = { maxWait: 10000, timeout: 20000 }
@@ -58,7 +60,9 @@ usersRouter.patch('/:id', async (request, response) => {
       throw new HttpError(400, 'There must be at least one admin.')
     }
     if (role !== user.role) await recordAudit(tx, request.user, 'user.role', `Changed ${user.name}’s role to ${roleNames[role]}`)
-    return tx.user.update({ where: { id: user.id }, data: { role }, include: userInclude })
+    // Admins have full access, so a custom role would mean nothing; it is taken off when someone becomes an admin.
+    const data = { role, ...(isAdminRole(role) && { accessRoleId: null }) }
+    return tx.user.update({ where: { id: user.id }, data, include: userInclude })
   }, transactionOptions)
   response.json(serializeWithTeams(updated))
 })
@@ -100,28 +104,23 @@ usersRouter.post('/:id/reactivate', async (request, response) => {
   response.json(serializeWithTeams(updated))
 })
 
-const permissionNames = { activity: 'Activity', inbox: 'Inbox', create: 'Create', edit: 'Edit', assign: 'Assign', delete: 'Delete' }
-
-// A permission is on unless it was turned off. The audit entry names only what actually changed.
-function describePermissionChange(before, after) {
-  const changed = permissionKeys.filter(key => (before?.[key] !== false) !== (after[key] !== false))
-  const names = keys => keys.map(key => permissionNames[key] ?? key).join(', ')
-  const on = changed.filter(key => after[key] !== false)
-  const off = changed.filter(key => after[key] === false)
-  return [on.length && `turned on ${names(on)}`, off.length && `turned off ${names(off)}`].filter(Boolean).join('; ')
-}
-
-usersRouter.patch('/:id/permissions', async (request, response) => {
-  const permissions = readBody(request)
-  if (Object.keys(permissions).some(key => !permissionKeys.includes(key) || typeof permissions[key] !== 'boolean')) throw new HttpError(400, 'Invalid permissions.')
+// Gives a member one of the custom roles, or takes it away (null). With a role, the role decides which pages they can
+// open and what they can do there; without one they have normal member access.
+usersRouter.patch('/:id/access-role', async (request, response) => {
+  const value = readBody(request).accessRoleId
+  if (value !== null && !isId(value)) throw new HttpError(400, 'Role is not valid.')
   const updated = await prisma.$transaction(async tx => {
     const user = await findUser(tx, request.params.id)
-    if (isAdminRole(user.role)) throw new HttpError(400, 'Admins always have full access. Make them a member first to limit it.')
-    const merged = { ...user.permissions, ...permissions }
-    const change = describePermissionChange(user.permissions, merged)
-    const saved = await tx.user.update({ where: { id: user.id }, data: { permissions: merged }, include: userInclude })
-    if (change) await recordAudit(tx, request.user, 'user.permissions', `Permissions for ${user.name}: ${change}`)
-    return saved
+    if (isAdminRole(user.role)) throw new HttpError(400, 'Admins always have full access. Make them a member first to give them an access level.')
+    const role = value && await tx.accessRole.findUnique({ where: { id: value } })
+    if (value && !role) throw new HttpError(404, 'Role not found.')
+    if ((user.accessRoleId ?? null) === value) return tx.user.findUnique({ where: { id: user.id }, include: userInclude })
+    // Not given a new role here means they had one (an unchanged "none" returned above), so it is named.
+    const previous = !role && await tx.accessRole.findUnique({ where: { id: user.accessRoleId }, select: { name: true } })
+    await recordAudit(tx, request.user, 'user.access-role', role
+      ? `Gave ${user.name} the access level ${role.name}`
+      : `Took the access level ${previous.name} away from ${user.name}`)
+    return tx.user.update({ where: { id: user.id }, data: { accessRoleId: value }, include: userInclude })
   }, transactionOptions)
   response.json(serializeWithTeams(updated))
 })

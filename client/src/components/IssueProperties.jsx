@@ -9,7 +9,7 @@ import TypeIcon from './TypeIcon.jsx'
 import { formatDateRange } from '../lib/format.js'
 import { priorities, priorityLabel, typeLabel, types } from '../lib/issueOptions.js'
 import { permissionOffMessages } from '../lib/permissions.js'
-import { useAssignable, useCan, useCycles, useLabels, useProjects } from '../lib/queries.js'
+import { useAssignable, useCan, useCycles, useLabels, useMe, useProjects } from '../lib/queries.js'
 
 const priorityOptions = priorities.map(priority => ({ ...priority, icon: <PriorityIcon priority={priority.value} /> }))
 const typeOptions = types.map(type => ({ ...type, icon: <TypeIcon type={type.value} /> }))
@@ -28,6 +28,7 @@ const cycleName = cycle =>`Cycle ${cycle.number} · ${formatDateRange(cycle.star
 
 export default function IssueProperties({ issue, onSave }) {
   const [dueDraft, setDueDraft] = useState(null)
+  const me = useMe().data
   const canEdit = useCan('edit')
   const canAssign = useCan('assign')
   const locked = { disabled: !canEdit, disabledReason: permissionOffMessages.edit }
@@ -43,8 +44,9 @@ export default function IssueProperties({ issue, onSave }) {
     { value: noneValue, label: 'No assignee' },
     ...people.map(member => ({ value: member.id, label: member.name, icon: <Avatar name={member.name} /> })),
   ]
+  // A member whose role only shows certain projects can't take an issue out of them.
   const projectOptions = [
-    { value: noneValue, label: 'No project' },
+    ...(me?.limitedToProjects ? [] : [{ value: noneValue, label: 'No project' }]),
     ...(projects.data ?? []).map(project => ({ value: project.id, label: project.name, icon: <ProgressRing done={project.progress.donePercent} inProgress={project.progress.inProgressPercent} size={16} showLabel={false} /> })),
   ]
   const cycleOptions = [

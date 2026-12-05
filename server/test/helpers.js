@@ -45,7 +45,7 @@ export async function resetDatabase() {
   }
   // One statement, so the wipe never stops halfway on a foreign key. Only one `npm test` can use this database at a time.
   await prisma.$executeRaw`TRUNCATE "AuditEntry", "Notification", "IssueActivity", "Comment", "Issue",
-    "Cycle", "Project", "TeamMember", "Label", "Team", "User", "Workspace" CASCADE`
+    "Cycle", "Project", "TeamMember", "Label", "Team", "User", "AccessRole", "Workspace" CASCADE`
 }
 
 export const admin = 'admin@test.example'

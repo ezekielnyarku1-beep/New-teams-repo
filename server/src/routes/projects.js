@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { findVisibleTeam, requireAdmin, visibleTeamsWhere } from '../access.js'
+import { findVisibleTeam, requireAdmin, visibleProjectsWhere } from '../access.js'
 import { recordAudit } from '../audit.js'
 import { HttpError } from '../errors.js'
 import { loadProgress } from '../progressQueries.js'
@@ -18,7 +18,7 @@ async function serializeWithProgress(projects) {
 
 async function findVisibleProject(user, id) {
   const project = isId(id) && await prisma.project.findFirst({
-    where: { id, team: visibleTeamsWhere(user) },
+    where: { AND: [{ id }, visibleProjectsWhere(user)] },
     include: projectInclude,
   })
   if (!project) throw new HttpError(404, 'Project not found.')
@@ -59,10 +59,10 @@ function describeProjectChanges(before, after) {
 }
 
 projectsRouter.get('/', async (request, response) => {
-  const teamFilter = visibleTeamsWhere(request.user)
-  if (typeof request.query.team === 'string') teamFilter.key = request.query.team
+  const where = { ...visibleProjectsWhere(request.user), archivedAt: null }
+  if (typeof request.query.team === 'string') where.team.key = request.query.team
   const projects = await prisma.project.findMany({
-    where: { team: teamFilter, archivedAt: null },
+    where,
     include: projectInclude,
     orderBy: { createdAt: 'asc' },
   })

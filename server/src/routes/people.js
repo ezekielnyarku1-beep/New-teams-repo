@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { isAdmin, visibleTeamsWhere } from '../access.js'
+import { isAdmin, limitedProjectIds, visibleTeamsWhere } from '../access.js'
 import { countEvents, countFeed, loadFeed, maxFeedDays, readSince } from '../activityFeed.js'
 import { addDays } from '../cycles.js'
 import { HttpError } from '../errors.js'
@@ -33,9 +33,10 @@ peopleRouter.get('/:id', async (request, response) => {
   const since = readSince(request.query.since, addDays(new Date(), -14))
   if (since < addDays(new Date(), -(maxFeedDays + 1))) throw new HttpError(400, `Activity goes back at most ${maxFeedDays} days.`)
   const teamWhere = visibleTeamsWhere(viewer)
-  const events = await loadFeed({ userId: person.id, teamWhere, since, limit: feedLimit })
+  const projectIds = limitedProjectIds(viewer)
+  const events = await loadFeed({ userId: person.id, teamWhere, projectIds, since, limit: feedLimit })
   // Totals come from the events when they are all here; past the limit they are counted in the database instead.
-  const counts = events.length < feedLimit ? countEvents(events, since) : await countFeed({ userId: person.id, teamWhere, since })
+  const counts = events.length < feedLimit ? countEvents(events, since) : await countFeed({ userId: person.id, teamWhere, projectIds, since })
 
   response.json({
     id: person.id,

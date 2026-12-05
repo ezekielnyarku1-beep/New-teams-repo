@@ -12,7 +12,12 @@ export const auditCategories = [
 
 const actionMeta = {
   'user.role': { category: 'people', label: 'Role changed', tone: 'neutral' },
+  // Kept so older entries still read well: each person's own switches were replaced by custom roles.
   'user.permissions': { category: 'people', label: 'Permissions updated', tone: 'neutral' },
+  'user.access-role': { category: 'people', label: 'Access level changed', tone: 'neutral' },
+  'role.created': { category: 'people', label: 'Access level created', tone: 'positive' },
+  'role.updated': { category: 'people', label: 'Access level updated', tone: 'neutral' },
+  'role.deleted': { category: 'people', label: 'Access level deleted', tone: 'destructive' },
   'user.deactivated': { category: 'people', label: 'Person deactivated', tone: 'destructive' },
   'user.reactivated': { category: 'people', label: 'Person reactivated', tone: 'positive' },
   'team.created': { category: 'teams', label: 'Team created', tone: 'positive' },

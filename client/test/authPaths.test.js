@@ -15,8 +15,8 @@ test('the code page link only claims a code was sent when asked to', () => {
 
 test('redirects stay inside the app', () => {
   assert.equal(safeRedirectPath('/team/ENG'), '/team/ENG')
-  assert.equal(safeRedirectPath(null), '/overview')
-  assert.equal(safeRedirectPath('https://evil.example'), '/overview')
-  assert.equal(safeRedirectPath('//evil.example'), '/overview')
-  assert.equal(safeRedirectPath('/\\evil.example'), '/overview')
+  assert.equal(safeRedirectPath(null), '/')
+  assert.equal(safeRedirectPath('https://evil.example'), '/')
+  assert.equal(safeRedirectPath('//evil.example'), '/')
+  assert.equal(safeRedirectPath('/\\evil.example'), '/')
 })

@@ -21,6 +21,8 @@ const issueRefSelect = {
   priority: true,
   assignee: personSelect,
   team: { select: { key: true } },
+  // Read so a member limited to certain projects is not shown a parent or sub-issue outside them; never sent.
+  projectId: true,
   // How many sub-issues it has, so a tree can offer to open the next level.
   _count: { select: { children: true } },
 }
@@ -42,7 +44,7 @@ export const issueInclude = {
   activities: creationActivity,
   labels: { select: { id: true, name: true, color: true }, orderBy: { name: 'asc' } },
   parent: { select: issueRefSelect },
-  children: { select: { status: true } },
+  children: { select: { status: true, projectId: true } },
 }
 
 export const linkSelect = { id: true, url: true, title: true, createdAt: true, createdBy: personSelect }
@@ -58,8 +60,16 @@ export const issueDetailInclude = {
   attachments: { select: attachmentSelect, orderBy: { createdAt: 'asc' } },
 }
 
+// `accessRole` is the member's custom role, when they have one and it was read with the user.
 export function serializeUser(user) {
-  return { id: user.id, name: user.name, email: user.email, role: user.role, permissions: user.permissions ?? {}, deactivatedAt: user.deactivatedAt ?? null }
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    accessRole: user.accessRole ? { id: user.accessRole.id, name: user.accessRole.name } : null,
+    deactivatedAt: user.deactivatedAt ?? null,
+  }
 }
 
 export function serializeIssue(issue) {

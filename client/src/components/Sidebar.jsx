@@ -2,12 +2,12 @@ import EmptyState from './EmptyState.jsx'
 import { People } from './EmptyPictures.jsx'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { matchPath, useLocation, useSearchParams } from 'react-router'
-import { Activity as ActivityIcon, ChevronDown, CircleDot, Gauge, IterationCcw, Folder, LayoutGrid, ListChecks, Menu, Search, SquarePen, X } from 'lucide-react'
+import { Activity as ActivityIcon, ChevronDown, CircleDot, Gauge, IterationCcw, Folder, LayoutGrid, ListChecks, Menu, ScrollText, Search, SquarePen, X } from 'lucide-react'
 import AccountMenu from './AccountMenu.jsx'
 import ContextLink from './ContextLink.jsx'
 import Dialog from './Dialog.jsx'
-import { canUse } from '../lib/permissions.js'
-import { prefetchPage, useCan, useIsAdmin, useMe, useTeams } from '../lib/queries.js'
+import { canOpen } from '../lib/permissions.js'
+import { prefetchPage, useCan, useMe, useTeams } from '../lib/queries.js'
 import { iconProps } from '../lib/icons.js'
 import { useShell } from '../lib/shellContext.js'
 import { useRememberedList } from '../lib/sidebarMemory.js'
@@ -21,6 +21,7 @@ const icons = {
   activity: ActivityIcon,
   momentum: Gauge,
   cycles: IterationCcw,
+  audit: ScrollText,
 }
 
 const mobileNavigation = window.matchMedia('(max-width: 768px)')
@@ -104,9 +105,11 @@ export default function Sidebar() {
   const pageTeam = searchParams.get('team')
   const { openCreateIssue, openCommandMenu } = useShell()
   const me = useMe()
-  const isAdmin = useIsAdmin()
+  // Only the pages this person's role lets them open are listed.
+  const can = page => canOpen(me.data, page)
+  const seesTeams = can('issues') || can('projects')
   const canCreate = useCan('create')
-  const teams = useTeams()
+  const teams = useTeams(seesTeams)
   const closedSections = useRememberedList('closed-sections')
   const openTeams = useRememberedList('open-teams')
   const currentTeam = useCurrentTeam()
@@ -128,9 +131,9 @@ export default function Sidebar() {
       onClick={event => { if (isMobile && event.target.closest('a')) closeMenu() }}>
       <div className="sidebar-top">
         {me.data && <AccountMenu me={me.data} />}
-        <button type="button" className="icon-button" aria-label="Search" title="Search · Ctrl K" onClick={() => { closeMenu(); openCommandMenu() }}>
+        {can('work') && <button type="button" className="icon-button" aria-label="Search" title="Search · Ctrl K" onClick={() => { closeMenu(); openCommandMenu() }}>
           <Search {...iconProps} />
-        </button>
+        </button>}
         {canCreate && <button type="button" className="icon-button" aria-label="New issue" title="New issue · C" onClick={() => { closeMenu(); openCreateIssue() }}>
           <SquarePen {...iconProps} />
         </button>}
@@ -138,33 +141,46 @@ export default function Sidebar() {
 
       <div className="sidebar-scroll">
         <ul className="sidebar-links">
-          <li>
-            <SidebarLink to="/overview" active={onPath('/overview')} icon={icons.overview}>Overview</SidebarLink>
-          </li>
-          <li>
-            <SidebarLink to="/my-issues" active={onPath('/my-issues')} icon={icons.myIssues}>My issues</SidebarLink>
-          </li>
-          {me.data && canUse(me.data, 'activity') && (
+          {can('overview') && (
+            <li>
+              <SidebarLink to="/overview" active={onPath('/overview')} icon={icons.overview}>Overview</SidebarLink>
+            </li>
+          )}
+          {can('issues') && (
+            <li>
+              <SidebarLink to="/my-issues" active={onPath('/my-issues')} icon={icons.myIssues}>My issues</SidebarLink>
+            </li>
+          )}
+          {me.data && can('people') && (
             <li>
               <SidebarLink to={`/people/${me.data.id}`} active={pathname === `/people/${me.data.id}`} icon={icons.activity}>My activity</SidebarLink>
             </li>
           )}
         </ul>
 
-        <Section id="workspace" title="Workspace" closed={closedSections.has('workspace')} onToggle={() => closedSections.toggle('workspace')}>
-          <ul className="sidebar-links">
-            <li>
-              <SidebarLink to="/projects" active={onPath('/projects') && !pageTeam} icon={icons.projects}>Projects</SidebarLink>
-            </li>
-            {isAdmin && (
-              <li>
-                <SidebarLink to="/momentum" active={pathname === '/momentum'} icon={icons.momentum}>Team momentum</SidebarLink>
-              </li>
-            )}
-          </ul>
-        </Section>
+        {(can('projects') || can('momentum') || can('audit')) && (
+          <Section id="workspace" title="Workspace" closed={closedSections.has('workspace')} onToggle={() => closedSections.toggle('workspace')}>
+            <ul className="sidebar-links">
+              {can('projects') && (
+                <li>
+                  <SidebarLink to="/projects" active={onPath('/projects') && !pageTeam} icon={icons.projects}>Projects</SidebarLink>
+                </li>
+              )}
+              {can('momentum') && (
+                <li>
+                  <SidebarLink to="/momentum" active={pathname === '/momentum'} icon={icons.momentum}>Team momentum</SidebarLink>
+                </li>
+              )}
+              {can('audit') && (
+                <li>
+                  <SidebarLink to="/settings/audit" active={false} icon={icons.audit}>Audit log</SidebarLink>
+                </li>
+              )}
+            </ul>
+          </Section>
+        )}
 
-        <Section id="teams" title="Your teams" closed={closedSections.has('teams')} onToggle={() => closedSections.toggle('teams')}>
+        {seesTeams && <Section id="teams" title="Your teams" closed={closedSections.has('teams')} onToggle={() => closedSections.toggle('teams')}>
           {teams.isError && (
             <p className="sidebar-note is-error" role="alert">
               Teams could not load.{' '}
@@ -188,29 +204,33 @@ export default function Sidebar() {
                     <Chevron />
                   </button>
                   <ul id={`sidebar-team-${team.key}`} className="sidebar-links sidebar-team-links" hidden={!open}>
-                    <li>
-                      <SidebarLink to={`/team/${team.key}`} active={inTeam && !onPath('/projects') && !onPath(`/team/${team.key}/cycles`)} icon={icons.issues}>
-                        Issues
-                      </SidebarLink>
-                    </li>
-                    {team.cycleWeeks && (
+                    {can('issues') && (
+                      <li>
+                        <SidebarLink to={`/team/${team.key}`} active={inTeam && !onPath('/projects') && !onPath(`/team/${team.key}/cycles`)} icon={icons.issues}>
+                          Issues
+                        </SidebarLink>
+                      </li>
+                    )}
+                    {can('issues') && team.cycleWeeks && (
                       <li>
                         <SidebarLink to={`/team/${team.key}/cycles`} active={onPath(`/team/${team.key}/cycles`)} icon={icons.cycles}>
                           Cycles
                         </SidebarLink>
                       </li>
                     )}
-                    <li>
-                      <SidebarLink to={`/projects?team=${team.key}`} active={pathname === '/projects' && pageTeam === team.key} icon={icons.projects}>
-                        Projects
-                      </SidebarLink>
-                    </li>
+                    {can('projects') && (
+                      <li>
+                        <SidebarLink to={`/projects?team=${team.key}`} active={pathname === '/projects' && pageTeam === team.key} icon={icons.projects}>
+                          Projects
+                        </SidebarLink>
+                      </li>
+                    )}
                   </ul>
                 </li>
               )
             })}
           </ul>
-        </Section>
+        </Section>}
 
       </div>
     </nav>
@@ -225,9 +245,9 @@ export default function Sidebar() {
         <Menu {...iconProps} size={22} />
       </button>
       <div className="mobile-navigation-actions">
-        <button type="button" className="icon-button" aria-label="Search" onClick={openCommandMenu}>
+        {can('work') && <button type="button" className="icon-button" aria-label="Search" onClick={openCommandMenu}>
           <Search {...iconProps} size={20} />
-        </button>
+        </button>}
         {canCreate && <button type="button" className="icon-button" aria-label="New issue" onClick={() => openCreateIssue()}>
           <SquarePen {...iconProps} size={20} />
         </button>}

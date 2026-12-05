@@ -45,6 +45,7 @@ function placeOnScreen(element, left, top) {
 }
 
 function useSubmenuOptions(issue, key) {
+  const me = useMe().data
   const { team, people } = useAssignable(issue.team.key)
   const labels = useLabels()
   const projects = useProjects({ team: issue.team.key })
@@ -82,7 +83,8 @@ function useSubmenuOptions(issue, key) {
       selected: labelIds.includes(label.id),
     })),
     project: [
-      { value: null, label: 'No project', selected: !issue.project },
+      // A member whose role only shows certain projects can't take an issue out of them.
+      ...(me?.limitedToProjects ? [] : [{ value: null, label: 'No project', selected: !issue.project }]),
       ...(projects.data ?? []).map(project => ({
         value: project.id,
         label: project.name,
