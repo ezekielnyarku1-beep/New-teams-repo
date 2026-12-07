@@ -1,16 +1,7 @@
-import { canOpen } from '../permissions.js'
+import { can } from '../permissions.js'
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import {
-  findVisibleIssue,
-  findVisibleTeam,
-  isAdmin,
-  limitedProjectIds,
-  lockVisibleIssue,
-  teamKeyOf,
-  visibleIssuesWhere,
-  visibleTeamsWhere,
-} from '../access.js'
+import { findVisibleIssue, findVisibleTeam, lockVisibleIssue, teamKeyOf, visibleTeamsWhere } from '../access.js'
 import { recordAudit } from '../audit.js'
 import { syncCycles } from '../cycles.js'
 import { HttpError } from '../errors.js'
@@ -73,34 +64,12 @@ function readIssueFields(body, { creating }) {
   return fields
 }
 
-// For a member whose role limits them to certain projects: the parent and sub-issues they may not see are left out,
-// so an issue never shows the title of one they can't open.
-function trimToScope(user, issue) {
-  const projectIds = limitedProjectIds(user)
-  if (!projectIds) return issue
-  const inScope = related => projectIds.includes(related.projectId)
-  return {
-    ...issue,
-    parent: issue.parent && inScope(issue.parent) ? issue.parent : null,
-    children: issue.children.filter(inScope),
-  }
-}
-
-// A member limited to certain projects must keep each issue in one of them, or it would vanish from their view.
-function checkProjectScope(user, fields, { creating }) {
-  const projectIds = limitedProjectIds(user)
-  if (!projectIds || (!creating && !('projectId' in fields))) return
-  if (!fields.projectId) throw new HttpError(400, 'Choose a project. Your access level only lets you see issues in certain projects.')
-  if (!projectIds.includes(fields.projectId)) throw new HttpError(400, 'Your access level doesn’t include that project.')
-}
-
 issuesRouter.get('/', async (request, response) => {
   const { team, project, cycle, assignee, search } = request.query
   const searching = typeof search === 'string' && search.trim() !== ''
-  const where = visibleIssuesWhere(request.user)
+  const where = { team: visibleTeamsWhere(request.user) }
   if (typeof team === 'string') where.team.key = team
-  // Kept apart from the role's own project limit, so asking for one project can never widen what someone sees.
-  if (project !== undefined) where.AND = [{ projectId: readOptionalId(project, 'Project') }]
+  if (project !== undefined) where.projectId = readOptionalId(project, 'Project')
   if (cycle !== undefined) where.cycleId = readId(cycle, 'Cycle')
   await syncCycles(where.team)
   if (assignee === 'me') where.assigneeId = request.user.id
@@ -111,7 +80,7 @@ issuesRouter.get('/', async (request, response) => {
     orderBy: searching ? [{ updatedAt: 'desc' }] : [{ status: 'asc' }, { number: 'desc' }],
     ...(searching && { take: searchLimit }),
   })
-  response.json(issues.map(issue => serializeIssue(trimToScope(request.user, issue))))
+  response.json(issues.map(serializeIssue))
 })
 
 issuesRouter.get('/:identifier', async (request, response) => {
@@ -124,14 +93,13 @@ issuesRouter.post('/', async (request, response) => {
   const body = readBody(request)
   const team = await findVisibleTeam(request.user, readTeamKey(body.teamKey))
   const fields = readIssueFields(body, { creating: true })
-  checkProjectScope(request.user, fields, { creating: true })
   const issue = await prisma.$transaction(async tx => {
     await checkIssueReferences(tx, team.id, fields, { actor: request.user })
     const created = await createIssue(tx, { ...fields, teamId: team.id, actorId: request.user.id }, issueInclude)
     await notifyAssignee(tx, { issueId: created.id, assigneeId: created.assigneeId, actorId: request.user.id })
     return created
   }, { maxWait: 10000, timeout: 20000 })
-  response.status(201).json(serializeIssue(trimToScope(request.user, issue)))
+  response.status(201).json(serializeIssue(issue))
 })
 
 // Fields that point at other records; changing one means the response has to read those records again.
@@ -145,7 +113,6 @@ issuesRouter.patch('/:identifier', async (request, response) => {
     const issueId = await lockVisibleIssue(tx, request.user, request.params.identifier)
     const { labelIds, ...fields } = readIssueFields(body, { creating: false })
     if (!Object.keys(fields).length && !labelIds) throw new HttpError(400, 'There is nothing to change.')
-    checkProjectScope(request.user, fields, { creating: false })
     const before = await tx.issue.findUnique({ where: { id: issueId }, include: issueInclude })
     await checkIssueReferences(tx, before.teamId, { ...fields, labelIds }, { issueId: before.id, actor: request.user })
     // A change to plain fields (status, priority, title, description, due date, progress) cannot change anything the
@@ -179,13 +146,15 @@ issuesRouter.patch('/:identifier', async (request, response) => {
   if (updated.status !== before.status && updated.assigneeId === before.assigneeId) {
     await notifyPeople(prisma, { issueId: updated.id, actorId: request.user.id, type: 'STATUS_CHANGED', userIds: [updated.assigneeId] })
   }
-  response.json(serializeIssue(trimToScope(request.user, updated)))
+  response.json(serializeIssue(updated))
 })
 
 issuesRouter.delete('/:identifier', async (request, response) => {
   const issue = await findVisibleIssue(request.user, request.params.identifier, { activities: creationActivity })
-  if (!isAdmin(request.user) && issue.activities[0]?.actorId !== request.user.id) {
-    throw new HttpError(403, 'Only admins and the person who created this issue can delete it.')
+  // Their own issue needs issue.delete; anyone else's needs content.moderate (permissions.js has let one of them through).
+  const own = issue.activities[0]?.actorId === request.user.id
+  if (!(own && can(request.user, 'issue.delete')) && !can(request.user, 'content.moderate')) {
+    throw new HttpError(403, 'Only the person who created this issue, or someone who can moderate, can delete it.')
   }
   // People's work on the issue stays in their activity: the history and comments remember which issue it was,
   // and the deletion itself is recorded as something the deleter did.
@@ -203,9 +172,9 @@ issuesRouter.delete('/:identifier', async (request, response) => {
 // The full issue as this person may see it.
 async function issueDetail(user, identifier) {
   const issue = await findVisibleIssue(user, identifier, issueDetailInclude)
-  const result = serializeIssueDetail(trimToScope(user, issue))
-  // Without People and activity in their role the history is left out, and the page is told so it can say it is hidden.
-  result.activityHidden = !canOpen(user, 'people')
+  const result = serializeIssueDetail(issue)
+  // With Activity turned off the history is left out, and the page is told so it can say it is hidden, not empty.
+  result.activityHidden = !can(user, 'activity.view')
   if (result.activityHidden) result.activity = []
   return result
 }
@@ -254,11 +223,11 @@ issuesRouter.patch('/:identifier/comments/:commentId', async (request, response)
   response.json(serializeComment(updated))
 })
 
-// The author can delete their own comment; admins can delete anyone's, and that goes in the audit log.
+// The author can delete their own comment; people who can moderate can delete anyone's, and that goes in the audit log.
 issuesRouter.delete('/:identifier/comments/:commentId', async (request, response) => {
   const comment = await findComment(request.user, request.params.identifier, request.params.commentId)
   const own = comment.authorId === request.user.id
-  if (!own && !isAdmin(request.user)) throw new HttpError(403, 'Only admins and the person who wrote this comment can delete it.')
+  if (!own && !can(request.user, 'content.moderate')) throw new HttpError(403, 'Only the person who wrote this comment, or someone who can moderate, can delete it.')
   await prisma.$transaction([
     // Kept without its text, so the author's activity still shows that they commented.
     prisma.comment.update({ where: { id: comment.id }, data: { deletedAt: new Date(), body: '' } }),

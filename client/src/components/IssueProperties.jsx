@@ -8,8 +8,8 @@ import StatusPicker from './StatusPicker.jsx'
 import TypeIcon from './TypeIcon.jsx'
 import { formatDateRange } from '../lib/format.js'
 import { priorities, priorityLabel, typeLabel, types } from '../lib/issueOptions.js'
-import { permissionOffMessages } from '../lib/permissions.js'
-import { useAssignable, useCan, useCycles, useLabels, useMe, useProjects } from '../lib/queries.js'
+import { deniedMessage } from '../lib/permissions.js'
+import { useAssignable, useCan, useCycles, useLabels, useProjects } from '../lib/queries.js'
 
 const priorityOptions = priorities.map(priority => ({ ...priority, icon: <PriorityIcon priority={priority.value} /> }))
 const typeOptions = types.map(type => ({ ...type, icon: <TypeIcon type={type.value} /> }))
@@ -28,10 +28,9 @@ const cycleName = cycle =>`Cycle ${cycle.number} · ${formatDateRange(cycle.star
 
 export default function IssueProperties({ issue, onSave }) {
   const [dueDraft, setDueDraft] = useState(null)
-  const me = useMe().data
-  const canEdit = useCan('edit')
-  const canAssign = useCan('assign')
-  const locked = { disabled: !canEdit, disabledReason: permissionOffMessages.edit }
+  const canEdit = useCan('issue.edit')
+  const canAssign = useCan('issue.assign')
+  const locked = { disabled: !canEdit, disabledReason: deniedMessage('issue.edit') }
   const { team, people } = useAssignable(issue.team.key)
   const labels = useLabels()
   const projects = useProjects({ team: issue.team.key })
@@ -46,7 +45,7 @@ export default function IssueProperties({ issue, onSave }) {
   ]
   // A member whose role only shows certain projects can't take an issue out of them.
   const projectOptions = [
-    ...(me?.limitedToProjects ? [] : [{ value: noneValue, label: 'No project' }]),
+    { value: noneValue, label: 'No project' },
     ...(projects.data ?? []).map(project => ({ value: project.id, label: project.name, icon: <ProgressRing done={project.progress.donePercent} inProgress={project.progress.inProgressPercent} size={16} showLabel={false} /> })),
   ]
   const cycleOptions = [
@@ -128,7 +127,7 @@ export default function IssueProperties({ issue, onSave }) {
             value={issue.assignee?.id ?? noneValue}
             onChange={assigneeId => onSave({ assigneeId: assigneeId || null })}
             disabled={!canEdit || !canAssign}
-            disabledReason={canEdit ? permissionOffMessages.assign : permissionOffMessages.edit}
+            disabledReason={canEdit ? deniedMessage('issue.assign') : deniedMessage('issue.edit')}
             buttonClassName="property-button"
             buttonContent={
               <>
@@ -188,7 +187,7 @@ export default function IssueProperties({ issue, onSave }) {
             type="date"
             className="input"
             disabled={!canEdit}
-            title={canEdit ? undefined : permissionOffMessages.edit}
+            title={canEdit ? undefined : deniedMessage('issue.edit')}
             value={dueDraft ?? issue.dueDate ?? ''}
             onChange={event => {
               const value = event.target.value

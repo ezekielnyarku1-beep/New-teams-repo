@@ -4,7 +4,7 @@ import { ChevronDown, LogOut, Settings, UserPlus } from 'lucide-react'
 import Avatar from './Avatar.jsx'
 import Popover from './Popover.jsx'
 import { iconProps } from '../lib/icons.js'
-import { roleNames } from '../lib/permissions.js'
+import { can } from '../lib/permissions.js'
 import { signOut } from '../lib/auth.js'
 import { useFormAction } from '../lib/useFormAction.js'
 import './accountMenu.css'
@@ -18,7 +18,7 @@ function AccountMenuList({ me, onClose }) {
 
   const items = [
     { key: 'settings', label: 'Settings', run: () => navigate('/settings') },
-    ...(['ADMIN', 'SUPER_ADMIN'].includes(me.role) ? [{ key: 'members', label: 'Manage members', run: () => navigate('/settings/users') }] : []),
+    ...(can(me, 'members.manage') ? [{ key: 'members', label: 'Manage members', run: () => navigate('/settings/users') }] : []),
     {
       key: 'logout',
       label: logOut.busy ? 'Logging out…' : 'Log out',
@@ -99,7 +99,7 @@ export default function AccountMenu({ me }) {
           <Avatar name={me.name} />
           <span className="account-button-who">
             <span className="account-button-name" title={me.name}>{me.name}</span>
-            {roleNames[me.role] && <span className="account-button-role">{roleNames[me.role]}</span>}
+            {me.role?.name && <span className="account-button-role">{me.role.name}</span>}
           </span>
           <ChevronDown {...iconProps} />
         </>

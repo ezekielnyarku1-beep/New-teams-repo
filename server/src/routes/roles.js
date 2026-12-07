@@ -1,76 +1,82 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { requireAdmin } from '../access.js'
 import { recordAudit } from '../audit.js'
 import { HttpError } from '../errors.js'
-import { actionKeys, memberAccess, normalizeAccess, pageKeys, pageLevels } from '../permissions.js'
-import { isId, readBody, readBoolean, readIdList, readText } from '../validation.js'
+import {
+  allPermissions,
+  canGrant,
+  cleanPermissions,
+  defaultRoleId,
+  isLockedRole,
+  permissionGroups,
+  permissionsOfRole,
+  requirePermission,
+  systemRoles,
+} from '../permissions.js'
+import { readBody, readText } from '../validation.js'
 
-// Custom roles: admins name a role (Viewer, Auditor, Team lead, Client...), choose which pages it can open and how
-// (no access, view only, or edit), and optionally limit it to certain projects. Members given the role get exactly that.
-// Admins always have full access, so they never get one.
+// Roles: a name and a set of permissions. Owner, Admin, Member and Viewer are built in. Owner and Admin can't be
+// changed; Member and Viewer can have their permissions changed but keep their names; admins add as many of their own
+// as they like. Nobody can put a permission into a role that they don't have themselves.
 export const rolesRouter = Router()
 
-rolesRouter.use(requireAdmin)
+// Settings → Users reads the list to offer roles; changing roles needs roles.manage.
+rolesRouter.get('/', requirePermission('roles.manage', 'members.manage'), async (request, response) => {
+  const roles = await prisma.role.findMany({ include: roleInclude })
+  const order = role => {
+    const builtIn = systemRoles.findIndex(system => system.id === role.id)
+    return builtIn === -1 ? systemRoles.length : builtIn
+  }
+  roles.sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name))
+  response.json(roles.map(serializeRole))
+})
 
-const roleInclude = {
-  projects: { select: { id: true, name: true, team: { select: { key: true, name: true } } }, orderBy: { name: 'asc' } },
-  _count: { select: { users: true } },
-}
+rolesRouter.use(requirePermission('roles.manage'))
+
+const roleInclude = { _count: { select: { users: true } } }
 
 const serializeRole = role => ({
   id: role.id,
+  key: role.key ?? null,
   name: role.name,
   description: role.description,
-  access: normalizeAccess(role.permissions),
-  allProjects: role.allProjects,
-  projects: role.allProjects ? [] : role.projects,
+  permissions: permissionsOfRole(role),
+  builtIn: Boolean(role.key),
+  locked: isLockedRole(role),
+  isDefault: role.id === defaultRoleId,
   memberCount: role._count.users,
 })
 
-const pageNames = { overview: 'Overview', issues: 'Issues', projects: 'Projects', people: 'People and activity', momentum: 'Momentum', audit: 'Audit log' }
-const levelNames = { none: 'no access', view: 'view only', edit: 'can edit' }
-const actionNames = { create: 'Create', edit: 'Edit', assign: 'Assign', delete: 'Delete' }
+const labelOf = Object.fromEntries(permissionGroups.flatMap(group => group.permissions).map(permission => [permission.key, permission.label]))
+const names = keys => keys.map(key => labelOf[key]).join(', ')
 
-// A page level or action left out of the request keeps its current value (normal member access, for a new role).
-function readAccess(value, current) {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new HttpError(400, 'Access must be an object.')
-  for (const [key, setting] of Object.entries(value)) {
-    if (pageKeys.includes(key)) {
-      if (!pageLevels[key].includes(setting)) throw new HttpError(400, `${pageNames[key]} can be: ${pageLevels[key].join(', ')}.`)
-    } else if (actionKeys.includes(key)) {
-      if (typeof setting !== 'boolean') throw new HttpError(400, `${actionNames[key]} must be true or false.`)
-    } else {
-      throw new HttpError(400, `Unknown access setting: ${key}.`)
-    }
-  }
-  const access = { ...current, ...value }
-  if (pageKeys.every(key => access[key] === 'none')) throw new HttpError(400, 'Give this access level at least one page it can open.')
-  return access
+function readPermissions(value) {
+  if (!Array.isArray(value)) throw new HttpError(400, 'Permissions must be a list.')
+  const unknown = value.find(key => !allPermissions.includes(key))
+  if (unknown !== undefined) throw new HttpError(400, `Unknown permission: ${unknown}.`)
+  const permissions = cleanPermissions(value)
+  if (!permissions.length) throw new HttpError(400, 'Give this role at least one permission.')
+  return permissions
 }
 
-function readRoleFields(body, { creating, current }) {
+function readRoleFields(body, { creating }) {
   const fields = {}
   if (creating || 'name' in body) fields.name = readText(body.name, 'Role name', { max: 40 })
   if ('description' in body) fields.description = readText(body.description, 'Description', { max: 200, allowEmpty: true })
-  if (creating || 'access' in body) fields.permissions = readAccess(body.access ?? {}, current ? normalizeAccess(current.permissions) : memberAccess)
-  if ('allProjects' in body) fields.allProjects = readBoolean(body.allProjects, 'All projects')
-  if ('projectIds' in body) fields.projectIds = readIdList(body.projectIds, 'Projects', { max: 500 })
+  if (creating || 'permissions' in body) fields.permissions = readPermissions(body.permissions ?? [])
   return fields
 }
 
-async function checkRoleFields(tx, { name, allProjects, projectIds }, roleId) {
-  if (name) {
-    // Names are compared ignoring case, so "Viewer" and "viewer" can't both exist and be confused in a picker.
-    const clash = await tx.accessRole.findFirst({ where: { name: { equals: name, mode: 'insensitive' }, NOT: { id: roleId ?? '' } } })
-    if (clash) throw new HttpError(409, `There is already an access level called ${clash.name}.`)
-  }
-  if (projectIds?.length) {
-    const found = await tx.project.count({ where: { id: { in: projectIds } } })
-    if (found !== projectIds.length) throw new HttpError(400, 'One or more of those projects do not exist.')
-  }
-  if (allProjects === false && !projectIds?.length) {
-    throw new HttpError(400, 'Choose at least one project, or let this access level see every project in its teams.')
+// Names are compared ignoring case, so "Viewer" and "viewer" can't both exist and be confused in a picker.
+async function checkName(tx, name, roleId) {
+  const clash = name && await tx.role.findFirst({ where: { name: { equals: name, mode: 'insensitive' }, NOT: { id: roleId ?? '' } } })
+  if (clash) throw new HttpError(409, `There is already a role called ${clash.name}.`)
+}
+
+function requireGrantable(user, permissions) {
+  if (!canGrant(user, permissions)) {
+    const missing = permissions.filter(key => !canGrant(user, [key])).map(key => labelOf[key])
+    throw new HttpError(403, `You can’t give a role permissions you don’t have yourself: ${missing.join(', ')}.`)
   }
 }
 
@@ -79,43 +85,28 @@ function describeRoleChanges(before, after) {
   const changes = []
   if (before.name !== after.name) changes.push(`renamed from ${before.name} to ${after.name}`)
   if (before.description !== after.description) changes.push('changed the description')
-  const was = normalizeAccess(before.permissions)
-  const now = normalizeAccess(after.permissions)
-  for (const key of pageKeys) {
-    if (was[key] !== now[key]) changes.push(`${pageNames[key]}: ${levelNames[now[key]]}`)
-  }
-  const names = keys => keys.map(key => actionNames[key]).join(', ')
-  const on = actionKeys.filter(key => !was[key] && now[key])
-  const off = actionKeys.filter(key => was[key] && !now[key])
-  if (on.length) changes.push(`turned on ${names(on)}`)
-  if (off.length) changes.push(`turned off ${names(off)}`)
-  const projectsOf = role => (role.allProjects ? 'all projects' : role.projects.map(project => project.name).sort().join(', '))
-  if (projectsOf(before) !== projectsOf(after)) changes.push(`can now see ${projectsOf(after)}`)
+  const added = after.permissions.filter(key => !before.permissions.includes(key))
+  const removed = before.permissions.filter(key => !after.permissions.includes(key))
+  if (added.length) changes.push(`added ${names(added)}`)
+  if (removed.length) changes.push(`removed ${names(removed)}`)
   return changes
 }
 
 async function findRole(tx, id) {
-  const role = isId(id) && await tx.accessRole.findUnique({ where: { id }, include: roleInclude })
+  const role = typeof id === 'string' && id.length <= 60 && await tx.role.findUnique({ where: { id }, include: roleInclude })
   if (!role) throw new HttpError(404, 'Role not found.')
   return role
 }
 
 const transactionOptions = { maxWait: 10000, timeout: 20000 }
 
-rolesRouter.get('/', async (request, response) => {
-  const roles = await prisma.accessRole.findMany({ include: roleInclude, orderBy: { name: 'asc' } })
-  response.json(roles.map(serializeRole))
-})
-
 rolesRouter.post('/', async (request, response) => {
-  const { projectIds, allProjects = true, ...fields } = readRoleFields(readBody(request), { creating: true })
+  const fields = readRoleFields(readBody(request), { creating: true })
+  requireGrantable(request.user, fields.permissions)
   const role = await prisma.$transaction(async tx => {
-    await checkRoleFields(tx, { ...fields, allProjects, projectIds }, null)
-    const created = await tx.accessRole.create({
-      data: { ...fields, allProjects, ...(!allProjects && { projects: { connect: projectIds.map(id => ({ id })) } }) },
-      include: roleInclude,
-    })
-    await recordAudit(tx, request.user, 'role.created', `Created access level ${created.name}`)
+    await checkName(tx, fields.name, null)
+    const created = await tx.role.create({ data: fields, include: roleInclude })
+    await recordAudit(tx, request.user, 'role.created', `Created role ${created.name}: ${names(created.permissions)}`)
     return created
   }, transactionOptions)
   response.status(201).json(serializeRole(role))
@@ -125,34 +116,35 @@ rolesRouter.patch('/:id', async (request, response) => {
   const body = readBody(request)
   const role = await prisma.$transaction(async tx => {
     const before = await findRole(tx, request.params.id)
-    const { projectIds, ...fields } = readRoleFields(body, { creating: false, current: before })
-    if (!Object.keys(fields).length && !projectIds) throw new HttpError(400, 'There is nothing to change.')
-    const allProjects = fields.allProjects ?? before.allProjects
-    // Turning on "all projects" forgets the list; otherwise a new list replaces the old one, or the old one stays.
-    const keptIds = projectIds ?? before.projects.map(project => project.id)
-    await checkRoleFields(tx, { ...fields, allProjects, projectIds: allProjects ? undefined : keptIds }, before.id)
-    const after = await tx.accessRole.update({
-      where: { id: before.id },
-      data: { ...fields, projects: { set: allProjects ? [] : keptIds.map(id => ({ id })) } },
-      include: roleInclude,
-    })
-    const changes = describeRoleChanges(before, after)
-    if (changes.length) await recordAudit(tx, request.user, 'role.updated', `Updated access level ${after.name}: ${changes.join('; ')}`)
+    if (isLockedRole(before)) throw new HttpError(400, `${before.name} always has the same permissions, so it can’t be changed.`)
+    const fields = readRoleFields(body, { creating: false })
+    if (!Object.keys(fields).length) throw new HttpError(400, 'There is nothing to change.')
+    if (before.key && fields.name !== undefined && fields.name !== before.name) {
+      throw new HttpError(400, `${before.name} is a built-in role, so it keeps its name.`)
+    }
+    // Both what the role could do and what it will do: someone can't strip power they don't hold either.
+    requireGrantable(request.user, [...permissionsOfRole(before), ...(fields.permissions ?? [])])
+    await checkName(tx, fields.name, before.id)
+    const after = await tx.role.update({ where: { id: before.id }, data: fields, include: roleInclude })
+    const changes = describeRoleChanges({ ...before, permissions: permissionsOfRole(before) }, { ...after, permissions: permissionsOfRole(after) })
+    if (changes.length) await recordAudit(tx, request.user, 'role.updated', `Updated role ${after.name}: ${changes.join('; ')}`)
     return after
   }, transactionOptions)
   response.json(serializeRole(role))
 })
 
-// A role still given to someone can't be deleted: they would silently fall back to different access.
+// Built-in roles stay. A role still given to someone can't be deleted: they would silently get different access.
 rolesRouter.delete('/:id', async (request, response) => {
   await prisma.$transaction(async tx => {
     const role = await findRole(tx, request.params.id)
+    if (role.key) throw new HttpError(400, `${role.name} is a built-in role, so it can’t be deleted.`)
     const count = role._count.users
     if (count) {
-      throw new HttpError(409, `${count === 1 ? '1 person has' : `${count} people have`} this access level. Give them another one first.`)
+      throw new HttpError(409, `${count === 1 ? '1 person has' : `${count} people have`} this role. Give them another role first.`)
     }
-    await tx.accessRole.delete({ where: { id: role.id } })
-    await recordAudit(tx, request.user, 'role.deleted', `Deleted access level ${role.name}`)
+    requireGrantable(request.user, permissionsOfRole(role))
+    await tx.role.delete({ where: { id: role.id } })
+    await recordAudit(tx, request.user, 'role.deleted', `Deleted role ${role.name}`)
   }, transactionOptions)
   response.status(204).end()
 })

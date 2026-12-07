@@ -21,7 +21,7 @@ const hostOf = url => {
 // Links (designs, documents, pull requests) and files shared on an issue. Anyone who can see the issue can open them;
 // people who can edit issues can add and remove them.
 export default function IssueAttachments({ issue }) {
-  const canEdit = useCan('edit')
+  const canEdit = useCan('issue.edit')
   const files = useIssueFiles(issue.identifier)
   const [url, setUrl] = useState('')
   const [title, setTitle] = useState('')

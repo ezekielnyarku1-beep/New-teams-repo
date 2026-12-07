@@ -108,7 +108,7 @@ export default function Sidebar() {
   // Only the pages this person's role lets them open are listed.
   const can = page => canOpen(me.data, page)
   const seesTeams = can('issues') || can('projects')
-  const canCreate = useCan('create')
+  const canCreate = useCan('issue.create')
   const teams = useTeams(seesTeams)
   const closedSections = useRememberedList('closed-sections')
   const openTeams = useRememberedList('open-teams')

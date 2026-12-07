@@ -2,6 +2,7 @@ import { once } from 'node:events'
 import { prisma } from '../src/db.js'
 import { createApp } from '../src/app.js'
 import { createIssue } from '../src/issues.js'
+import { systemRoles } from '../src/permissions.js'
 
 export const clientOrigin = 'http://localhost:5173'
 
@@ -46,6 +47,13 @@ export async function resetDatabase() {
   // One statement, so the wipe never stops halfway on a foreign key. Only one `npm test` can use this database at a time.
   await prisma.$executeRaw`TRUNCATE "AuditEntry", "Notification", "IssueActivity", "Comment", "Issue",
     "Cycle", "Project", "TeamMember", "Label", "Team", "User", "AccessRole", "Workspace" CASCADE`
+  // Roles: only the built-in ones, as they come out of the box.
+  await prisma.role.deleteMany({ where: { key: null } })
+  await Promise.all(systemRoles.map(({ id, key, name, description, permissions }) => prisma.role.upsert({
+    where: { id },
+    create: { id, key, name, description, permissions },
+    update: { key, name, description, permissions },
+  })))
 }
 
 export const admin = 'admin@test.example'
@@ -54,7 +62,7 @@ export const desMember = 'des@test.example'
 
 export async function createFixtures() {
   const [adminUser, engUser, desUser] = await Promise.all([
-    prisma.user.create({ data: { email: admin, name: 'Admin Person', role: 'ADMIN' } }),
+    prisma.user.create({ data: { email: admin, name: 'Admin Person', roleId: 'role_admin' } }),
     prisma.user.create({ data: { email: engMember, name: 'Eng Person' } }),
     prisma.user.create({ data: { email: desMember, name: 'Des Person' } }),
   ])

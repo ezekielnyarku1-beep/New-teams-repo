@@ -5,7 +5,7 @@ import Avatar from './Avatar.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import MentionTextarea, { MentionText } from './MentionTextarea.jsx'
 import { formatDateTime } from '../lib/format.js'
-import { isAdminRole, permissionOffMessages } from '../lib/permissions.js'
+import { can, deniedMessage } from '../lib/permissions.js'
 import { useAddComment, useCan, useCommentActions, useMe, useTeam } from '../lib/queries.js'
 
 function CommentEditor({ comment, people, actions, onDone }) {
@@ -45,7 +45,7 @@ export default function IssueComments({ issue }) {
   const actions = useCommentActions(issue.identifier)
   const me = useMe().data
   const people = useTeam(issue.team.key).data?.members ?? []
-  const canEdit = useCan('edit')
+  const canEdit = useCan('comment.write')
 
   function submit(event) {
     event.preventDefault()
@@ -69,7 +69,7 @@ export default function IssueComments({ issue }) {
         {issue.comments?.map(comment => {
           const own = comment.author.id === me?.id
           const canChangeOwn = own && canEdit
-          const canDelete = canChangeOwn || isAdminRole(me?.role)
+          const canDelete = canChangeOwn || can(me, 'content.moderate')
           return (
             <li key={comment.id} className="comment">
               <div className="comment-head">
@@ -101,7 +101,7 @@ export default function IssueComments({ issue }) {
           )
         })}
       </ul>
-      {!canEdit && <p className="muted" role="note">{permissionOffMessages.edit}</p>}
+      {!canEdit && <p className="muted" role="note">{deniedMessage('comment.write')}</p>}
       {canEdit && <form className="comment-form" onSubmit={submit}>
         <label htmlFor={`new-comment-${issue.id}`} className="visually-hidden">
           Write a comment

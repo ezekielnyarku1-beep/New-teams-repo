@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { requireAdmin } from '../access.js'
+import { requirePermission } from '../permissions.js'
 import { recordAudit } from '../audit.js'
 import { HttpError } from '../errors.js'
 import { isId, readBody, readColor, readText } from '../validation.js'
@@ -14,7 +14,7 @@ labelsRouter.get('/', async (request, response) => {
   response.json(await prisma.label.findMany({ select: labelSelect, orderBy: { name: 'asc' } }))
 })
 
-labelsRouter.post('/', requireAdmin, async (request, response) => {
+labelsRouter.post('/', requirePermission('labels.manage'), async (request, response) => {
   const body = readBody(request)
   const label = await prisma.$transaction(async tx => {
     const created = await tx.label.create({ data: { name: readLabelName(body.name), color: readColor(body.color) }, select: labelSelect })
@@ -24,7 +24,7 @@ labelsRouter.post('/', requireAdmin, async (request, response) => {
   response.status(201).json(label)
 })
 
-labelsRouter.patch('/:id', requireAdmin, async (request, response) => {
+labelsRouter.patch('/:id', requirePermission('labels.manage'), async (request, response) => {
   const body = readBody(request)
   const label = isId(request.params.id) && await prisma.label.findUnique({ where: { id: request.params.id } })
   if (!label) throw new HttpError(404, 'Label not found.')
@@ -41,7 +41,7 @@ labelsRouter.patch('/:id', requireAdmin, async (request, response) => {
 })
 
 // Deleting a label takes it off every issue that has it. The issues themselves stay as they are.
-labelsRouter.delete('/:id', requireAdmin, async (request, response) => {
+labelsRouter.delete('/:id', requirePermission('labels.manage'), async (request, response) => {
   const label = isId(request.params.id) && await prisma.label.findUnique({
     where: { id: request.params.id },
     include: { _count: { select: { issues: true } } },

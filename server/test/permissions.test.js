@@ -1,28 +1,54 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accessOf, allowed, enforcePermissions, issuePermissionFor, normalizeAccess, permissionMessages } from '../src/permissions.js'
+import {
+  allPermissions,
+  can,
+  canGrant,
+  cleanPermissions,
+  deniedMessage,
+  enforcePermissions,
+  issuePermissionFor,
+  ownerOnlyPermissions,
+  permissionsOfRole,
+  systemRoles,
+} from '../src/permissions.js'
 
-const member = { role: 'MEMBER' }
-const withRole = permissions => ({ role: 'MEMBER', accessRole: { permissions, projects: [], allProjects: true } })
+const roleWith = permissions => ({ role: { key: null, permissions } })
+const builtIn = key => ({ role: systemRoles.find(role => role.key === key) })
 const passes = (user, path, method = 'GET', body) => {
   let continued = false
   enforcePermissions({ path, method, body, user }, {}, () => { continued = true })
   return continued
 }
 
-test('members without a role keep normal member access; admins can do everything', () => {
-  assert.equal(accessOf(member).issues, 'edit')
-  assert.equal(accessOf(member).audit, 'none')
-  assert.equal(allowed(member, 'delete'), true)
-  for (const role of ['ADMIN', 'SUPER_ADMIN']) {
-    const admin = { role, accessRole: { permissions: { issues: 'none' } } }
-    assert.equal(accessOf(admin).audit, 'view', 'a role never limits an admin')
-    assert.equal(allowed(admin, 'create'), true)
-  }
+test('owners can do everything, admins everything but owner-only things, and edits to them are ignored', () => {
+  assert.deepEqual(permissionsOfRole({ key: 'owner', permissions: [] }), allPermissions)
+  const adminPermissions = permissionsOfRole({ key: 'admin', permissions: ['issue.view'] })
+  assert.ok(adminPermissions.includes('members.manage'))
+  for (const permission of ownerOnlyPermissions) assert.ok(!adminPermissions.includes(permission), permission)
 })
 
-test('an auditor role reaches only the audit log', () => {
-  const auditor = withRole({ overview: 'none', issues: 'none', projects: 'none', people: 'none', momentum: 'none', audit: 'view' })
+test('only known permissions count, and each needs the one it depends on', () => {
+  assert.deepEqual(cleanPermissions(['fly', 'audit.view']), ['audit.view'])
+  assert.deepEqual(cleanPermissions(['issue.create', 'audit.export']), [], 'nothing to create or export without seeing')
+  assert.deepEqual(cleanPermissions(['issue.create', 'issue.view']), ['issue.view', 'issue.create'])
+  assert.deepEqual(cleanPermissions('issue.view'), [])
+})
+
+test('the built-in Member and Viewer roles', () => {
+  assert.ok(can(builtIn('member'), 'issue.create'))
+  assert.ok(!can(builtIn('member'), 'audit.view'))
+  assert.deepEqual(permissionsOfRole(builtIn('viewer').role), ['issue.view', 'project.view'])
+})
+
+test('nobody can grant a permission they lack', () => {
+  assert.ok(canGrant(builtIn('admin'), ['members.manage', 'issue.view']))
+  assert.ok(!canGrant(builtIn('admin'), ['workspace.manage']))
+  assert.ok(canGrant(builtIn('owner'), allPermissions))
+})
+
+test('an auditor reaches only the audit log', () => {
+  const auditor = roleWith(['audit.view'])
   assert.equal(passes(auditor, '/admin/audit'), true)
   assert.equal(passes(auditor, '/me'), true)
   for (const path of ['/issues', '/projects', '/teams', '/labels', '/notifications', '/people/x', '/activity/momentum']) {
@@ -30,40 +56,34 @@ test('an auditor role reaches only the audit log', () => {
   }
 })
 
-test('view-only issues can be read but nothing about them can change', () => {
-  const viewer = withRole({ overview: 'view', issues: 'view', projects: 'view', people: 'none', momentum: 'none', audit: 'none' })
+test('seeing issues without changing them', () => {
+  const viewer = roleWith(['issue.view'])
   assert.equal(passes(viewer, '/issues'), true)
-  assert.equal(passes(viewer, '/issues/eng-1'), true)
   assert.equal(passes(viewer, '/issues/eng-1/attachments/a'), true, 'downloading a file is reading')
-  for (const [path, method] of [['/issues', 'POST'], ['/issues/eng-1', 'PATCH'], ['/issues/eng-1', 'DELETE'], ['/issues/eng-1/comments', 'POST'], ['/issues/eng-1/links', 'POST']]) {
-    assert.throws(() => passes(viewer, path, method, {}), { message: permissionMessages.view }, `${method} ${path}`)
+  for (const [path, method, permission] of [
+    ['/issues', 'POST', 'issue.create'],
+    ['/issues/eng-1', 'PATCH', 'issue.edit'],
+    ['/issues/eng-1', 'DELETE', 'issue.delete'],
+    ['/issues/eng-1/comments', 'POST', 'comment.write'],
+    ['/issues/eng-1/links', 'POST', 'issue.edit'],
+  ]) {
+    assert.throws(() => passes(viewer, path, method, {}), { message: deniedMessage(permission) }, `${method} ${path}`)
   }
 })
 
-test('with issues editable, each action still needs its own switch', () => {
-  const lead = withRole({ issues: 'edit', overview: 'view', projects: 'view', people: 'view', momentum: 'none', audit: 'none', create: true, edit: true, assign: false, delete: false })
-  assert.equal(passes(lead, '/issues', 'POST', {}), true)
-  assert.equal(passes(lead, '/issues/eng-1', 'PATCH', { title: 'x' }), true)
-  assert.throws(() => passes(lead, '/issues/eng-1', 'PATCH', { assigneeId: 'id' }), { message: permissionMessages.assign })
-  assert.throws(() => passes(lead, '/issues/eng-1', 'DELETE'), { message: permissionMessages.delete })
-  // Deleting your own comment counts as editing, not as deleting an issue.
-  assert.equal(passes(lead, '/issues/eng-1/comments/c', 'DELETE'), true)
+test('each issue change needs its own permission, and assigning needs issue.assign', () => {
+  const editor = roleWith(['issue.view', 'issue.edit', 'comment.write'])
+  assert.equal(passes(editor, '/issues/eng-1', 'PATCH', { title: 'x' }), true)
+  assert.throws(() => passes(editor, '/issues/eng-1', 'PATCH', { assigneeId: 'id' }), { message: deniedMessage('issue.assign') })
+  assert.equal(passes(editor, '/issues/eng-1/comments/c', 'DELETE'), true, 'their own comment: the route checks it is theirs')
+  assert.equal(passes(roleWith(['issue.view', 'content.moderate']), '/issues/eng-1', 'DELETE'), true, 'moderators delete anyone’s')
 })
 
-test('each issue change maps to the switch that describes it', () => {
-  assert.equal(issuePermissionFor('POST', '/issues'), 'create')
-  assert.equal(issuePermissionFor('POST', '/issues/'), 'create')
-  assert.equal(issuePermissionFor('DELETE', '/issues/eng-1'), 'delete')
-  assert.equal(issuePermissionFor('DELETE', '/issues/eng-1/comments/c'), 'edit')
-  assert.equal(issuePermissionFor('POST', '/issues/eng-1/comments'), 'edit')
-})
-
-test('roles saved before pages existed are read sensibly, and bad values never grant access', () => {
-  const oldViewer = normalizeAccess({ activity: true, create: false, edit: false, assign: false, delete: false })
-  assert.equal(oldViewer.issues, 'view')
-  assert.equal(oldViewer.people, 'view')
-  assert.equal(normalizeAccess({ activity: false }).people, 'none')
-  assert.equal(normalizeAccess({ issues: 'edit' }).create, true)
-  assert.equal(normalizeAccess({ issues: 'owner', audit: 'edit' }).issues, 'none')
-  assert.equal(normalizeAccess({ issues: 'owner', audit: 'edit' }).audit, 'none')
+test('each issue change maps to the permission that describes it', () => {
+  assert.equal(issuePermissionFor('POST', '/issues'), 'issue.create')
+  assert.equal(issuePermissionFor('POST', '/issues/'), 'issue.create')
+  assert.equal(issuePermissionFor('DELETE', '/issues/eng-1'), 'issue.delete')
+  assert.equal(issuePermissionFor('DELETE', '/issues/eng-1/comments/c'), 'comment.write')
+  assert.equal(issuePermissionFor('PATCH', '/issues/eng-1/comments/c'), 'comment.write')
+  assert.equal(issuePermissionFor('POST', '/issues/eng-1/attachments'), 'issue.edit')
 })

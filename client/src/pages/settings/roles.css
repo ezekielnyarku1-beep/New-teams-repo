@@ -1,4 +1,4 @@
-/* Settings → Roles: the list of custom roles and the form that makes or edits one. */
+/* Settings → Roles: every role in one list, and the form that makes, edits or shows one. */
 .roles-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
 .roles-header > div { display: grid; gap: var(--space-2); min-width: 0; }
 .roles-header > .button { flex: none; }
@@ -6,51 +6,41 @@
 
 .role-row { align-items: flex-start; }
 .role-row > .button { flex: none; }
+.role-row .settings-row-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.role-badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--mut); font-size: 11px; font-weight: var(--weight-medium); }
 .role-facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-2); color: var(--mut); font-size: var(--text-small); }
 .role-facts > span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
 .role-facts svg { flex: none; }
 
-/* The form can be longer than a small screen, so it scrolls inside the dialog. */
-.role-form { width: min(560px, 100vw - 2rem); max-height: min(86dvh, 820px); overflow-y: auto; }
+/* The form can be longer than the screen, so it scrolls inside the dialog. */
+.role-form { width: min(600px, 100vw - 2rem); max-height: min(88dvh, 860px); overflow-y: auto; }
 .role-optional { font-weight: var(--weight-regular); }
-.role-fieldset { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: var(--space-3) var(--space-4) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); }
-.role-fieldset > legend { padding: 0 var(--space-1); color: var(--tx); font-size: var(--text-small); font-weight: var(--weight-medium); }
-.role-presets { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-small); }
-.role-presets .button[aria-pressed="true"] { border-color: var(--tx); }
-.role-permission-group { display: grid; gap: var(--space-1); margin-top: var(--space-2); }
-.role-group-title { color: var(--mut); font-size: 11px; font-weight: var(--weight-medium); letter-spacing: .05em; text-transform: uppercase; }
+.role-note { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--mut); font-size: var(--text-small); }
+.role-groups { display: grid; gap: var(--space-3); }
+.role-fieldset { display: grid; gap: 2px; min-width: 0; margin: 0; padding: var(--space-2) var(--space-3) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); }
+.role-fieldset > legend { display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--space-1); color: var(--tx); font-size: var(--text-small); font-weight: var(--weight-medium); }
 
-/* One checkbox or radio with its name and a line saying what it allows. Overrides the dialog's stacked labels. */
+/* One checkbox with its name and a line saying what it allows. Overrides the dialog's stacked labels. */
 .dialog-form label.role-check { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2); border-radius: var(--radius); color: var(--tx); font-weight: var(--weight-regular); cursor: pointer; }
 .dialog-form label.role-check:hover { background: var(--hover); }
-.role-check input { flex: none; margin: 3px 0 0; accent-color: var(--tx); }
+.dialog-form label.role-check.is-unavailable { cursor: not-allowed; opacity: .55; }
+.dialog-form label.role-check:has(input:disabled):not(.is-unavailable) { cursor: default; }
+.dialog-form label.role-check:has(input:disabled):hover { background: none; }
+.role-check input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--tx); }
 .role-check > span { display: grid; gap: 2px; min-width: 0; }
-.role-permission-name { display: inline-flex; align-items: center; gap: 6px; font-weight: var(--weight-medium); }
+.role-permission-name { font-weight: var(--weight-medium); }
 .role-permission-description { color: var(--mut); font-size: var(--text-small); }
 .role-hint { margin: 0; font-size: var(--text-small); }
 
-/* Pages they can open: one row per page, a radio button for each level it allows. */
-.role-pages { width: 100%; border-collapse: collapse; font-size: var(--text-small); }
-.role-pages th, .role-pages td { padding: var(--space-2); border-top: 1px solid var(--line); vertical-align: middle; }
-.role-pages thead th { border-top: 0; color: var(--mut); font-size: 11px; font-weight: var(--weight-medium); letter-spacing: .05em; text-align: center; text-transform: uppercase; white-space: nowrap; }
-.role-pages thead th:first-child { text-align: left; }
-.role-pages tbody th { color: var(--tx); font-weight: var(--weight-regular); text-align: left; }
-.role-pages tbody th > span { display: flex; margin-bottom: 2px; }
-.role-pages tbody th > .role-permission-description { display: block; margin: 0; }
-.role-pages td { width: 84px; text-align: center; }
-.role-pages input { width: 16px; height: 16px; margin: 0; accent-color: var(--tx); cursor: pointer; }
-.role-pages tr[data-level="none"] .role-permission-name { color: var(--mut); }
-.role-level-none { color: var(--line); }
-
-.role-projects { display: grid; gap: var(--space-3); margin-left: var(--space-6); }
-.role-project-team { display: grid; gap: 0; margin: 0; padding: 0; border: 0; }
-.role-project-team > legend { margin-bottom: var(--space-1); padding: 0; color: var(--tx); font-size: var(--text-small); font-weight: var(--weight-medium); }
-.role-project-team .role-check { padding-block: var(--space-1); }
-
+/* Phones: the dialog fills the screen, rows stack, and every checkbox row is an easy tap target. */
 @media (max-width: 640px) {
   .roles-header { flex-direction: column; }
-  .role-pages td { width: 56px; }
-  .role-pages thead th { white-space: normal; }
+  .roles-header > .button { width: 100%; justify-content: center; }
   .role-row { flex-wrap: wrap; }
-  .role-projects { margin-left: var(--space-2); }
+  .role-row > .settings-row-main { flex-basis: 100%; }
+  .role-row > .button { flex: 1; justify-content: center; min-height: var(--tap-target); }
+  .role-form { width: 100%; max-height: 92dvh; }
+  .dialog-form label.role-check { min-height: var(--tap-target); padding-block: var(--space-2); }
+  .role-check input { width: 20px; height: 20px; margin-top: 0; }
+  .role-form .dialog-actions .button { flex: 1; justify-content: center; min-height: var(--tap-target); }
 }

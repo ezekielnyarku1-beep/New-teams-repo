@@ -237,7 +237,7 @@ export default function ProjectTree({ project, team, issues, allIssues = issues 
   const owner = project ?? team
   const teamKey = project ? project.team.key : team.key
   const { openCreateIssue, showToast } = useShell()
-  const canCreate = useCan('create')
+  const canCreate = useCan('issue.create')
   const [openIds, setOpenIds] = useState(() => new Set())
   const [expanded, setExpanded] = useState(false)
   const [hovered, setHovered] = useState(null)

@@ -62,7 +62,7 @@ test('a first sign-in creates a member with no teams', async () => {
   const response = await callMe(await makeToken(person))
   assert.equal(response.status, 200)
   assert.equal(response.body.email, 'new.person@test.example')
-  assert.equal(response.body.role, 'MEMBER')
+  assert.equal(response.body.role.key, 'member')
   assert.equal(await prisma.teamMember.count(), 0)
 })
 
@@ -91,13 +91,13 @@ test('an account whose email is not verified is refused, and no user is made for
 })
 
 test('an existing workspace user is linked only when the email is verified', async () => {
-  await prisma.user.create({ data: { email: 'new.person@test.example', name: 'Existing', role: 'ADMIN' } })
+  await prisma.user.create({ data: { email: 'new.person@test.example', name: 'Existing', roleId: 'role_admin' } })
   const unverified = await callMe(await makeToken({ ...person, emailVerified: false }))
   assert.equal(unverified.status, 403)
   const verified = await callMe(await makeToken(person))
   assert.equal(verified.status, 200)
   assert.equal(verified.body.name, 'Existing')
-  assert.equal(verified.body.role, 'ADMIN')
+  assert.equal(verified.body.role.key, 'admin')
 })
 
 test('a second sign-in account cannot take over a linked user', async () => {

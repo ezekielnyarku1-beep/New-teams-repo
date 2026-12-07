@@ -7,7 +7,7 @@ import Sidebar from './Sidebar.jsx'
 import Toast from './Toast.jsx'
 import IssueCreatedToast from './IssueCreatedToast.jsx'
 import { recall, remember } from '../lib/pageMemory.js'
-import { canOpen, lockedReason } from '../lib/permissions.js'
+import { canOpen, deniedMessage } from '../lib/permissions.js'
 import { useCan, useMe } from '../lib/queries.js'
 import { ShellContext } from '../lib/shellContext.js'
 
@@ -61,17 +61,17 @@ export default function Shell() {
   const onMyIssues = Boolean(matchPath('/my-issues', pathname))
 
   const me = useMe().data
-  const canCreate = useCan('create')
+  const canCreate = useCan('issue.create')
   const canSearch = canOpen(me, 'work')
   // With creating turned off (buttons are hidden then), the C shortcut explains why instead of opening a form the server
   // would refuse. Someone whose role shows no issues at all gets no shortcuts.
   const openCreateIssue = useCallback(
     (teamKey, cycleId = null) => {
       if (!canSearch) return
-      if (!canCreate) return setToast({ message: lockedReason(me, 'create'), id: crypto.randomUUID() })
+      if (!canCreate) return setToast({ message: deniedMessage('issue.create'), id: crypto.randomUUID() })
       setCreateIssue({ open: true, id: crypto.randomUUID(), teamKey: teamKey ?? pageTeamKey, cycleId, projectId: pageProjectId, assignToMe: onMyIssues })
     },
-    [canSearch, canCreate, me, pageTeamKey, pageProjectId, onMyIssues],
+    [canSearch, canCreate, pageTeamKey, pageProjectId, onMyIssues],
   )
   const shell = useMemo(() => ({
     openCreateIssue,

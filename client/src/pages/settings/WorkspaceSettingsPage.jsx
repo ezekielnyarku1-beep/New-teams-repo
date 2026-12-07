@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import QueryState from '../../components/QueryState.jsx'
-import { useIsSuperAdmin, useUpdateWorkspace, useWorkspace } from '../../lib/queries.js'
+import { useCan, useUpdateWorkspace, useWorkspace } from '../../lib/queries.js'
 
 function WorkspaceForm({ currentName, canEdit }) {
   const [name, setName] = useState(currentName)
@@ -35,7 +35,7 @@ function WorkspaceForm({ currentName, canEdit }) {
 
 export default function WorkspaceSettingsPage() {
   const workspace = useWorkspace()
-  const canEdit = useIsSuperAdmin()
+  const canEdit = useCan('workspace.manage')
   return (
     <>
       <h1>Workspace</h1>

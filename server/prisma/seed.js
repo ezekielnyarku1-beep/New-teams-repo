@@ -2,9 +2,9 @@ import { prisma } from '../src/db.js'
 import { createIssue } from '../src/issues.js'
 
 const users = [
-  { email: 'admin@example.com', name: 'Alex Admin', role: 'ADMIN' },
-  { email: 'sam@example.com', name: 'Sam Member', role: 'MEMBER' },
-  { email: 'jordan@example.com', name: 'Jordan Member', role: 'MEMBER' },
+  { email: 'admin@example.com', name: 'Alex Admin', roleId: 'role_admin' },
+  { email: 'sam@example.com', name: 'Sam Member', roleId: 'role_member' },
+  { email: 'jordan@example.com', name: 'Jordan Member', roleId: 'role_member' },
 ]
 
 const teams = [

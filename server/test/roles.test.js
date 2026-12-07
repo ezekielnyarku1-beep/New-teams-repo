@@ -1,146 +1,135 @@
-import { before, after, test } from 'node:test'
+import { after, before, beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { prisma } from '../src/db.js'
-import { addIssue, admin, createFixtures, engMember, resetDatabase, startServer } from './helpers.js'
+import { addIssue, admin, createFixtures, desMember, engMember, resetDatabase, startServer } from './helpers.js'
 
 let server
 let fixtures
-let otherProject
-let inScope
-let outOfScope
+let engIssue
 
 before(async () => {
+  server = await startServer()
+})
+beforeEach(async () => {
   await resetDatabase()
   fixtures = await createFixtures()
-  otherProject = await prisma.project.create({ data: { name: 'Secret project', teamId: fixtures.eng.id } })
-  inScope = await addIssue(fixtures.eng, fixtures.engUser, { title: 'Visible work', status: 'TODO', projectId: fixtures.engProject.id })
-  outOfScope = await addIssue(fixtures.eng, fixtures.engUser, { title: 'Hidden work', status: 'TODO', projectId: otherProject.id })
-  await addIssue(fixtures.eng, fixtures.engUser, { title: 'Hidden sub-issue', status: 'DONE', projectId: otherProject.id, parentId: inScope.id })
-  server = await startServer()
+  engIssue = await addIssue(fixtures.eng, fixtures.engUser, { title: 'Eng work', status: 'TODO' })
+  await addIssue(fixtures.des, fixtures.desUser, { title: 'Design work', status: 'TODO' })
 })
 after(async () => { await server?.close(); await prisma.$disconnect() })
 
 const identifier = issue => `ENG-${issue.number}`
-const titles = response => response.body.map(issue => issue.title).sort()
-const nothing = { overview: 'none', issues: 'none', projects: 'none', people: 'none', momentum: 'none', audit: 'none' }
+const createRole = (body, as = admin) => server.call('POST', '/api/roles', { as, body })
+const editRole = (id, body, as = admin) => server.call('PATCH', `/api/roles/${id}`, { as, body })
+const giveRole = (user, roleId, as = admin) => server.call('PATCH', `/api/users/${user.id}`, { as, body: { roleId } })
+const auditSummaries = async () => (await server.call('GET', '/api/admin/audit', { as: admin })).body.map(entry => entry.summary)
 
-async function giveRole(roleId) {
-  return server.call('PATCH', `/api/users/${fixtures.engUser.id}/access-role`, { as: admin, body: { accessRoleId: roleId } })
-}
-const createRole = body => server.call('POST', '/api/roles', { as: admin, body })
+test('roles list the built-in ones first, and only people who manage roles change them', async () => {
+  const list = await server.call('GET', '/api/roles', { as: admin })
+  assert.equal(list.status, 200)
+  assert.deepEqual(list.body.map(role => role.name), ['Owner', 'Admin', 'Member', 'Viewer'])
+  const member = list.body.find(role => role.key === 'member')
+  assert.equal(member.isDefault, true)
+  assert.equal(member.memberCount, 2)
+  assert.equal(list.body.find(role => role.key === 'owner').locked, true)
 
-test('only admins manage roles, and roles must make sense', async () => {
   assert.equal((await server.call('GET', '/api/roles', { as: engMember })).status, 403)
-  assert.equal((await server.call('POST', '/api/roles', { as: engMember, body: { name: 'Sneaky' } })).status, 403)
-  assert.equal((await createRole({ name: '' })).status, 400)
-  assert.equal((await createRole({ name: 'Odd', access: { fly: true } })).status, 400)
-  assert.equal((await createRole({ name: 'Odd', access: { audit: 'edit' } })).status, 400, 'the audit log can only be viewed')
-  assert.equal((await createRole({ name: 'Nothing', access: nothing })).status, 400, 'a role must open at least one page')
-  assert.equal((await createRole({ name: 'Empty', allProjects: false, projectIds: [] })).status, 400)
-
-  const created = await createRole({ name: 'Team lead', description: 'Runs a team' })
-  assert.equal(created.status, 201)
-  assert.equal(created.body.access.issues, 'edit', 'anything left out starts as normal member access')
-  assert.equal(created.body.access.audit, 'none')
-  assert.equal((await createRole({ name: 'team LEAD' })).status, 409)
+  assert.equal((await createRole({ name: 'Sneaky', permissions: ['issue.view'] }, engMember)).status, 403)
 })
 
-test('an auditor sees only the audit log, and lands there', async () => {
-  const auditor = await createRole({ name: 'Auditor', access: { ...nothing, audit: 'view' } })
-  assert.equal(auditor.status, 201)
-  assert.equal((await giveRole(auditor.body.id)).status, 200)
+test('a new role must make sense', async () => {
+  assert.equal((await createRole({ name: '', permissions: ['issue.view'] })).status, 400)
+  assert.equal((await createRole({ name: 'Odd', permissions: ['fly'] })).status, 400)
+  assert.equal((await createRole({ name: 'Odd', permissions: 'issue.view' })).status, 400)
+  assert.equal((await createRole({ name: 'Nothing', permissions: [] })).status, 400, 'a role must allow something')
+  assert.equal((await createRole({ name: 'viewer', permissions: ['issue.view'] })).status, 409, 'names never repeat, built-in ones included')
+
+  // Creating issues without seeing them makes no sense, so it is dropped.
+  const created = await createRole({ name: 'Reporter', description: 'Files bugs', permissions: ['issue.create', 'audit.view'] })
+  assert.equal(created.status, 201)
+  assert.deepEqual(created.body.permissions, ['audit.view'])
+  assert.equal(created.body.builtIn, false)
+})
+
+test('an auditor sees only the audit log', async () => {
+  const auditor = await createRole({ name: 'Auditor', permissions: ['audit.view'] })
+  assert.equal((await giveRole(fixtures.engUser, auditor.body.id)).status, 200)
 
   const me = (await server.call('GET', '/api/me', { as: engMember })).body
-  assert.equal(me.accessRole.name, 'Auditor')
-  assert.deepEqual(me.access, { ...nothing, audit: 'view', create: true, edit: true, assign: true, delete: true })
+  assert.equal(me.role.name, 'Auditor')
+  assert.deepEqual(me.permissions, ['audit.view'])
 
   const log = await server.call('GET', '/api/admin/audit', { as: engMember })
   assert.equal(log.status, 200)
-  assert.ok(log.body.some(entry => entry.summary === 'Created access level Auditor'))
-  for (const path of ['/api/issues', '/api/projects', '/api/teams', '/api/labels', `/api/people/${fixtures.engUser.id}`, '/api/activity/momentum']) {
+  assert.ok(log.body.some(entry => entry.summary === 'Created role Auditor: See the audit log'))
+  assert.ok(log.body.some(entry => entry.summary === 'Changed Eng Person’s role from Member to Auditor'))
+  for (const path of ['/api/issues', '/api/projects', '/api/teams', '/api/labels', '/api/notifications', `/api/people/${fixtures.engUser.id}`, '/api/activity/momentum', '/api/users', '/api/roles']) {
     assert.equal((await server.call('GET', path, { as: engMember })).status, 403, path)
   }
-  assert.equal((await server.call('GET', '/api/admin/archived', { as: engMember })).status, 403, 'other admin pages stay closed')
-  assert.equal((await server.call('GET', '/api/users', { as: engMember })).status, 403)
 })
 
-test('view-only issues: everything can be read, nothing can be changed', async () => {
-  const viewer = await createRole({ name: 'Viewer', access: { ...nothing, overview: 'view', issues: 'view', projects: 'view' } })
-  await giveRole(viewer.body.id)
+test('a viewer can look at issues in their teams but change nothing', async () => {
+  await giveRole(fixtures.engUser, 'role_viewer')
+  const list = await server.call('GET', '/api/issues', { as: engMember })
+  assert.equal(list.status, 200)
+  assert.deepEqual(list.body.map(issue => issue.title), ['Eng work'], 'teams decide what they see')
+  assert.equal((await server.call('GET', `/api/issues/${identifier(engIssue)}`, { as: engMember })).status, 200)
 
-  assert.equal((await server.call('GET', '/api/issues?team=ENG', { as: engMember })).status, 200)
-  const detail = await server.call('GET', `/api/issues/${identifier(inScope)}`, { as: engMember })
-  assert.equal(detail.status, 200)
-  assert.equal(detail.body.activityHidden, true, 'history is part of People and activity, which this role leaves out')
-
-  const refused = [
-    ['POST', '/api/issues', { teamKey: 'ENG', title: 'New', status: 'TODO' }],
-    ['PATCH', `/api/issues/${identifier(inScope)}`, { status: 'DONE' }],
-    ['DELETE', `/api/issues/${identifier(inScope)}`],
-    ['POST', `/api/issues/${identifier(inScope)}/comments`, { body: 'Hello' }],
-  ]
-  for (const [method, path, body] of refused) {
-    const response = await server.call(method, path, { as: engMember, body })
-    assert.equal(response.status, 403, `${method} ${path}`)
-    assert.equal(response.body.error, 'Your access level lets you view issues, not change them.')
-  }
-
-  // Letting the role edit changes it for everyone who has it, straight away, and is logged in plain words.
-  await server.call('PATCH', `/api/roles/${viewer.body.id}`, { as: admin, body: { access: { issues: 'edit', create: false, delete: false } } })
-  assert.equal((await server.call('PATCH', `/api/issues/${identifier(inScope)}`, { as: engMember, body: { title: 'Visible work' } })).status, 200)
-  assert.equal((await server.call('POST', '/api/issues', { as: engMember, body: { teamKey: 'ENG', title: 'New', status: 'TODO' } })).status, 403)
-  const [entry] = (await server.call('GET', '/api/admin/audit', { as: admin })).body
-  assert.equal(entry.summary, 'Updated access level Viewer: Issues: can edit; turned off Create, Delete')
+  const edit = await server.call('PATCH', `/api/issues/${identifier(engIssue)}`, { as: engMember, body: { status: 'DONE' } })
+  assert.equal(edit.status, 403)
+  assert.equal(edit.body.error, 'Your role doesn’t let you change issues.')
+  const create = await server.call('POST', '/api/issues', { as: engMember, body: { teamKey: 'ENG', title: 'New' } })
+  assert.equal(create.body.error, 'Your role doesn’t let you create issues.')
+  const comment = await server.call('POST', `/api/issues/${identifier(engIssue)}/comments`, { as: engMember, body: { body: 'Hi' } })
+  assert.equal(comment.body.error, 'Your role doesn’t let you write comments.')
+  assert.equal((await server.call('DELETE', `/api/issues/${identifier(engIssue)}`, { as: engMember })).status, 403)
+  assert.equal((await prisma.issue.findUnique({ where: { id: engIssue.id } })).status, 'TODO')
 })
 
-test('a role limited to certain projects hides everything else, including progress and sub-issues', async () => {
-  const client = await createRole({ name: 'Client', allProjects: false, projectIds: [fixtures.engProject.id] })
-  assert.equal(client.status, 201)
-  assert.deepEqual(client.body.projects.map(project => project.name), ['Eng project'])
-  await giveRole(client.body.id)
+test('changing Member changes it for every member at once', async () => {
+  const without = ['issue.view', 'issue.edit', 'issue.assign', 'issue.delete', 'comment.write', 'project.view', 'activity.view']
+  const edited = await editRole('role_member', { permissions: without })
+  assert.equal(edited.status, 200)
+  const create = await server.call('POST', '/api/issues', { as: engMember, body: { teamKey: 'ENG', title: 'New' } })
+  assert.equal(create.status, 403)
+  assert.ok((await auditSummaries()).includes('Updated role Member: removed Create issues'))
 
-  assert.equal((await server.call('GET', '/api/me', { as: engMember })).body.limitedToProjects, true)
-  assert.deepEqual(titles(await server.call('GET', '/api/issues', { as: engMember })), ['Visible work'])
-  assert.deepEqual(titles(await server.call('GET', `/api/issues?project=${otherProject.id}`, { as: engMember })), [],
-    'asking for a hidden project directly shows nothing')
-  assert.deepEqual(titles(await server.call('GET', '/api/issues?search=work', { as: engMember })), ['Visible work'])
-  assert.equal((await server.call('GET', `/api/issues/${identifier(outOfScope)}`, { as: engMember })).status, 404)
-  assert.equal((await server.call('PATCH', `/api/issues/${identifier(outOfScope)}`, { as: engMember, body: { title: 'x' } })).status, 404)
-
-  const detail = await server.call('GET', `/api/issues/${identifier(inScope)}`, { as: engMember })
-  assert.deepEqual(detail.body.children, [], 'a sub-issue in a hidden project is left out')
-  assert.equal(detail.body.subIssues, null)
-
-  assert.deepEqual((await server.call('GET', '/api/projects', { as: engMember })).body.map(project => project.name), ['Eng project'])
-  assert.equal((await server.call('GET', `/api/projects/${otherProject.id}`, { as: engMember })).status, 404)
-  const [team] = (await server.call('GET', '/api/teams', { as: engMember })).body
-  assert.equal(team.progress.issueCount, 1, 'team progress only counts issues they can see')
-
-  // New issues have to go in a project they can see, so they never create something that vanishes.
-  const create = body => server.call('POST', '/api/issues', { as: engMember, body: { teamKey: 'ENG', title: 'New', status: 'TODO', ...body } })
-  assert.equal((await create({})).status, 400)
-  assert.equal((await create({ projectId: otherProject.id })).status, 400)
-  assert.equal((await create({ projectId: fixtures.engProject.id })).status, 201)
-  assert.equal((await create({ projectId: fixtures.engProject.id, parentId: outOfScope.id })).status, 400)
-  assert.equal((await server.call('PATCH', `/api/issues/${identifier(inScope)}`, { as: engMember, body: { projectId: null } })).status, 400)
-
-  assert.equal((await server.call('GET', `/api/issues/${identifier(outOfScope)}`, { as: admin })).status, 200, 'admins are never limited')
+  // New people still get Member.
+  const created = await prisma.user.create({ data: { email: 'new@test.example', name: 'New Person' } })
+  assert.equal(created.roleId, 'role_member')
 })
 
-test('roles cannot be deleted while someone has them, and admins never keep one', async () => {
-  const role = (await server.call('GET', '/api/roles', { as: admin })).body.find(each => each.name === 'Client')
-  assert.equal(role.memberCount, 1)
-  assert.equal((await server.call('DELETE', `/api/roles/${role.id}`, { as: admin })).status, 409)
+test('built-in roles keep their place: Owner and Admin never change, Member and Viewer keep their names', async () => {
+  assert.equal((await editRole('role_owner', { permissions: ['issue.view'] })).status, 400)
+  assert.equal((await editRole('role_admin', { description: 'x' })).status, 400)
+  assert.equal((await editRole('role_member', { name: 'Staff' })).status, 400)
+  assert.equal((await server.call('DELETE', '/api/roles/role_viewer', { as: admin })).status, 400)
+  assert.equal((await editRole('role_viewer', {})).status, 400, 'nothing to change')
+})
 
-  assert.equal((await giveRole(null)).status, 200)
-  assert.ok(titles(await server.call('GET', '/api/issues?team=ENG', { as: engMember })).includes('Hidden work'),
-    'without a role they have normal member access again')
-  assert.equal((await server.call('GET', '/api/me', { as: engMember })).body.access.issues, 'edit')
-  const [entry] = (await server.call('GET', '/api/admin/audit', { as: admin })).body
-  assert.equal(entry.summary, 'Took the access level Client away from Eng Person')
-  assert.equal((await server.call('DELETE', `/api/roles/${role.id}`, { as: admin })).status, 204)
+test('a role someone still has can’t be deleted', async () => {
+  const client = await createRole({ name: 'Client', permissions: ['issue.view'] })
+  await giveRole(fixtures.engUser, client.body.id)
+  const inUse = await server.call('DELETE', `/api/roles/${client.body.id}`, { as: admin })
+  assert.equal(inUse.status, 409)
+  await giveRole(fixtures.engUser, 'role_member')
+  assert.equal((await server.call('DELETE', `/api/roles/${client.body.id}`, { as: admin })).status, 204)
+  assert.ok((await auditSummaries()).includes('Deleted role Client'))
+})
 
-  const lead = (await server.call('GET', '/api/roles', { as: admin })).body.find(each => each.name === 'Team lead')
-  const onAdmin = await server.call('PATCH', `/api/users/${fixtures.adminUser.id}/access-role`, { as: admin, body: { accessRoleId: lead.id } })
-  assert.equal(onAdmin.status, 400)
+test('nobody can hand out more power than they have', async () => {
+  const memberPermissions = (await server.call('GET', '/api/roles', { as: admin })).body.find(role => role.key === 'member').permissions
+  const lead = await createRole({ name: 'People lead', permissions: [...memberPermissions, 'members.manage', 'roles.manage'] })
+  await giveRole(fixtures.engUser, lead.body.id)
+
+  const tooMuch = await createRole({ name: 'Snoop', permissions: ['audit.view'] }, engMember)
+  assert.equal(tooMuch.status, 403)
+  assert.equal(tooMuch.body.error, 'You can’t give a role permissions you don’t have yourself: See the audit log.')
+  assert.equal((await editRole('role_viewer', { permissions: ['issue.view', 'audit.view'] }, engMember)).status, 403)
+  assert.equal((await giveRole(fixtures.desUser, 'role_admin', engMember)).status, 403)
+  assert.equal((await giveRole(fixtures.adminUser, 'role_viewer', engMember)).status, 403, 'nor manage someone stronger')
+
+  assert.equal((await giveRole(fixtures.desUser, 'role_viewer', engMember)).status, 200)
+  assert.equal((await createRole({ name: 'Readers', permissions: ['issue.view'] }, engMember)).status, 201)
+  assert.equal((await server.call('GET', '/api/issues', { as: desMember })).status, 200)
 })

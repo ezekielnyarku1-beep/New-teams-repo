@@ -1,32 +1,31 @@
-// Access, mirrored from server/src/permissions.js so the app hides what the server would refuse.
-// The server sends each person's access with /api/me: a level for each page (none, view or edit) and the issue
-// actions they may take. Admins can do everything; a custom role decides for its members.
-export const roleNames = { SUPER_ADMIN: 'Super admin', ADMIN: 'Admin', MEMBER: 'Member' }
+// Mirrors server/src/permissions.js so the app hides what the server would refuse. Each person has one role; /api/me
+// sends its name and the list of permissions it grants. The server checks every request on its own.
+import { permissionGroups } from './permissionItems.js'
 
-export const isAdminRole = role => ['ADMIN', 'SUPER_ADMIN'].includes(role)
+const definitionOf = Object.fromEntries(permissionGroups.flatMap(group => group.permissions).map(permission => [permission.key, permission]))
 
-const pageOfKey = { activity: 'people' }
+export const can = (me, permission) => Boolean(me?.permissions?.includes(permission))
+// Can they do everything in this list? Used to offer only roles someone is allowed to give.
+export const canAll = (me, permissions) => permissions.every(permission => can(me, permission))
 
-// Can they open this page? `work` means any of Overview, Issues or Projects, which all show issues.
-export function canOpen(me, page) {
-  const access = me?.access
-  if (!access) return false
-  if (page === 'work') return ['overview', 'issues', 'projects'].some(key => access[key] !== 'none')
-  return access[page] !== undefined && access[page] !== 'none'
+// The pages, and the permission each needs. `work` is anything that shows issues and projects.
+const pagePermission = {
+  overview: 'issue.view',
+  issues: 'issue.view',
+  projects: 'project.view',
+  people: 'activity.view',
+  momentum: 'momentum.view',
+  audit: 'audit.view',
 }
-
-// Can they do this? create, edit, assign and delete need Issues set to edit; activity is the People and activity page.
-export function canUse(me, key) {
-  if (!me?.access) return false
-  if (pageOfKey[key]) return canOpen(me, pageOfKey[key])
-  return me.access.issues === 'edit' && me.access[key] === true
+export function canOpen(me, page) {
+  if (page === 'work') return can(me, 'issue.view') || can(me, 'project.view')
+  return can(me, pagePermission[page])
 }
 
 // Where someone lands after signing in: the first page their role lets them open.
 export function homePath(me) {
-  if (!me?.access) return '/overview'
+  if (!me?.permissions) return '/overview'
   if (canOpen(me, 'overview')) return '/overview'
-  if (canOpen(me, 'issues')) return '/my-issues'
   if (canOpen(me, 'projects')) return '/projects'
   if (canOpen(me, 'people')) return `/people/${me.id}`
   if (canOpen(me, 'momentum')) return '/momentum'
@@ -34,25 +33,21 @@ export function homePath(me) {
   return '/settings/personal'
 }
 
-// Shown where something is locked, in the same words the server uses.
-export const permissionOffMessages = {
-  activity: 'Your access level doesn’t include people and activity.',
-  view: 'Your access level lets you view issues, not change them.',
-  create: 'Your access level doesn’t let you create issues.',
-  edit: 'Your access level doesn’t let you change issues or comments.',
-  assign: 'Your access level doesn’t let you assign issues.',
-  delete: 'Your access level doesn’t let you delete issues.',
-}
+// In the same words the server uses.
+export const deniedMessage = permission => `Your role doesn’t let you ${definitionOf[permission]?.denied ?? 'do this'}.`
+const pageDenied = { work: 'issue.view', ...pagePermission }
+export const pageDeniedMessage = page => deniedMessage(pageDenied[page])
 
-export const pageOffMessages = {
-  work: 'Your access level doesn’t include issues or projects.',
-  overview: 'Your access level doesn’t include the overview.',
-  issues: 'Your access level doesn’t include issues.',
-  projects: 'Your access level doesn’t include projects.',
-  people: 'Your access level doesn’t include people and activity.',
-  momentum: 'Your access level doesn’t include team momentum.',
-  audit: 'Your access level doesn’t include the audit log.',
-}
+// Owner and Admin are built in and can't be edited; the rest are what admins made of them.
+export const isLockedRole = role => role?.key === 'owner' || role?.key === 'admin'
 
-// Why an issue can't be changed: view-only access, or one action switched off.
-export const lockedReason = (me, key) => (me?.access?.issues === 'edit' ? permissionOffMessages[key] : permissionOffMessages.view)
+// The Settings pages and the permissions that open them: any one is enough. Preferences and Profile are everyone's.
+export const settingsPermissions = {
+  workspace: ['workspace.manage', 'members.manage'],
+  users: ['members.manage'],
+  roles: ['roles.manage'],
+  teams: ['teams.manage'],
+  projects: ['project.manage'],
+  labels: ['labels.manage'],
+  audit: ['audit.view'],
+}

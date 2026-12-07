@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import GuestOnly from './components/GuestOnly.jsx'
-import RequireAdmin from './components/RequireAdmin.jsx'
 import RequirePermission, { GoHome } from './components/RequirePermission.jsx'
+import { settingsPermissions } from './lib/permissions.js'
 import RequireSession from './components/RequireSession.jsx'
 import Shell from './components/Shell.jsx'
 import { signInWithGoogle } from './lib/auth.js'
@@ -71,17 +71,19 @@ export default function App() {
           <Route path="settings" element={<SettingsLayout />}>
             <Route index element={<Navigate to="personal" replace />} />
             <Route path="personal" element={<PersonalSettingsPage />} />
-            <Route element={<RequirePermission page="audit" />}>
-              <Route path="audit" element={<AuditLogPage />} />
-            </Route>
-            <Route element={<RequireAdmin />}>
-              <Route path="workspace" element={<WorkspaceSettingsPage />} />
-              <Route path="users" element={<UsersSettingsPage />} />
-              <Route path="roles" element={<RolesSettingsPage />} />
-              <Route path="teams" element={<TeamsSettingsPage />} />
-              <Route path="projects" element={<ProjectsSettingsPage />} />
-              <Route path="labels" element={<LabelsSettingsPage />} />
-            </Route>
+            {Object.entries({
+              audit: <AuditLogPage />,
+              workspace: <WorkspaceSettingsPage />,
+              users: <UsersSettingsPage />,
+              roles: <RolesSettingsPage />,
+              teams: <TeamsSettingsPage />,
+              projects: <ProjectsSettingsPage />,
+              labels: <LabelsSettingsPage />,
+            }).map(([path, page]) => (
+              <Route key={path} element={<RequirePermission permissions={settingsPermissions[path]} />}>
+                <Route path={path} element={page} />
+              </Route>
+            ))}
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { findVisibleTeam, limitedProjectIds, requireAdmin, visibleTeamsWhere } from '../access.js'
+import { findVisibleTeam, visibleTeamsWhere } from '../access.js'
+import { requirePermission } from '../permissions.js'
 import { recordAudit } from '../audit.js'
 import { cycleLengths, cycleState, startOfTodayUtc, syncCycles } from '../cycles.js'
 import { HttpError } from '../errors.js'
@@ -37,13 +38,13 @@ const loadMembers = teamId =>
 
 teamsRouter.get('/', async (request, response) => {
   const teams = await prisma.team.findMany({ where: visibleTeamsWhere(request.user), orderBy: { name: 'asc' } })
-  const progress = await loadProgress('teamId', teams.map(team => team.id), limitedProjectIds(request.user))
+  const progress = await loadProgress('teamId', teams.map(team => team.id))
   response.json(teams.map(team => serializeTeam(team, progress.get(team.id))))
 })
 
 teamsRouter.get('/:key', async (request, response) => {
   const team = await findVisibleTeam(request.user, request.params.key)
-  const [members, progress] = await Promise.all([loadMembers(team.id), loadProgress('teamId', [team.id], limitedProjectIds(request.user))])
+  const [members, progress] = await Promise.all([loadMembers(team.id), loadProgress('teamId', [team.id])])
   response.json({ ...serializeTeam(team, progress.get(team.id)), members })
 })
 
@@ -51,7 +52,7 @@ teamsRouter.get('/:key/cycles', async (request, response) => {
   const team = await findVisibleTeam(request.user, request.params.key)
   await syncCycles({ id: team.id })
   const cycles = await prisma.cycle.findMany({ where: { teamId: team.id }, orderBy: { number: 'desc' } })
-  const progress = await loadProgress('cycleId', cycles.map(cycle => cycle.id), limitedProjectIds(request.user))
+  const progress = await loadProgress('cycleId', cycles.map(cycle => cycle.id))
   const today = startOfTodayUtc()
   response.json(cycles.map(cycle => ({
     ...serializeCycleRef(cycle),
@@ -60,7 +61,7 @@ teamsRouter.get('/:key/cycles', async (request, response) => {
   })))
 })
 
-teamsRouter.post('/', requireAdmin, async (request, response) => {
+teamsRouter.post('/', requirePermission('teams.manage'), async (request, response) => {
   const body = readBody(request)
   const team = await prisma.$transaction(async tx => {
     const created = await tx.team.create({ data: { key: readTeamKey(body.key), name: readTeamName(body.name) } })
@@ -70,7 +71,7 @@ teamsRouter.post('/', requireAdmin, async (request, response) => {
   response.status(201).json({ ...serializeTeam(team, calculateProgress({})), members: [] })
 })
 
-teamsRouter.patch('/:key', requireAdmin, async (request, response) => {
+teamsRouter.patch('/:key', requirePermission('teams.manage'), async (request, response) => {
   const body = readBody(request)
   const team = await findVisibleTeam(request.user, request.params.key)
   const data = {
@@ -104,12 +105,12 @@ teamsRouter.patch('/:key', requireAdmin, async (request, response) => {
   response.json(serializeTeam(updated, progress.get(team.id)))
 })
 
-teamsRouter.post('/:key/members', requireAdmin, async (request, response) => {
+teamsRouter.post('/:key/members', requirePermission('teams.manage'), async (request, response) => {
   const userId = readId(readBody(request).userId, 'User')
   const team = await findVisibleTeam(request.user, request.params.key)
   const user = await prisma.user.findUnique({ where: { id: userId } })
   if (!user) throw new HttpError(404, 'User not found.')
-  if (user.deactivatedAt) throw new HttpError(400, `${user.name} is deactivated. Reactivate them in Users and access first.`)
+  if (user.deactivatedAt) throw new HttpError(400, `${user.name} is deactivated. Reactivate them in Settings → People first.`)
   const existing = await prisma.teamMember.findUnique({ where: { teamId_userId: { teamId: team.id, userId } } })
   if (existing) throw new HttpError(409, `${user.name} is already in this team.`)
   await prisma.$transaction([
@@ -119,7 +120,7 @@ teamsRouter.post('/:key/members', requireAdmin, async (request, response) => {
   response.status(201).json(await loadMembers(team.id))
 })
 
-teamsRouter.delete('/:key/members/:userId', requireAdmin, async (request, response) => {
+teamsRouter.delete('/:key/members/:userId', requirePermission('teams.manage'), async (request, response) => {
   const team = await findVisibleTeam(request.user, request.params.key)
   const userId = request.params.userId
   const notMember = new HttpError(404, 'That person is not in this team.')
@@ -143,7 +144,7 @@ teamsRouter.delete('/:key/members/:userId', requireAdmin, async (request, respon
 })
 
 // Archiving hides a team, its issues and its projects from everyone. Nothing is deleted, and Settings can restore it.
-teamsRouter.post('/:key/archive', requireAdmin, async (request, response) => {
+teamsRouter.post('/:key/archive', requirePermission('teams.manage'), async (request, response) => {
   const team = await findVisibleTeam(request.user, request.params.key)
   const [archived] = await prisma.$transaction([
     prisma.team.update({ where: { id: team.id }, data: { archivedAt: new Date() } }),
@@ -152,7 +153,7 @@ teamsRouter.post('/:key/archive', requireAdmin, async (request, response) => {
   response.json({ key: archived.key, name: archived.name, archivedAt: archived.archivedAt })
 })
 
-teamsRouter.post('/:key/restore', requireAdmin, async (request, response) => {
+teamsRouter.post('/:key/restore', requirePermission('teams.manage'), async (request, response) => {
   const team = await prisma.team.findFirst({ where: { key: request.params.key, archivedAt: { not: null } } })
   if (!team) throw new HttpError(404, 'Archived team not found.')
   const [restored] = await prisma.$transaction([

@@ -13,7 +13,7 @@ export default function CommandMenu({ onClose }) {
   const listId = useId()
   const navigate = useNavigate()
   const { openCreateIssue } = useShell()
-  const canCreate = useCan('create')
+  const canCreate = useCan('issue.create')
   const me = useMe().data
   const [text, setText] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)

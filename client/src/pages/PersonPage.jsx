@@ -11,7 +11,6 @@ import StatRing from '../components/StatRing.jsx'
 import { dayHeading, describeChange, groupByDay, startOfFeed } from '../lib/activityText.js'
 import { countOf, localDay } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
-import { roleNames } from '../lib/permissions.js'
 import { useLiveActivity, useMe, usePerson } from '../lib/queries.js'
 import './activity.css'
 
@@ -55,7 +54,7 @@ function ActivityContent({ data, isMe, refreshError, retry, isFetching }) {
   return (
     <>
       <PageHeader title={isMe ? 'My activity' : data.name}
-        meta={[roleNames[data.role], teamNames || (isMe ? 'Not in a team yet' : 'No shared teams')].filter(Boolean).join(' · ')} />
+        meta={[data.role?.name, teamNames || (isMe ? 'Not in a team yet' : 'No shared teams')].filter(Boolean).join(' · ')} />
       <div className="activity-content">
         <section className="activity-overview" aria-label="Activity summary for the last 14 days">
           <div className="activity-overview-heading">

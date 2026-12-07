@@ -35,7 +35,7 @@ import {
 } from '../../lib/auditLog.js'
 import { countOf, formatDateTime } from '../../lib/format.js'
 import { iconProps } from '../../lib/icons.js'
-import { useAuditLog, useIsSuperAdmin } from '../../lib/queries.js'
+import { useAuditLog, useCan } from '../../lib/queries.js'
 import './audit.css'
 
 const icons = {
@@ -246,7 +246,7 @@ const initialFilters = { query: '', category: 'all', actorId: 'all', destructive
 export default function AuditLogPage() {
   const log = useAuditLog()
   // Admins can read the log; exporting a copy of it is for super admins.
-  const canExport = useIsSuperAdmin()
+  const canExport = useCan('audit.export')
   const [filters, setFilters] = useState(initialFilters)
   const entries = log.data ?? []
   const filtered = filterAuditEntries(entries, filters)

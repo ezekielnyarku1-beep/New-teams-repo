@@ -18,8 +18,11 @@ async function readVerifiedClaims(request, { keySet, issuer }) {
   }
 }
 
+// The role comes back with the person, so loadRole needs no second trip to the database.
+const withRole = { role: true }
+
 async function findOrCreateUser(claims) {
-  const linked = await prisma.user.findUnique({ where: { authUserId: claims.sub } })
+  const linked = await prisma.user.findUnique({ where: { authUserId: claims.sub }, include: withRole })
   if (linked) return linked
 
   const email = String(claims.email ?? '').trim().toLowerCase()
@@ -29,14 +32,14 @@ async function findOrCreateUser(claims) {
     if (existing.authUserId) {
       throw new HttpError(403, 'This email cannot be used yet. Ask an admin for help.')
     }
-    return prisma.user.update({ where: { id: existing.id }, data: { authUserId: claims.sub } })
+    return prisma.user.update({ where: { id: existing.id }, data: { authUserId: claims.sub }, include: withRole })
   }
 
   const name = String(claims.name ?? '').trim().slice(0, 80) || email
   try {
-    return await prisma.user.create({ data: { authUserId: claims.sub, email, name } })
+    return await prisma.user.create({ data: { authUserId: claims.sub, email, name }, include: withRole })
   } catch (error) {
-    const createdMeanwhile = error.code === 'P2002' && await prisma.user.findUnique({ where: { authUserId: claims.sub } })
+    const createdMeanwhile = error.code === 'P2002' && await prisma.user.findUnique({ where: { authUserId: claims.sub }, include: withRole })
     if (createdMeanwhile) return createdMeanwhile
     throw error
   }

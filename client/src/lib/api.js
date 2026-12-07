@@ -119,7 +119,7 @@ export const updateTeam = (key, fields) => request('PATCH', `/api/teams/${encode
 export const addTeamMember = (key, userId) => request('POST', `/api/teams/${encode(key)}/members`, { userId })
 export const removeTeamMember = (key, userId) => request('DELETE', `/api/teams/${encode(key)}/members/${encode(userId)}`)
 export const getUsers = () => request('GET', '/api/users')
-export const updateUserRole = (id, role) => request('PATCH', `/api/users/${encode(id)}`, { role })
+export const updateUserRole = (id, roleId) => request('PATCH', `/api/users/${encode(id)}`, { roleId })
 export const getWorkspace = () => request('GET', '/api/workspace')
 export const updateWorkspace = name => request('PATCH', '/api/workspace', { name })
 export const editComment = (identifier, commentId, body) => request('PATCH', `/api/issues/${encode(identifier)}/comments/${encode(commentId)}`, { body })
@@ -134,7 +134,6 @@ export const reactivateUser = id => request('POST', `/api/users/${encode(id)}/re
 export const getArchived = () => request('GET', '/api/admin/archived')
 export const getAuditLog = () => request('GET', '/api/admin/audit')
 
-export const setUserAccessRole = (id, accessRoleId) => request('PATCH', `/api/users/${encode(id)}/access-role`, { accessRoleId })
 export const getRoles = () => request('GET', '/api/roles')
 export const createRole = fields => request('POST', '/api/roles', fields)
 export const updateRole = (id, fields) => request('PATCH', `/api/roles/${encode(id)}`, fields)

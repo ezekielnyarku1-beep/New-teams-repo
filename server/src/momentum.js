@@ -26,20 +26,19 @@ async function lastActiveBefore(userId, scope) {
 
 // What each member did in the given teams today and over the last 7 days, and when they were last active there.
 // `todayStart` is the start of today in the viewer's timezone.
-// `projectIds` limits it to work in those projects, for a viewer whose role only shows them.
-export async function loadMomentum({ members, teamWhere, projectIds = null, todayStart }) {
+export async function loadMomentum({ members, teamWhere, todayStart }) {
   const weekStart = addDays(todayStart, -6)
-  const scope = inTeams(teamWhere, projectIds)
+  const scope = inTeams(teamWhere)
   const rows = await Promise.all(members.map(async member => {
     // One query per table for the week's events. When that is everything (under 1000), the totals and "last active"
     // come from it; only a very busy week falls back to counting in the database, so it is never cut short.
-    const events = await loadFeed({ userId: member.id, teamWhere, projectIds, since: weekStart, limit: eventLimit })
+    const events = await loadFeed({ userId: member.id, teamWhere, since: weekStart, limit: eventLimit })
     const complete = events.length < eventLimit
     const [week, today] = complete
       ? [countEvents(events, weekStart), countEvents(events, todayStart)]
       : await Promise.all([
-        countFeed({ userId: member.id, teamWhere, projectIds, since: weekStart }),
-        countFeed({ userId: member.id, teamWhere, projectIds, since: todayStart }),
+        countFeed({ userId: member.id, teamWhere, since: weekStart }),
+        countFeed({ userId: member.id, teamWhere, since: todayStart }),
       ])
     const last = events[0] ? new Date(events[0].at) : await lastActiveBefore(member.id, scope)
     return {

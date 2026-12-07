@@ -14,8 +14,8 @@ import { describeChange, startOfFeed, timeAgo } from '../lib/activityText.js'
 import { closedStatuses, isOverdue, priorities, priorityLabel, statusLabel } from '../lib/issueOptions.js'
 import { countOf, formatDateTime, formatShortDate, localDay } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
-import { canUse } from '../lib/permissions.js'
-import { useIsAdmin, useIssues, useMe, usePerson, useProjects } from '../lib/queries.js'
+import { can } from '../lib/permissions.js'
+import { useCan, useIssues, useMe, usePerson, useProjects } from '../lib/queries.js'
 import { useShell } from '../lib/shellContext.js'
 import { useIssueMenu } from '../lib/useIssueMenu.js'
 import './overview.css'
@@ -121,10 +121,10 @@ export default function OverviewPage() {
   const issues = useIssues(teamView ? {} : { assignee: 'me' })
   const { issue: menuIssue, anchor, openIssueMenu, closeIssueMenu } = useIssueMenu(issues.data)
   const projects = useProjects()
-  const isAdmin = useIsAdmin()
+  const isAdmin = useCan('project.manage')
   const { openCreateIssue } = useShell()
-  const canSeeActivity = canUse(me.data, 'activity')
-  const canCreate = canUse(me.data, 'create')
+  const canSeeActivity = can(me.data, 'activity.view')
+  const canCreate = can(me.data, 'issue.create')
   const activity = usePerson(canSeeActivity ? me.data.id : null, startOfFeed(localDay()))
 
   function changeScope(showTeam) {

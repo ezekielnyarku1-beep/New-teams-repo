@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as api from './api.js'
 import { queryClient } from './queryClient.js'
-import { canUse } from './permissions.js'
+import { can } from './permissions.js'
 import { useShell } from './shellContext.js'
 
 const teamQuery = key => ({ queryKey: ['team', key], queryFn: () => api.getTeam(key) })
@@ -43,8 +43,8 @@ export function prefetchPage(path) {
 }
 
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: api.getMe })
-// Whether the signed-in person may create, edit, assign or delete (see lib/permissions.js).
-export const useCan = key => canUse(useMe().data, key)
+// Whether the signed-in person's role grants this permission (see lib/permissions.js).
+export const useCan = permission => can(useMe().data, permission)
 // `enabled` is false for someone whose role shows no teams, so nothing asks the server for what it would refuse.
 export const useTeams = (enabled = true) => useQuery({ queryKey: ['teams'], queryFn: api.getTeams, enabled })
 export const useTeam = key => useQuery(teamQuery(key))
@@ -78,14 +78,11 @@ export const useIssue = (identifier, options) => useQuery({ ...issueQuery(identi
 export const useLabels = () => useQuery(labelsQuery)
 export const useUsers = () => useQuery({ queryKey: ['users'], queryFn: api.getUsers })
 export const useWorkspace = () => useQuery({ queryKey: ['workspace'], queryFn: api.getWorkspace })
-export const useIsAdmin = () => ['ADMIN', 'SUPER_ADMIN'].includes(useMe().data?.role)
-// Only super admins manage admins and change workspace-wide settings.
-export const useIsSuperAdmin = () => useMe().data?.role === 'SUPER_ADMIN'
 
-// Only team members can be assigned, but admins open every team without being in it. Assigning themselves joins
-// the team, so an admin is always offered as an assignee.
+// Only team members can be assigned, but people who manage teams open every team without being in it. Assigning
+// themselves joins the team, so they are always offered as an assignee.
 export function assignablePeople(members, me) {
-  if (!members || !me || !['ADMIN', 'SUPER_ADMIN'].includes(me.role) || members.some(member => member.id === me.id)) return members ?? []
+  if (!members || !me || !can(me, 'teams.manage') || members.some(member => member.id === me.id)) return members ?? []
   return [...members, { id: me.id, name: me.name }].sort((a, b) => a.name.localeCompare(b.name))
 }
 
@@ -106,7 +103,7 @@ function useSaving(mutationFn, keysToRefresh) {
 // A name shows up across the app (assignees, members, history), so everything that lists people is refreshed.
 export const useUpdateMyName = () => useSaving(api.updateMyName, ['me', 'users', ...workDataKeys, 'audit'])
 export const useUpdateWorkspace =() => useSaving(api.updateWorkspace, ['workspace', 'audit'])
-export const useUpdateUserRole = () => useSaving(({ id, role }) => api.updateUserRole(id, role), ['users', 'me', 'audit'])
+export const useUpdateUserRole = () => useSaving(({ id, roleId }) => api.updateUserRole(id, roleId), ['users', 'roles', 'me', 'audit'])
 export const useCreateTeam = () => useSaving(api.createTeam, ['teams', 'users'])
 export const useUpdateTeam = () => useSaving(({ key, fields }) => api.updateTeam(key, fields), ['teams', 'team', 'cycles', 'issues', 'issue'])
 export const useAddTeamMember = () => useSaving(({ key, userId }) => api.addTeamMember(key, userId), ['team', 'teams', 'users'])
@@ -219,14 +216,10 @@ export function useCommentActions(identifier) {
   }
 }
 
-// Custom roles. A role decides what its members can do and see, so changing one refreshes people and their work.
+// Roles. A role decides what its people can do, so changing one refreshes people and their work.
 export const useRoles = () => useQuery({ queryKey: ['roles'], queryFn: api.getRoles })
 export const useSaveRole = () => useSaving(
   ({ id, fields }) => (id ? api.updateRole(id, fields) : api.createRole(fields)),
   ['roles', 'users', 'me', 'audit', ...workDataKeys],
 )
 export const useDeleteRole = () => useSaving(api.deleteRole, ['roles', 'audit'])
-export const useSetUserAccessRole = () => useSaving(
-  ({ id, accessRoleId }) => api.setUserAccessRole(id, accessRoleId),
-  ['users', 'roles', 'me', 'audit', ...workDataKeys],
-)

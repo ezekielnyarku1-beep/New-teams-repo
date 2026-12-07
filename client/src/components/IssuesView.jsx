@@ -32,7 +32,7 @@ export default function IssuesView({ title, filters, teamKey, cycleId, summary, 
   const location = useLocation()
   const [filter, setFilter] = useState(() => recall('filter', location.key) ?? initialFilter)
   const { openCreateIssue } = useShell()
-  const canCreate = useCan('create')
+  const canCreate = useCan('issue.create')
   const issues = useIssues(filters)
   const { issue: menuIssue, anchor, openIssueMenu, closeIssueMenu } = useIssueMenu(issues.data)
   const options = tree ? [...views, treeView] : views

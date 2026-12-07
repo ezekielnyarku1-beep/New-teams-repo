@@ -8,12 +8,6 @@ datasource db {
   provider = "postgresql"
 }
 
-enum Role {
-  SUPER_ADMIN
-  ADMIN
-  MEMBER
-}
-
 enum IssueStatus {
   TODO
   IN_PROGRESS
@@ -47,10 +41,10 @@ model User {
   authUserId     String?           @unique
   email          String            @unique
   name           String
-  role           Role              @default(MEMBER)
-  // A custom role an admin made. When set, it decides which pages this member can open and what they can do there.
-  accessRoleId   String?
-  accessRole     AccessRole?       @relation(fields: [accessRoleId], references: [id], onDelete: Restrict)
+  // Each person has exactly one role, which decides what they can do (see server/src/permissions.js). Teams decide
+  // where: they see the work of teams they belong to. New people get Member.
+  roleId         String            @default("role_member")
+  role           Role              @relation(fields: [roleId], references: [id], onDelete: Restrict)
   deactivatedAt  DateTime?
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
@@ -65,23 +59,23 @@ model User {
   issueLinks     IssueLink[]
   attachments    IssueAttachment[]
 
-  @@index([accessRoleId])
+  @@index([roleId])
 }
 
-// A role admins name and set up themselves (Viewer, Auditor, Team lead, Client...). `permissions` holds a level for each
-// page (none, view or edit; see server/src/permissions.js) and the issue actions allowed when Issues is editable.
-// With allProjects off, its members see only issues in the role's projects, inside the teams they are in.
-// A role still given to someone cannot be deleted, so nobody silently falls back to different access.
-model AccessRole {
-  id          String    @id @default(uuid())
-  name        String    @unique
-  description String    @default("")
-  permissions Json      @default("{}")
-  allProjects Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  projects    Project[]
+// A role: a name and the permissions it grants. Owner, Admin, Member and Viewer are built in (`key` is set); Owner
+// and Admin always get their permissions from the code, so they can't be edited. Admins add their own (Auditor...).
+// A role still given to someone can't be deleted.
+model Role {
+  id          String   @id @default(uuid())
+  key         String?  @unique
+  name        String   @unique
+  description String   @default("")
+  permissions String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
   users       User[]
+
+  @@map("WorkspaceRole")
 }
 
 model Team {
@@ -140,7 +134,6 @@ model Project {
   team        Team      @relation(fields: [teamId], references: [id])
   owner       User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   issues      Issue[]
-  accessRoles AccessRole[]
 
   @@index([teamId])
 }

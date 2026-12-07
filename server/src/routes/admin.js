@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { requireAdmin } from '../access.js'
+import { requirePermission } from '../permissions.js'
 import { personSelect, teamSelect, toDateString } from '../serializers.js'
 
 // Reads for Settings: what is archived (so it can be restored), for admins, and the audit log, for admins and anyone
@@ -9,7 +9,7 @@ export const adminRouter = Router()
 
 const auditPageSize = 100
 
-adminRouter.get('/archived', requireAdmin, async (request, response) => {
+adminRouter.get('/archived', requirePermission('teams.manage', 'project.manage'), async (request, response) => {
   const [teams, projects] = await Promise.all([
     prisma.team.findMany({ where: { archivedAt: { not: null } }, orderBy: { archivedAt: 'desc' } }),
     prisma.project.findMany({

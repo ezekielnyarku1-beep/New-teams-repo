@@ -1,6 +1,6 @@
 import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { IssuePriority, IssueStatus, IssueType, Role } from '../src/generated/prisma/enums.ts'
+import { IssuePriority, IssueStatus, IssueType } from '../src/generated/prisma/enums.ts'
 import { prisma } from '../src/db.js'
 
 after(() => prisma.$disconnect())
@@ -17,8 +17,9 @@ test('priorities are in the order from the prompt', () => {
   assert.deepEqual(Object.values(IssuePriority), ['NO_PRIORITY', 'URGENT', 'HIGH', 'MEDIUM', 'LOW'])
 })
 
-test('the roles are super admin, admin and member', () => {
-  assert.deepEqual(Object.values(Role), ['SUPER_ADMIN', 'ADMIN', 'MEMBER'])
+test('the built-in roles are owner, admin, member and viewer', async () => {
+  const keys = (await prisma.role.findMany({ where: { key: { not: null } } })).map(role => role.key).sort()
+  assert.deepEqual(keys, ['admin', 'member', 'owner', 'viewer'])
 })
 
 test('the database is reachable and has every table', async () => {

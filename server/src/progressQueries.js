@@ -1,11 +1,10 @@
 import { prisma } from './db.js'
 import { calculateProgress } from './progress.js'
 
-// `projectIds` limits the count to issues in those projects, for a member whose role only lets them see those.
-export async function loadProgress(groupField, ids, projectIds = null) {
+export async function loadProgress(groupField, ids) {
   const rows = await prisma.issue.groupBy({
     by: [groupField, 'status'],
-    where: { [groupField]: { in: ids }, ...(projectIds && { projectId: { in: projectIds } }) },
+    where: { [groupField]: { in: ids } },
     _count: { _all: true },
   })
 

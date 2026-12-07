@@ -10,7 +10,7 @@ import StatusIcon from './StatusIcon.jsx'
 import { formatDateRange, formatShortDate, localDay } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
 import { priorities, priorityLabel, statusLabel, statuses } from '../lib/issueOptions.js'
-import { isAdminRole } from '../lib/permissions.js'
+import { can } from '../lib/permissions.js'
 import { useAssignable, useCan, useCycles, useDeleteIssue, useLabels, useMe, useProjects, useTeam, useUpdateIssue } from '../lib/queries.js'
 import { useShell } from '../lib/shellContext.js'
 import './contextMenu.css'
@@ -45,7 +45,6 @@ function placeOnScreen(element, left, top) {
 }
 
 function useSubmenuOptions(issue, key) {
-  const me = useMe().data
   const { team, people } = useAssignable(issue.team.key)
   const labels = useLabels()
   const projects = useProjects({ team: issue.team.key })
@@ -84,7 +83,7 @@ function useSubmenuOptions(issue, key) {
     })),
     project: [
       // A member whose role only shows certain projects can't take an issue out of them.
-      ...(me?.limitedToProjects ? [] : [{ value: null, label: 'No project', selected: !issue.project }]),
+      { value: null, label: 'No project', selected: !issue.project },
       ...(projects.data ?? []).map(project => ({
         value: project.id,
         label: project.name,
@@ -239,10 +238,11 @@ export default function IssueContextMenu({ issue, x, y, trigger, onClose }) {
   const [active, setActive] = useState(0)
   const [openKey, setOpenKey] = useState(null)
   const [confirming, setConfirming] = useState(false)
-  const canEdit = useCan('edit')
-  const canAssign = useCan('assign')
-  const mayDelete = useCan('delete')
-  const canDelete = isAdminRole(me.data?.role) || (mayDelete && issue.creatorId === me.data?.id)
+  const canEdit = useCan('issue.edit')
+  const canAssign = useCan('issue.assign')
+  const mayDelete = useCan('issue.delete')
+  // Their own issues with issue.delete; anyone's with content.moderate.
+  const canDelete = can(me.data, 'content.moderate') || (mayDelete && issue.creatorId === me.data?.id)
   // Cycle only appears for teams that use cycles (or an issue still in one); the issue page has the same rule.
   const cyclesOn = Boolean(useTeam(issue.team.key).data?.cycleWeeks) || Boolean(issue.cycle)
   const editableFields = canEdit

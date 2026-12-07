@@ -12,7 +12,7 @@ import ProjectFormDialog from '../components/ProjectFormDialog.jsx'
 import QueryState from '../components/QueryState.jsx'
 import { dayMs, formatShortDate, localDay } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
-import { useIsAdmin, useProjects } from '../lib/queries.js'
+import { useCan, useProjects } from '../lib/queries.js'
 import './projects.css'
 
 // Complete means every issue is done, counted, not read off a rounded percentage.
@@ -134,7 +134,7 @@ function SkeletonRows() {
 export default function ProjectsPage() {
   const projects = useProjects()
   const teamKey = useSearchParams()[0].get('team')
-  const isAdmin = useIsAdmin()
+  const isAdmin = useCan('project.manage')
   const [creating, setCreating] = useState(false)
   const [filter, setFilter] = useState('all')
   const [sort, setSort] = useState({ key: 'name', direction: 'asc' })

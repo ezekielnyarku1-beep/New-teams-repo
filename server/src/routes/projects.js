@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { findVisibleTeam, requireAdmin, visibleProjectsWhere } from '../access.js'
+import { findVisibleTeam, visibleProjectsWhere } from '../access.js'
+import { requirePermission } from '../permissions.js'
 import { recordAudit } from '../audit.js'
 import { HttpError } from '../errors.js'
 import { loadProgress } from '../progressQueries.js'
@@ -75,7 +76,7 @@ projectsRouter.get('/:id', async (request, response) => {
   response.json(serialized)
 })
 
-projectsRouter.post('/', requireAdmin, async (request, response) => {
+projectsRouter.post('/', requirePermission('project.manage'), async (request, response) => {
   const body = readBody(request)
   const team = await findVisibleTeam(request.user, readTeamKey(body.teamKey))
   const fields = readProjectFields(body, { creating: true })
@@ -89,7 +90,7 @@ projectsRouter.post('/', requireAdmin, async (request, response) => {
   response.status(201).json(serialized)
 })
 
-projectsRouter.patch('/:id', requireAdmin, async (request, response) => {
+projectsRouter.patch('/:id', requirePermission('project.manage'), async (request, response) => {
   const body = readBody(request)
   const project = await findVisibleProject(request.user, request.params.id)
   const fields = readProjectFields(body, { creating: false })
@@ -125,5 +126,5 @@ async function setArchived(request, response, archived) {
   response.json(serialized)
 }
 
-projectsRouter.post('/:id/archive', requireAdmin, (request, response) => setArchived(request, response, true))
-projectsRouter.post('/:id/restore', requireAdmin, (request, response) => setArchived(request, response, false))
+projectsRouter.post('/:id/archive', requirePermission('project.manage'), (request, response) => setArchived(request, response, true))
+projectsRouter.post('/:id/restore', requirePermission('project.manage'), (request, response) => setArchived(request, response, false))

@@ -27,12 +27,11 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
   const { showIssueCreated } = useShell()
   const me = useMe().data
   // Without the Assign permission the server refuses an assignee, so the field is left out.
-  const canAssign = useCan('assign')
+  const canAssign = useCan('issue.assign')
   const titleRef = useRef(null)
   const [createMore, setCreateMore] = useState(false)
   // A member whose role only shows certain projects has to put each issue in one, or it would vanish from their view.
-  const needsProject = Boolean(me?.limitedToProjects)
-  const firstProjectOf = teamKey => (needsProject ? projects.find(project => project.team.key === teamKey)?.id ?? '' : '')
+  const firstProjectOf = () => ''
   const [fields, setFields] = useState(() => {
     const startProject = projects.find(project => project.id === projectId)
     const teamKey = initialTeamKey(teams, defaultTeamKey, startProject)
@@ -111,7 +110,7 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
     })),
   ]
   const projectOptions = [
-    ...(needsProject ? [] : [{ value: '', label: 'No project', icon: <Folder size={14} aria-hidden="true" /> }]),
+    { value: '', label: 'No project', icon: <Folder size={14} aria-hidden="true" /> },
     ...teamProjects.map(project => ({
       value: project.id,
       label: project.name,

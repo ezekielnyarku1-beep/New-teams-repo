@@ -2,7 +2,7 @@ import { enforcePermissions } from './permissions.js'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
-import { loadAccessRole, rejectDeactivated } from './access.js'
+import { loadRole, rejectDeactivated } from './access.js'
 import { createWriteLimiter } from './rateLimit.js'
 import { adminRouter } from './routes/admin.js'
 import { errorHandler, notFoundHandler } from './errors.js'
@@ -29,7 +29,7 @@ export function createApp({ clientOrigin, authenticate, writeLimiter = createWri
     response.json({ status: 'ok' })
   })
 
-  app.use('/api', express.json({ limit: '100kb' }), authenticate, rejectDeactivated, loadAccessRole, writeLimiter, enforcePermissions)
+  app.use('/api', express.json({ limit: '100kb' }), authenticate, rejectDeactivated, loadRole, writeLimiter, enforcePermissions)
   app.use('/api/me', meRouter)
   app.use('/api/roles', rolesRouter)
   app.use('/api/teams', teamsRouter)

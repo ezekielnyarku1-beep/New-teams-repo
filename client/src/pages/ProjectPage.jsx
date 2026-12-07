@@ -9,12 +9,12 @@ import ProjectTree, { TreeSkeleton } from '../components/ProjectTree.jsx'
 import QueryState from '../components/QueryState.jsx'
 import { iconProps } from '../lib/icons.js'
 import { progressCaption } from '../lib/progress.js'
-import { useIsAdmin, useProject } from '../lib/queries.js'
+import { useCan, useProject } from '../lib/queries.js'
 
 // A project's issues as a tree map (the default), a list or a board. The Tree view shows the project's details in its
 // Project card, so the summary below the header is only shown in the List and Board views.
 function ProjectContent({ project }) {
-  const isAdmin = useIsAdmin()
+  const isAdmin = useCan('project.manage')
   const [editing, setEditing] = useState(false)
   return (
     <>

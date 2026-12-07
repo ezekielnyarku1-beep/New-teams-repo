@@ -6,7 +6,7 @@ import IssueProperties from './IssueProperties.jsx'
 import IssueAttachments from './IssueAttachments.jsx'
 import IssueRelations from './IssueRelations.jsx'
 import QueryState from './QueryState.jsx'
-import { permissionOffMessages } from '../lib/permissions.js'
+import { deniedMessage } from '../lib/permissions.js'
 import { useCan, useIssue, useUpdateIssue } from '../lib/queries.js'
 
 const trimTitle = value => value.trim()
@@ -109,7 +109,7 @@ function IssueEditor({ issue }) {
   const saveText = changes => updateText.mutateAsync({ identifier: issue.identifier, changes })
   const title = useDraft(issue.title, trimTitle, titleChanges, saveText)
   const description = useDraft(issue.description, trimDescription, descriptionChanges, saveText)
-  const canEdit = useCan('edit')
+  const canEdit = useCan('issue.edit')
 
   return (
     <article className="issue-detail">
@@ -124,7 +124,7 @@ function IssueEditor({ issue }) {
           </IssueLink>
         </p>
       )}
-      {!canEdit && <p className="muted issue-locked-note" role="note">{permissionOffMessages.edit} You can still read this issue.</p>}
+      {!canEdit && <p className="muted issue-locked-note" role="note">{deniedMessage('issue.edit')} You can still read this issue.</p>}
       {updateProperties.isError && (
         <p className="inline-error" role="alert">
           The change was not saved: {updateProperties.error.message}

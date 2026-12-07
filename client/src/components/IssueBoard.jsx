@@ -12,7 +12,7 @@ const announcements = {
 
 export default function IssueBoard({ issues, onMenu }) {
   const updateIssue = useUpdateIssue()
-  const canEdit = useCan('edit')
+  const canEdit = useCan('issue.edit')
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     // Press and hold to pick a card up on touch screens, so a quick swipe still scrolls the board.

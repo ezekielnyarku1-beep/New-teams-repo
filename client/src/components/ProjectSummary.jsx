@@ -2,10 +2,10 @@ import { useState } from 'react'
 import ProgressSummary from './ProgressSummary.jsx'
 import ProjectFormDialog from './ProjectFormDialog.jsx'
 import { formatDateWithYear } from '../lib/format.js'
-import { useIsAdmin } from '../lib/queries.js'
+import { useCan } from '../lib/queries.js'
 
 export default function ProjectSummary({ project }) {
-  const isAdmin = useIsAdmin()
+  const isAdmin = useCan('project.manage')
   const [editing, setEditing] = useState(false)
   const [start, target] = [project.startDate, project.targetDate].map(date => (date ? formatDateWithYear(date) : 'Not set'))
   return (

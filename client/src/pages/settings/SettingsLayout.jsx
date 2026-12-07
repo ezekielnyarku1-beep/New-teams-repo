@@ -6,20 +6,20 @@ import { ArrowLeft, BadgeCheck, Building2, ChevronDown, FolderKanban, ScrollText
 import Popover from '../../components/Popover.jsx'
 import { useMe } from '../../lib/queries.js'
 import { iconProps } from '../../lib/icons.js'
-import { canOpen, homePath, isAdminRole } from '../../lib/permissions.js'
+import { can, homePath, settingsPermissions } from '../../lib/permissions.js'
 import './settings.css'
 
-// `admin` pages are for admins only; `page` ones for anyone whose role includes that page (admins always do).
+// Each page shows for anyone whose role has one of its `permissions` (App.jsx guards the same way).
 const destinations = [
-  { path: '/settings/roles', label: 'Access levels', icon: BadgeCheck, admin: true },
   { path: '/settings/personal', label: 'Preferences', icon: Settings2 },
   { path: '/settings/personal?view=profile', label: 'Profile', icon: UserRound },
-  { path: '/settings/workspace', label: 'Workspace details', icon: Building2, admin: true },
-  { path: '/settings/users', label: 'Users and access', icon: UsersRound, admin: true },
-  { path: '/settings/teams', label: 'Teams', icon: Network, admin: true },
-  { path: '/settings/projects', label: 'Projects', icon: FolderKanban, admin: true },
-  { path: '/settings/labels', label: 'Labels', icon: Tags, admin: true },
-  { path: '/settings/audit', label: 'Audit log', icon: ScrollText, page: 'audit' },
+  { path: '/settings/workspace', label: 'Workspace details', icon: Building2, permissions: settingsPermissions.workspace },
+  { path: '/settings/users', label: 'People', icon: UsersRound, permissions: settingsPermissions.users },
+  { path: '/settings/roles', label: 'Roles', icon: BadgeCheck, permissions: settingsPermissions.roles },
+  { path: '/settings/teams', label: 'Teams', icon: Network, permissions: settingsPermissions.teams },
+  { path: '/settings/projects', label: 'Projects', icon: FolderKanban, permissions: settingsPermissions.projects },
+  { path: '/settings/labels', label: 'Labels', icon: Tags, permissions: settingsPermissions.labels },
+  { path: '/settings/audit', label: 'Audit log', icon: ScrollText, permissions: settingsPermissions.audit },
 ]
 
 function SettingsDirectory({ current, items, onChoose, className }) {
@@ -77,7 +77,7 @@ export default function SettingsLayout() {
   const path = pathname.toLowerCase().replace(/\/$/, '')
   const profile = path === '/settings/personal' && new URLSearchParams(search).get('view') === 'profile'
   const current = path + (profile ? '?view=profile' : '')
-  const items = destinations.filter(item => (item.admin ? isAdminRole(user?.role) : !item.page || canOpen(user, item.page)))
+  const items = destinations.filter(item => !item.permissions || item.permissions.some(permission => can(user, permission)))
 
   return (
     <div className="settings">

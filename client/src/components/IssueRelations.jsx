@@ -227,8 +227,8 @@ export function ConnectorLines({ diagramRef, parentRef, cardRefs, visibleIds, ho
 }
 
 export default function IssueRelations({ issue }) {
-  const canCreate = useCan('create')
-  const canEdit = useCan('edit')
+  const canCreate = useCan('issue.create')
+  const canEdit = useCan('issue.edit')
   const [expanded, setExpanded] = useState(false)
   const [hoveredId, setHoveredId] = useState(null)
   const [creating, setCreating] = useState(false)
