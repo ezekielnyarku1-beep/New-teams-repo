@@ -1,17 +1,16 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
-import { ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronRight, CircleDot, Copy, Flag, Folder, IterationCcw, Search, Tag, Trash2, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Check, ChevronRight, CircleDot, Copy, Flag, Folder, Search, Tag, Trash2, UserRound } from 'lucide-react'
 import Avatar from './Avatar.jsx'
 import Dialog from './Dialog.jsx'
 import PriorityIcon from './PriorityIcon.jsx'
 import ProgressRing from './ProgressRing.jsx'
 import StatusIcon from './StatusIcon.jsx'
-import { formatDateRange, formatShortDate, localDay } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
 import { priorities, priorityLabel, statusLabel, statuses } from '../lib/issueOptions.js'
 import { can } from '../lib/permissions.js'
-import { useAssignable, useCan, useCycles, useDeleteIssue, useLabels, useMe, useProjects, useTeam, useUpdateIssue } from '../lib/queries.js'
+import { useAssignable, useCan, useDeleteIssue, useLabels, useMe, useProjects, useUpdateIssue } from '../lib/queries.js'
 import { useShell } from '../lib/shellContext.js'
 import './contextMenu.css'
 
@@ -24,18 +23,7 @@ const fieldItems = [
   { key: 'assignee', label: 'Assignee', icon: UserRound, hasSubmenu: true },
   { key: 'labels', label: 'Labels', icon: Tag, hasSubmenu: true },
   { key: 'project', label: 'Project', icon: Folder, hasSubmenu: true },
-  { key: 'cycle', label: 'Cycle', icon: IterationCcw, hasSubmenu: true },
-  { key: 'dueDate', label: 'Due date', icon: CalendarDays, hasSubmenu: true },
 ]
-const cycleName = cycle => `Cycle ${cycle.number} · ${formatDateRange(cycle.startDate, cycle.endDate)}`
-// A date n days from today, in local time, as YYYY-MM-DD.
-function dayFromNow(days) {
-  const date = new Date()
-  date.setDate(date.getDate() + days)
-  return localDay(date)
-}
-const dueChoices = [[0, 'Today'], [1, 'Tomorrow'], [7, 'In a week'], [14, 'In two weeks']]
-const pickOtherDate = 'other-date'
 
 function placeOnScreen(element, left, top) {
   const maxLeft = document.documentElement.clientWidth - element.offsetWidth - edgeGap
@@ -48,9 +36,6 @@ function useSubmenuOptions(issue, key) {
   const { team, people } = useAssignable(issue.team.key)
   const labels = useLabels()
   const projects = useProjects({ team: issue.team.key })
-  const cyclesOn = Boolean(team.data?.cycleWeeks)
-  const cycles = useCycles(issue.team.key, cyclesOn)
-  const openCycles = cyclesOn ? (cycles.data ?? []).filter(cycle => cycle.state !== 'past').reverse() : []
   const labelIds = issue.labels.map(label => label.id)
 
   const options = {
@@ -91,24 +76,12 @@ function useSubmenuOptions(issue, key) {
         selected: issue.project?.id === project.id,
       })),
     ],
-    cycle: [
-      { value: null, label: 'No cycle', selected: !issue.cycle },
-      ...openCycles.map(cycle => ({ value: cycle.id, label: cycleName(cycle), selected: issue.cycle?.id === cycle.id })),
-    ],
-    dueDate: [
-      ...dueChoices.map(([days, name]) => {
-        const value = dayFromNow(days)
-        return { value, label: `${name} · ${formatShortDate(value)}`, selected: issue.dueDate === value }
-      }),
-      { value: pickOtherDate, label: 'Other date…' },
-      { value: null, label: 'No due date', selected: !issue.dueDate },
-    ],
     copy: [
       { value: 'id', label: 'Copy ID' },
       { value: 'link', label: 'Copy link' },
     ],
   }
-  const loading = { assignee: team.isPending, labels: labels.isPending, project: projects.isPending, cycle: cyclesOn && cycles.isPending }
+  const loading = { assignee: team.isPending, labels: labels.isPending, project: projects.isPending }
   return { options: key ? options[key] : [], loading: Boolean(loading[key]) }
 }
 
@@ -243,10 +216,8 @@ export default function IssueContextMenu({ issue, x, y, trigger, onClose }) {
   const mayDelete = useCan('issue.delete')
   // Their own issues with issue.delete; anyone's with content.moderate.
   const canDelete = can(me.data, 'content.moderate') || (mayDelete && issue.creatorId === me.data?.id)
-  // Cycle only appears for teams that use cycles (or an issue still in one); the issue page has the same rule.
-  const cyclesOn = Boolean(useTeam(issue.team.key).data?.cycleWeeks) || Boolean(issue.cycle)
   const editableFields = canEdit
-    ? fieldItems.filter(item => (item.key !== 'assignee' || canAssign) && (item.key !== 'cycle' || cyclesOn))
+    ? fieldItems.filter(item => item.key !== 'assignee' || canAssign)
     : []
 
   function dismiss() {
@@ -369,15 +340,11 @@ export default function IssueContextMenu({ issue, x, y, trigger, onClose }) {
       return changeIssue({ labelIds: next }, `Label ${option.label} ${option.selected ? 'removed' : 'added'}`, false)
     }
     if (option.selected) return dismiss()
-    // Any other date is picked on the issue page, which has a full date field.
-    if (key === 'dueDate' && option.value === pickOtherDate) return openIssue()
     const changes = {
       status: () => [{ status: option.value }, `Status changed to ${statusLabel(option.value)}`],
       priority: () => [{ priority: option.value }, `Priority changed to ${priorityLabel(option.value)}`],
       assignee: () => [{ assigneeId: option.value }, option.value ? `Assigned to ${option.label}` : 'Assignee removed'],
       project: () => [{ projectId: option.value }, option.value ? `Project changed to ${option.label}` : 'Project removed'],
-      cycle: () => [{ cycleId: option.value }, option.value ? `Moved to ${option.label.split(' · ')[0]}` : 'Removed from cycle'],
-      dueDate: () => [{ dueDate: option.value }, option.value ? `Due ${formatShortDate(option.value)}` : 'Due date removed'],
     }[key]()
     changeIssue(...changes, true)
   }

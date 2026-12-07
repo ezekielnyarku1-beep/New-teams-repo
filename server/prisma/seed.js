@@ -27,12 +27,12 @@ const projects = [
 const issues = [
   { team: 'ENG', title: 'Set up the sign-in page', status: 'DONE', priority: 'HIGH', assignee: 'sam@example.com', project: 'Sample app launch', labels: ['Feature'] },
   { team: 'ENG', title: 'Add the issue list', status: 'DONE', priority: 'MEDIUM', assignee: 'sam@example.com', project: 'Sample app launch', labels: ['Feature'] },
-  { team: 'ENG', title: 'Build the board view', status: 'IN_PROGRESS', priority: 'HIGH', assignee: 'sam@example.com', project: 'Sample app launch', labels: ['Feature'], dueDate: '2026-12-11' },
-  { team: 'ENG', title: 'Fix the date shown on old issues', status: 'TODO', priority: 'URGENT', assignee: 'admin@example.com', project: 'Sample app launch', labels: ['Bug'], dueDate: '2026-11-30' },
+  { team: 'ENG', title: 'Build the board view', status: 'IN_PROGRESS', priority: 'HIGH', assignee: 'sam@example.com', project: 'Sample app launch', labels: ['Feature'] },
+  { team: 'ENG', title: 'Fix the date shown on old issues', status: 'TODO', priority: 'URGENT', assignee: 'admin@example.com', project: 'Sample app launch', labels: ['Bug'] },
   { team: 'ENG', title: 'Write the setup guide', status: 'TODO', priority: 'LOW', assignee: null, project: 'Sample app launch', labels: [] },
   { team: 'ENG', title: 'Speed up the first page load', status: 'TODO', priority: 'MEDIUM', assignee: null, project: null, labels: ['Improvement'] },
   { team: 'DES', title: 'Pick the button styles', status: 'DONE', priority: 'MEDIUM', assignee: 'jordan@example.com', project: 'Sample style guide', labels: ['Feature'] },
-  { team: 'DES', title: 'Draw the empty screens', status: 'IN_PROGRESS', priority: 'HIGH', assignee: 'jordan@example.com', project: 'Sample style guide', labels: ['Feature'], dueDate: '2026-12-04' },
+  { team: 'DES', title: 'Draw the empty screens', status: 'IN_PROGRESS', priority: 'HIGH', assignee: 'jordan@example.com', project: 'Sample style guide', labels: ['Feature'] },
   { team: 'DES', title: 'Check colors in dark mode', status: 'TODO', priority: 'MEDIUM', assignee: 'admin@example.com', project: 'Sample style guide', labels: ['Improvement'] },
 ]
 
@@ -96,7 +96,6 @@ async function seed() {
         priority: issue.priority,
         assigneeId: issue.assignee && userIds[issue.assignee],
         projectId: issue.project && projectIds[issue.project],
-        dueDate: toDate(issue.dueDate),
         labelIds: issue.labels.map(name => labelIds[name]),
       })
       issueIds[issue.title] = created.id

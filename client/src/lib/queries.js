@@ -77,7 +77,6 @@ export function useMarkNotifications() {
 // `enabled` is false for someone whose role shows no teams, so nothing asks the server for what it would refuse.
 export const useTeams = (enabled = true) => useQuery({ queryKey: ['teams'], queryFn: api.getTeams, enabled })
 export const useTeam = key => useQuery(teamQuery(key))
-export const useCycles = (key, enabled = true) => useQuery({ queryKey: ['cycles', key], queryFn: () => api.getCycles(key), enabled })
 export const usePerson = (id, since) => useQuery({ queryKey: ['person', id, since], queryFn: () => api.getPerson(id, since), enabled: Boolean(id), refetchInterval: 60000 })
 export const useMomentum = today => useQuery({ queryKey: ['momentum', today], queryFn: () => api.getMomentum(today), refetchInterval: 60000 })
 
@@ -130,11 +129,11 @@ function useSaving(mutationFn, keysToRefresh) {
 }
 
 // A name shows up across the app (assignees, members, history), so everything that lists people is refreshed.
-export const useUpdateMyName = () => useSaving(api.updateMyName, ['me', 'users', ...workDataKeys, 'audit'])
-export const useUpdateWorkspace =() => useSaving(api.updateWorkspace, ['workspace', 'audit'])
-export const useUpdateUserRole = () => useSaving(({ id, roleId }) => api.updateUserRole(id, roleId), ['users', 'roles', 'me', 'audit'])
+export const useUpdateMyName = () => useSaving(api.updateMyName, ['me', 'users', ...workDataKeys])
+export const useUpdateWorkspace =() => useSaving(api.updateWorkspace, ['workspace'])
+export const useUpdateUserRole = () => useSaving(({ id, roleId }) => api.updateUserRole(id, roleId), ['users', 'roles', 'me'])
 export const useCreateTeam = () => useSaving(api.createTeam, ['teams', 'users'])
-export const useUpdateTeam = () => useSaving(({ key, fields }) => api.updateTeam(key, fields), ['teams', 'team', 'cycles', 'issues', 'issue'])
+export const useUpdateTeam = () => useSaving(({ key, fields }) => api.updateTeam(key, fields), ['teams', 'team', 'issues', 'issue'])
 export const useAddTeamMember = () => useSaving(({ key, userId }) => api.addTeamMember(key, userId), ['team', 'teams', 'users'])
 export const useRemoveTeamMember = () => useSaving(({ key, userId }) => api.removeTeamMember(key, userId), ['team', 'teams', 'users'])
 export const useCreateLabel = () => useSaving(api.createLabel, ['labels'])
@@ -144,8 +143,8 @@ export const useSaveProject = () => useSaving(
   ['projects', 'project'],
 )
 
-const workDataKeys = ['issues', 'issue', 'projects', 'project', 'teams', 'team', 'cycles', 'person', 'momentum']
-const fieldsShownRightAway = ['status', 'priority', 'type', 'progress', 'title', 'description', 'dueDate']
+const workDataKeys = ['issues', 'issue', 'projects', 'project', 'teams', 'team', 'person', 'momentum']
+const fieldsShownRightAway = ['status', 'priority', 'type', 'progress', 'title', 'description']
 
 function useRefreshWorkData() {
   const client = useQueryClient()
@@ -219,21 +218,20 @@ export function useIssueFiles(identifier) {
   }
 }
 
-// Admin controls in Settings. Each refreshes the lists it changes and the audit log.
+// Admin controls in Settings. Each refreshes the lists it changes.
 export const useArchived = () => useQuery({ queryKey: ['archived'], queryFn: api.getArchived })
-export const useAuditLog = () => useQuery({ queryKey: ['audit'], queryFn: api.getAuditLog, staleTime: 0 })
-export const useDeleteLabel = () => useSaving(api.deleteLabel, ['labels', 'issues', 'issue', 'audit'])
+export const useDeleteLabel = () => useSaving(api.deleteLabel, ['labels', 'issues', 'issue'])
 export const useSetTeamArchived = () => useSaving(
   ({ key, archived }) => (archived ? api.archiveTeam(key) : api.restoreTeam(key)),
-  [...workDataKeys, 'archived', 'audit'],
+  [...workDataKeys, 'archived'],
 )
 export const useSetProjectArchived = () => useSaving(
   ({ id, archived }) => (archived ? api.archiveProject(id) : api.restoreProject(id)),
-  ['projects', 'project', 'archived', 'audit'],
+  ['projects', 'project', 'archived'],
 )
 export const useSetUserActive = () => useSaving(
   ({ id, active }) => (active ? api.reactivateUser(id) : api.deactivateUser(id)),
-  ['users', 'team', 'teams', 'momentum', 'audit'],
+  ['users', 'team', 'teams', 'momentum'],
 )
 
 export function useCommentActions(identifier) {
@@ -241,7 +239,7 @@ export function useCommentActions(identifier) {
   const refresh = () => client.invalidateQueries({ queryKey: ['issue', identifier] })
   return {
     edit: useMutation({ mutationFn: ({ id, body }) => api.editComment(identifier, id, body), onSettled: refresh }),
-    remove: useMutation({ mutationFn: id => api.deleteComment(identifier, id), onSettled: () => Promise.all([refresh(), client.invalidateQueries({ queryKey: ['audit'] })]) }),
+    remove: useMutation({ mutationFn: id => api.deleteComment(identifier, id), onSettled: refresh }),
   }
 }
 
@@ -249,6 +247,6 @@ export function useCommentActions(identifier) {
 export const useRoles = () => useQuery({ queryKey: ['roles'], queryFn: api.getRoles })
 export const useSaveRole = () => useSaving(
   ({ id, fields }) => (id ? api.updateRole(id, fields) : api.createRole(fields)),
-  ['roles', 'users', 'me', 'audit', ...workDataKeys],
+  ['roles', 'users', 'me', ...workDataKeys],
 )
-export const useDeleteRole = () => useSaving(api.deleteRole, ['roles', 'audit'])
+export const useDeleteRole = () => useSaving(api.deleteRole, ['roles'])

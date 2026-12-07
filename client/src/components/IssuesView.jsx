@@ -1,5 +1,5 @@
 import EmptyState from './EmptyState.jsx'
-import { Checklist, Issue, Filter, Cycle, Folder, Layers } from './EmptyPictures.jsx'
+import { Checklist, Issue, Filter, Folder, Layers } from './EmptyPictures.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import IssueBoard from './IssueBoard.jsx'
@@ -27,7 +27,7 @@ const treeView = { value: 'tree', label: 'Tree' }
 // `tree` (optional) adds a Tree view: tree(visibleIssues, allIssues) draws it, and `treeSkeleton` shows while it loads.
 // `defaultView` is the view shown when the address names none. `back` goes before the title; `treeActions` are
 // extra header buttons for the Tree view, where the summary (which holds its own buttons) is not shown.
-export default function IssuesView({ title, filters, teamKey, cycleId, summary, initialFilter = emptyFilter, headerProgress, archived = false, tree, treeSkeleton, treeActions, defaultView = 'list', back }) {
+export default function IssuesView({ title, filters, teamKey, summary, initialFilter = emptyFilter, headerProgress, archived = false, tree, treeSkeleton, treeActions, defaultView = 'list', back }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const [filter, setFilter] = useState(() => recall('filter', location.key) ?? initialFilter)
@@ -91,8 +91,8 @@ export default function IssuesView({ title, filters, teamKey, cycleId, summary, 
             if (!data.length && view === 'board') return <IssueBoard issues={data} onMenu={openIssueMenu} />
             if (!data.length) {
               return (
-                <EmptyState illustration={filters?.assignee ? Checklist : filters?.project ? Folder : filters?.cycle ? Cycle : initialFilter !== emptyFilter ? Layers : Issue} title="No issues here yet" description={archived ? 'This project is archived. Restore it in Settings to add issues.' : 'Issues in this list will appear here.'}>
-                  {!archived && canCreate && teams.data?.length > 0 && <button type="button" className="button is-primary" onClick={() => openCreateIssue(teamKey, cycleId)}>
+                <EmptyState illustration={filters?.assignee ? Checklist : filters?.project ? Folder : initialFilter !== emptyFilter ? Layers : Issue} title="No issues here yet" description={archived ? 'This project is archived. Restore it in Settings to add issues.' : 'Issues in this list will appear here.'}>
+                  {!archived && canCreate && teams.data?.length > 0 && <button type="button" className="button is-primary" onClick={() => openCreateIssue(teamKey)}>
                     Create an issue
                   </button>}
                 </EmptyState>

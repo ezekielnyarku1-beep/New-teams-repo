@@ -11,8 +11,8 @@ import QueryState from '../components/QueryState.jsx'
 import StatRing from '../components/StatRing.jsx'
 import StatusIcon from '../components/StatusIcon.jsx'
 import { describeChange, startOfFeed, timeAgo } from '../lib/activityText.js'
-import { closedStatuses, isOverdue, priorities, priorityLabel, statusLabel } from '../lib/issueOptions.js'
-import { countOf, formatDateTime, formatShortDate, localDay } from '../lib/format.js'
+import { closedStatuses, priorities, priorityLabel, statusLabel } from '../lib/issueOptions.js'
+import { countOf, formatDateTime, localDay } from '../lib/format.js'
 import { iconProps } from '../lib/icons.js'
 import { can } from '../lib/permissions.js'
 import { useCan, useIssues, useMe, usePerson, useProjects } from '../lib/queries.js'
@@ -157,9 +157,7 @@ export default function OverviewPage() {
                 {data => {
                   const open = data.filter(issue => !closedStatuses.includes(issue.status))
                   const sorted = [...open].sort((a, b) =>
-                    Number(isOverdue(b)) - Number(isOverdue(a))
-                    || priorityOrder[a.priority] - priorityOrder[b.priority]
-                    || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999')
+                    priorityOrder[a.priority] - priorityOrder[b.priority]
                     || a.identifier.localeCompare(b.identifier),
                   ).slice(0, shownPriorities)
                   const hidden = open.length - sorted.length
@@ -178,9 +176,6 @@ export default function OverviewPage() {
                                   </span>
                                   {' · '}{issue.identifier} · {statusLabel(issue.status)}{issue.project ? ' · ' + issue.project.name : ''}
                                 </span>
-                              </span>
-                              <span className={isOverdue(issue) ? 'overview-due is-overdue' : issue.dueDate ? 'overview-due' : 'overview-due is-empty'}>
-                                {isOverdue(issue) && 'Overdue · '}{issue.dueDate ? formatShortDate(issue.dueDate) : 'No due date'}
                               </span>
                             </IssueLink>
                           </li>

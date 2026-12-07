@@ -10,8 +10,7 @@ import LabelList from './LabelList.jsx'
 import PriorityIcon from './PriorityIcon.jsx'
 import StatusPicker from './StatusPicker.jsx'
 import TypeIcon from './TypeIcon.jsx'
-import { formatShortDate } from '../lib/format.js'
-import { isOverdue, priorityLabel, typeLabel } from '../lib/issueOptions.js'
+import { priorityLabel, typeLabel } from '../lib/issueOptions.js'
 import { deniedMessage } from '../lib/permissions.js'
 import { useCan } from '../lib/queries.js'
 
@@ -77,11 +76,6 @@ export default function BoardCard({ issue, onMenu, onStatusChange }) {
         <StatusPicker issue={issue} onChange={status => onStatusChange(issue, status)} disabled={!canEdit} disabledReason={deniedMessage('issue.edit')} />
         <IssueMarkers issue={issue} />
         <LabelList labels={issue.labels} />
-        {issue.dueDate && (
-          <span className={isOverdue(issue) ? 'issue-row-date is-overdue' : 'issue-row-date'}>
-            {isOverdue(issue) && 'Overdue · '}{formatShortDate(issue.dueDate)}
-          </span>
-        )}
         {issue.assignee && <Avatar name={issue.assignee.name} />}
       </div>
     </li>

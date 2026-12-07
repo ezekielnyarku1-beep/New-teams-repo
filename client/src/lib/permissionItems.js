@@ -8,7 +8,7 @@ export const permissionGroups = [
     label: 'Issues',
     icon: CircleDot,
     permissions: [
-      { key: 'issue.view', label: 'See issues', description: 'Open My issues, boards, cycles and the issues in their teams.', denied: 'see issues' },
+      { key: 'issue.view', label: 'See issues', description: 'Open My issues, boards and the issues in their teams.', denied: 'see issues' },
       { key: 'issue.create', label: 'Create issues', description: 'Add new issues and sub-issues.', denied: 'create issues', needs: 'issue.view' },
       { key: 'issue.edit', label: 'Edit issues', description: 'Change status, priority, dates, links and files, and drag cards on the board.', denied: 'change issues', needs: 'issue.view' },
       { key: 'issue.assign', label: 'Assign issues', description: 'Choose who an issue is assigned to.', denied: 'assign issues', needs: 'issue.view' },
@@ -32,8 +32,6 @@ export const permissionGroups = [
     permissions: [
       { key: 'activity.view', label: 'See activity', description: 'Activity pages for people, and the history of changes on issues.', denied: 'see activity' },
       { key: 'momentum.view', label: 'See team momentum', description: 'What everyone did today and this week.', denied: 'see team momentum' },
-      { key: 'audit.view', label: 'See the audit log', description: 'Everything admins changed in Settings.', denied: 'see the audit log' },
-      { key: 'audit.export', label: 'Export the audit log', description: 'Download the audit log as a spreadsheet.', denied: 'export the audit log', needs: 'audit.view' },
     ],
   },
   {

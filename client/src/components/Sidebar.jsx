@@ -2,7 +2,7 @@ import EmptyState from './EmptyState.jsx'
 import { People } from './EmptyPictures.jsx'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { matchPath, useLocation, useSearchParams } from 'react-router'
-import { Activity as ActivityIcon, ChevronDown, CircleDot, Gauge, IterationCcw, Folder, LayoutGrid, ListChecks, Menu, ScrollText, Search, SquarePen, X } from 'lucide-react'
+import { Activity as ActivityIcon, ChevronDown, CircleDot, Gauge, Folder, LayoutGrid, ListChecks, Menu, Search, SquarePen, X } from 'lucide-react'
 import AccountMenu from './AccountMenu.jsx'
 import ContextLink from './ContextLink.jsx'
 import NotificationBell from './NotificationBell.jsx'
@@ -21,8 +21,6 @@ const icons = {
   projects: Folder,
   activity: ActivityIcon,
   momentum: Gauge,
-  cycles: IterationCcw,
-  audit: ScrollText,
 }
 
 const mobileNavigation = window.matchMedia('(max-width: 768px)')
@@ -161,7 +159,7 @@ export default function Sidebar() {
           )}
         </ul>
 
-        {(can('projects') || can('momentum') || can('audit')) && (
+        {(can('projects') || can('momentum')) && (
           <Section id="workspace" title="Workspace" closed={closedSections.has('workspace')} onToggle={() => closedSections.toggle('workspace')}>
             <ul className="sidebar-links">
               {can('projects') && (
@@ -172,11 +170,6 @@ export default function Sidebar() {
               {can('momentum') && (
                 <li>
                   <SidebarLink to="/momentum" active={pathname === '/momentum'} icon={icons.momentum}>Team momentum</SidebarLink>
-                </li>
-              )}
-              {can('audit') && (
-                <li>
-                  <SidebarLink to="/settings/audit" active={false} icon={icons.audit}>Audit log</SidebarLink>
                 </li>
               )}
             </ul>
@@ -209,15 +202,8 @@ export default function Sidebar() {
                   <ul id={`sidebar-team-${team.key}`} className="sidebar-links sidebar-team-links" hidden={!open}>
                     {can('issues') && (
                       <li>
-                        <SidebarLink to={`/team/${team.key}`} active={inTeam && !onPath('/projects') && !onPath(`/team/${team.key}/cycles`)} icon={icons.issues}>
+                        <SidebarLink to={`/team/${team.key}`} active={inTeam && !onPath('/projects')} icon={icons.issues}>
                           Issues
-                        </SidebarLink>
-                      </li>
-                    )}
-                    {can('issues') && team.cycleWeeks && (
-                      <li>
-                        <SidebarLink to={`/team/${team.key}/cycles`} active={onPath(`/team/${team.key}/cycles`)} icon={icons.cycles}>
-                          Cycles
                         </SidebarLink>
                       </li>
                     )}

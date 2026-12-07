@@ -1,15 +1,13 @@
 import ProgressRing from './ProgressRing.jsx'
-import { useState } from 'react'
 import Avatar from './Avatar.jsx'
 import LabelList from './LabelList.jsx'
 import Picker from './Picker.jsx'
 import PriorityIcon from './PriorityIcon.jsx'
 import StatusPicker from './StatusPicker.jsx'
 import TypeIcon from './TypeIcon.jsx'
-import { formatDateRange } from '../lib/format.js'
 import { priorities, priorityLabel, typeLabel, types } from '../lib/issueOptions.js'
 import { deniedMessage } from '../lib/permissions.js'
-import { useAssignable, useCan, useCycles, useLabels, useProjects } from '../lib/queries.js'
+import { useAssignable, useCan, useLabels, useProjects } from '../lib/queries.js'
 
 const priorityOptions = priorities.map(priority => ({ ...priority, icon: <PriorityIcon priority={priority.value} /> }))
 const typeOptions = types.map(type => ({ ...type, icon: <TypeIcon type={type.value} /> }))
@@ -24,20 +22,15 @@ const progressOptions = [
     icon: <ProgressRing done={value} size={16} showLabel={false} />,
   })),
 ]
-const cycleName = cycle =>`Cycle ${cycle.number} · ${formatDateRange(cycle.startDate, cycle.endDate)}`
 
 export default function IssueProperties({ issue, onSave }) {
-  const [dueDraft, setDueDraft] = useState(null)
   const canEdit = useCan('issue.edit')
   const canAssign = useCan('issue.assign')
   const locked = { disabled: !canEdit, disabledReason: deniedMessage('issue.edit') }
   const { team, people } = useAssignable(issue.team.key)
   const labels = useLabels()
   const projects = useProjects({ team: issue.team.key })
-  const cyclesOn = Boolean(team.data?.cycleWeeks)
-  const cycles = useCycles(issue.team.key, cyclesOn)
-  const loadError = [team, labels, projects, cycles].find(query => query.isError)
-  const openCycles = cyclesOn ? (cycles.data ?? []).filter(cycle => cycle.state !== 'past').reverse() : []
+  const loadError = [team, labels, projects].find(query => query.isError)
 
   const assigneeOptions = [
     { value: noneValue, label: 'No assignee' },
@@ -47,10 +40,6 @@ export default function IssueProperties({ issue, onSave }) {
   const projectOptions = [
     { value: noneValue, label: 'No project' },
     ...(projects.data ?? []).map(project => ({ value: project.id, label: project.name, icon: <ProgressRing done={project.progress.donePercent} inProgress={project.progress.inProgressPercent} size={16} showLabel={false} /> })),
-  ]
-  const cycleOptions = [
-    { value: noneValue, label: 'No cycle' },
-    ...openCycles.map(cycle => ({ value: cycle.id, label: cycleName(cycle) })),
   ]
   const labelOptions = (labels.data ?? []).map(label => ({
     value: label.id,
@@ -160,42 +149,6 @@ export default function IssueProperties({ issue, onSave }) {
             {...locked}
             buttonClassName="property-button"
             buttonContent={<>{projectOptions.find(option => option.value === issue.project?.id)?.icon}{issue.project?.name ?? 'No project'}</>}
-          />
-        </dd>
-        {(openCycles.length > 0 || issue.cycle) && (
-          <>
-            <dt>Cycle</dt>
-            <dd>
-              <Picker
-                label={`Cycle: ${issue.cycle ? cycleName(issue.cycle) : 'No cycle'}`}
-                options={cycleOptions}
-                value={issue.cycle?.id ?? noneValue}
-                onChange={cycleId => onSave({ cycleId: cycleId || null })}
-                {...locked}
-                buttonClassName="property-button"
-                buttonContent={issue.cycle ? cycleName(issue.cycle) : 'No cycle'}
-              />
-            </dd>
-          </>
-        )}
-        <dt>
-          <label htmlFor={`due-${issue.id}`}>Due date</label>
-        </dt>
-        <dd>
-          <input
-            id={`due-${issue.id}`}
-            type="date"
-            className="input"
-            disabled={!canEdit}
-            title={canEdit ? undefined : deniedMessage('issue.edit')}
-            value={dueDraft ?? issue.dueDate ?? ''}
-            onChange={event => {
-              const value = event.target.value
-              if (value && value < '1000-01-01') return setDueDraft(value)
-              setDueDraft(null)
-              if (value !== (issue.dueDate ?? '')) onSave({ dueDate: value || null })
-            }}
-            onBlur={() => setDueDraft(null)}
           />
         </dd>
       </dl>

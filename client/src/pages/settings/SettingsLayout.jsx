@@ -2,7 +2,7 @@
 import { Search } from '../../components/EmptyPictures.jsx'
 import { useId, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
-import { ArrowLeft, BadgeCheck, Building2, ChevronDown, FolderKanban, ScrollText, Settings2, Tags, UserRound, UsersRound, Network } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, Building2, ChevronDown, FolderKanban, Settings2, Tags, UserRound, UsersRound, Network } from 'lucide-react'
 import Popover from '../../components/Popover.jsx'
 import { useMe } from '../../lib/queries.js'
 import { iconProps } from '../../lib/icons.js'
@@ -19,7 +19,6 @@ const destinations = [
   { path: '/settings/teams', label: 'Teams', icon: Network, permissions: settingsPermissions.teams },
   { path: '/settings/projects', label: 'Projects', icon: FolderKanban, permissions: settingsPermissions.projects },
   { path: '/settings/labels', label: 'Labels', icon: Tags, permissions: settingsPermissions.labels },
-  { path: '/settings/audit', label: 'Audit log', icon: ScrollText, permissions: settingsPermissions.audit },
 ]
 
 function SettingsDirectory({ current, items, onChoose, className }) {
@@ -54,7 +53,7 @@ function SettingsNavigation({ current, items, home }) {
 
   return (
     <nav className="settings-sidebar" aria-label="Settings">
-      {/* Someone whose only page is in Settings (an auditor, say) has no app to go back to. */}
+      {/* Someone whose only page is in Settings (rare) has no app to go back to. */}
       {home.startsWith('/settings') ? <span className="settings-back" aria-hidden="true" /> : <Link to={home} className="settings-back"><ArrowLeft {...iconProps} />Back to app</Link>}
       <div className="settings-mobile-directory">
         <Popover

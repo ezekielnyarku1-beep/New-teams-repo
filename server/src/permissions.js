@@ -10,7 +10,7 @@ export const permissionGroups = [
     key: 'issues',
     label: 'Issues',
     permissions: [
-      { key: 'issue.view', label: 'See issues', description: 'Open My issues, boards, cycles and the issues in their teams.', denied: 'see issues' },
+      { key: 'issue.view', label: 'See issues', description: 'Open My issues, boards and the issues in their teams.', denied: 'see issues' },
       { key: 'issue.create', label: 'Create issues', description: 'Add new issues and sub-issues.', denied: 'create issues', needs: 'issue.view' },
       { key: 'issue.edit', label: 'Edit issues', description: 'Change status, priority, dates, links and files, and drag cards on the board.', denied: 'change issues', needs: 'issue.view' },
       { key: 'issue.assign', label: 'Assign issues', description: 'Choose who an issue is assigned to.', denied: 'assign issues', needs: 'issue.view' },

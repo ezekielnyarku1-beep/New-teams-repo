@@ -11,7 +11,7 @@ const Ring = ({ size = 22 }) => <span className="skeleton skeleton-ring" style={
 const Pill = ({ width = 72, round = false }) => <span className={`skeleton skeleton-pill${round ? ' is-round' : ''}`} style={{ width }} />
 const times = count => Array.from({ length: count }, (_, index) => index)
 
-// A section title with a small link or count on the right, as on the overview, momentum and audit pages.
+// A section title with a small link or count on the right, as on the overview and momentum pages.
 const SectionHead = ({ width = '120px' }) => (
   <div className="skeleton-section-head"><Bar className="is-subheading" width={width} /><Bar className="is-small" width="56px" /></div>
 )
@@ -107,38 +107,6 @@ function SettingsRows({ count = 4, bare = false }) {
           <Dot size={24} />
           <div className="skeleton-stack is-grow"><Bar width={widthOf(index)} /><Bar width="35%" className="is-small" /></div>
           <Pill width={84} />
-        </div>
-      ))}
-    </div>
-  )
-}
-
-// Settings → Audit log: the summary bar, search and filters, then events grouped by day.
-function Audit() {
-  return (
-    <div className="skeleton-audit">
-      <div className="skeleton-audit-overview">
-        {times(3).map(index => <div key={index} className="skeleton-stack"><Bar className="is-count" /><Bar className="is-small" width="60%" /></div>)}
-      </div>
-      <div className="skeleton-audit-controls">
-        <div className="skeleton-actions"><span className="skeleton skeleton-input is-grow" /><Pill width={132} /></div>
-        <div className="skeleton-actions is-wrap">{[84, 116, 70, 124, 96, 96].map((width, index) => <Pill key={index} width={width} round />)}</div>
-      </div>
-      {times(2).map(group => (
-        <div key={group} className="skeleton-section">
-          <SectionHead width="90px" />
-          <div className="skeleton-panel">
-            {times(3).map(index => (
-              <div key={index} className="skeleton-panel-row is-top">
-                <Dot size={30} />
-                <div className="skeleton-stack is-grow">
-                  <Bar width={widthOf(group * 3 + index)} />
-                  <span className="skeleton-actions is-center"><Dot size={16} /><Bar className="is-small" width="80px" /><span className="skeleton skeleton-pill is-round is-tag" style={{ width: 96 }} /></span>
-                </div>
-                <Bar className="is-meta" />
-              </div>
-            ))}
-          </div>
         </div>
       ))}
     </div>
@@ -247,7 +215,6 @@ const variants = {
   issue: () => <IssueDetail />,
   cards: props => <Cards {...props} />,
   settings: props => <SettingsRows {...props} />,
-  audit: () => <Audit />,
   profile: () => <SettingsRows count={2} bare />,
   feed: () => <Feed />,
   momentum: () => <Momentum />,

@@ -2,14 +2,6 @@ export const toDateString = date => (date ? date.toISOString().slice(0, 10) : nu
 
 export const personSelect = { select: { id: true, name: true } }
 export const teamSelect = { select: { id: true, key: true, name: true } }
-const cycleSelect = { select: { id: true, number: true, startDate: true, endDate: true } }
-
-export const serializeCycleRef = cycle => cycle && ({
-  id: cycle.id,
-  number: cycle.number,
-  startDate: toDateString(cycle.startDate),
-  endDate: toDateString(cycle.endDate),
-})
 
 export const creationActivity = { where: { field: null }, orderBy: { createdAt: 'asc' }, take: 1, select: { actorId: true, field: true } }
 
@@ -38,7 +30,6 @@ export const issueInclude = {
   team: teamSelect,
   assignee: personSelect,
   project: { select: { id: true, name: true } },
-  cycle: cycleSelect,
   activities: creationActivity,
   labels: { select: { id: true, name: true, color: true }, orderBy: { name: 'asc' } },
   parent: { select: issueRefSelect },
@@ -75,14 +66,12 @@ export function serializeIssue(issue) {
     status: issue.status,
     priority: issue.priority,
     type: issue.type,
-    dueDate: toDateString(issue.dueDate),
     progress: issue.progress ?? null,
     createdAt: issue.createdAt,
     updatedAt: issue.updatedAt,
     team: issue.team,
     assignee: issue.assignee,
     project: issue.project,
-    cycle: serializeCycleRef(issue.cycle),
     creatorId: issue.activities.find(activity => activity.field === null)?.actorId ?? null,
     labels: issue.labels,
     parent: issue.parent ? serializeIssueRef(issue.parent) : null,

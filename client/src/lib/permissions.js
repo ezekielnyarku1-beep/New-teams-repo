@@ -15,7 +15,6 @@ const pagePermission = {
   projects: 'project.view',
   people: 'activity.view',
   momentum: 'momentum.view',
-  audit: 'audit.view',
 }
 export function canOpen(me, page) {
   if (page === 'work') return can(me, 'issue.view') || can(me, 'project.view')
@@ -29,7 +28,6 @@ export function homePath(me) {
   if (canOpen(me, 'projects')) return '/projects'
   if (canOpen(me, 'people')) return `/people/${me.id}`
   if (canOpen(me, 'momentum')) return '/momentum'
-  if (canOpen(me, 'audit')) return '/settings/audit'
   return '/settings/personal'
 }
 
@@ -49,5 +47,4 @@ export const settingsPermissions = {
   teams: ['teams.manage'],
   projects: ['project.manage'],
   labels: ['labels.manage'],
-  audit: ['audit.view'],
 }

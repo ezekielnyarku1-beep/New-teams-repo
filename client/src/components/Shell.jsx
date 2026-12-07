@@ -46,12 +46,12 @@ function useScrollMemory() {
 
 export default function Shell() {
   const { pathname } = useLocation()
-  const [createIssue, setCreateIssue] = useState({ open: false, teamKey: '', cycleId: null, projectId: null })
+  const [createIssue, setCreateIssue] = useState({ open: false, teamKey: '', projectId: null })
   const [commandMenuOpen, setCommandMenuOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const [createdIssue, setCreatedIssue] = useState(null)
   const hideCreatedIssue = useCallback(() => setCreatedIssue(null), [])
-  const closeCreateIssue = () => setCreateIssue({ open: false, teamKey: '', cycleId: null, projectId: null })
+  const closeCreateIssue = () => setCreateIssue({ open: false, teamKey: '', projectId: null })
   const hideToast = useCallback(() => setToast(null), [])
   const settingsOpen = Boolean(matchPath('/settings/*', pathname))
   const pageTeamKey = matchPath('/team/:teamKey', pathname)?.params.teamKey ?? ''
@@ -66,10 +66,10 @@ export default function Shell() {
   // With creating turned off (buttons are hidden then), the C shortcut explains why instead of opening a form the server
   // would refuse. Someone whose role shows no issues at all gets no shortcuts.
   const openCreateIssue = useCallback(
-    (teamKey, cycleId = null) => {
+    teamKey => {
       if (!canSearch) return
       if (!canCreate) return setToast({ message: deniedMessage('issue.create'), id: crypto.randomUUID() })
-      setCreateIssue({ open: true, id: crypto.randomUUID(), teamKey: teamKey ?? pageTeamKey, cycleId, projectId: pageProjectId, assignToMe: onMyIssues })
+      setCreateIssue({ open: true, id: crypto.randomUUID(), teamKey: teamKey ?? pageTeamKey, projectId: pageProjectId, assignToMe: onMyIssues })
     },
     [canSearch, canCreate, pageTeamKey, pageProjectId, onMyIssues],
   )
@@ -115,7 +115,6 @@ export default function Shell() {
         <CreateIssueDialog
           key={createIssue.id}
           defaultTeamKey={createIssue.teamKey}
-          cycleId={createIssue.cycleId}
           projectId={createIssue.projectId}
           assignToMe={createIssue.assignToMe}
           onClose={closeCreateIssue}

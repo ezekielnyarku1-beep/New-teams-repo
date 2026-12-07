@@ -46,7 +46,7 @@ export async function resetDatabase() {
   }
   // One statement, so the wipe never stops halfway on a foreign key. Only one `npm test` can use this database at a time.
   await prisma.$executeRaw`TRUNCATE "AuditEntry", "Notification", "IssueActivity", "Comment", "Issue",
-    "Cycle", "Project", "TeamMember", "Label", "Team", "User", "AccessRole", "Workspace" CASCADE`
+    "Project", "TeamMember", "Label", "Team", "User", "AccessRole", "Workspace" CASCADE`
   // Roles: only the built-in ones, as they come out of the box.
   await prisma.role.deleteMany({ where: { key: null } })
   await Promise.all(systemRoles.map(({ id, key, name, description, permissions }) => prisma.role.upsert({

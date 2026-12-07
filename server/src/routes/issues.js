@@ -1,9 +1,8 @@
 import { can } from '../permissions.js'
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { findVisibleIssue, findVisibleTeam, lockVisibleIssue, teamKeyOf, visibleTeamsWhere } from '../access.js'
+import { findVisibleIssue, findVisibleTeam, lockVisibleIssue, visibleTeamsWhere } from '../access.js'
 import { recordAudit } from '../audit.js'
-import { syncCycles } from '../cycles.js'
 import { HttpError } from '../errors.js'
 import { IssuePriority, IssueStatus, IssueType } from '../generated/prisma/enums.ts'
 import { checkIssueReferences, createIssue, describeChanges, findMentions, notifyAssignee, notifyPeople } from '../issues.js'
@@ -20,9 +19,7 @@ import {
   isId,
   readBody,
   readChoice,
-  readId,
   readIdList,
-  readOptionalDate,
   readOptionalId,
   readOptionalPercent,
   readTeamKey,
@@ -56,8 +53,6 @@ function readIssueFields(body, { creating }) {
   if ('type' in body) fields.type = readChoice(body.type, 'Type', types)
   if ('assigneeId' in body) fields.assigneeId = readOptionalId(body.assigneeId, 'Assignee')
   if ('projectId' in body) fields.projectId = readOptionalId(body.projectId, 'Project')
-  if ('cycleId' in body) fields.cycleId = readOptionalId(body.cycleId, 'Cycle')
-  if ('dueDate' in body) fields.dueDate = readOptionalDate(body.dueDate, 'Due date')
   if ('progress' in body) fields.progress = readOptionalPercent(body.progress, 'Progress')
   if ('labelIds' in body) fields.labelIds = readIdList(body.labelIds, 'Labels')
   if ('parentId' in body) fields.parentId = readOptionalId(body.parentId, 'Parent issue')
@@ -65,13 +60,11 @@ function readIssueFields(body, { creating }) {
 }
 
 issuesRouter.get('/', async (request, response) => {
-  const { team, project, cycle, assignee, search } = request.query
+  const { team, project, assignee, search } = request.query
   const searching = typeof search === 'string' && search.trim() !== ''
   const where = { team: visibleTeamsWhere(request.user) }
   if (typeof team === 'string') where.team.key = team
   if (project !== undefined) where.projectId = readOptionalId(project, 'Project')
-  if (cycle !== undefined) where.cycleId = readId(cycle, 'Cycle')
-  await syncCycles(where.team)
   if (assignee === 'me') where.assigneeId = request.user.id
   if (searching) where.OR = issueSearch(search)
   const issues = await prisma.issue.findMany({
@@ -84,8 +77,6 @@ issuesRouter.get('/', async (request, response) => {
 })
 
 issuesRouter.get('/:identifier', async (request, response) => {
-  const teamKey = teamKeyOf(request.params.identifier)
-  if (teamKey) await syncCycles({ ...visibleTeamsWhere(request.user), key: teamKey })
   response.json(await issueDetail(request.user, request.params.identifier))
 })
 
@@ -103,7 +94,7 @@ issuesRouter.post('/', async (request, response) => {
 })
 
 // Fields that point at other records; changing one means the response has to read those records again.
-const linkedFields = ['assigneeId', 'projectId', 'cycleId', 'parentId']
+const linkedFields = ['assigneeId', 'projectId', 'parentId']
 
 issuesRouter.patch('/:identifier', async (request, response) => {
   const body = readBody(request)
@@ -115,7 +106,7 @@ issuesRouter.patch('/:identifier', async (request, response) => {
     if (!Object.keys(fields).length && !labelIds) throw new HttpError(400, 'There is nothing to change.')
     const before = await tx.issue.findUnique({ where: { id: issueId }, include: issueInclude })
     await checkIssueReferences(tx, before.teamId, { ...fields, labelIds }, { issueId: before.id, actor: request.user })
-    // A change to plain fields (status, priority, title, description, due date, progress) cannot change anything the
+    // A change to plain fields (status, priority, title, description, progress) cannot change anything the
     // response shows from other tables, so the issue is not read back; that saves a round trip on the most common edits.
     const plainChange = !labelIds && !Object.keys(fields).some(field => linkedFields.includes(field))
     const updated = plainChange

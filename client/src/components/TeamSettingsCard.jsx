@@ -6,60 +6,8 @@ import Avatar from './Avatar.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import ContextLink from './ContextLink.jsx'
 import QueryState from './QueryState.jsx'
-import { formatDateWithYear, localDay } from '../lib/format.js'
 import { useAddTeamMember, useRemoveTeamMember, useSetTeamArchived, useTeam, useUpdateTeam } from '../lib/queries.js'
 
-
-function CycleSettings({ team, updateTeam }) {
-  const [weeks, setWeeks] = useState('2')
-  const [startDate, setStartDate] = useState(localDay)
-
-  if (team.cycleWeeks) {
-    return (
-      <div className="settings-row settings-pair">
-        <div className="settings-row-main">
-          <strong>Cycles</strong>
-          <span className="settings-description">
-            Every {team.cycleWeeks === 1 ? 'week' : '2 weeks'}, starting {formatDateWithYear(team.cycleStartDate)}.
-          </span>
-        </div>
-        <button
-          type="button"
-          className="button"
-          disabled={updateTeam.isPending}
-          onClick={() => updateTeam.mutate({ key: team.key, fields: { cycleWeeks: null } })}
-        >
-          Turn off cycles
-        </button>
-      </div>
-    )
-  }
-
-  return (
-    <form
-      className="settings-row settings-inline"
-      onSubmit={event => {
-        event.preventDefault()
-        if (startDate) updateTeam.mutate({ key: team.key, fields: { cycleWeeks: Number(weeks), cycleStartDate: startDate } })
-      }}
-    >
-      <label className="settings-field">
-        Cycle length
-        <FieldPicker label="Cycle length" className="input" value={weeks} onChange={event => setWeeks(event.target.value)}>
-          <option value="1">1 week</option>
-          <option value="2">2 weeks</option>
-        </FieldPicker>
-      </label>
-      <label className="settings-field">
-        First cycle starts
-        <input type="date" className="input" value={startDate} required onChange={event => setStartDate(event.target.value)} />
-      </label>
-      <button type="submit" className="button" disabled={!startDate || updateTeam.isPending}>
-        Turn on cycles
-      </button>
-    </form>
-  )
-}
 
 export default function TeamSettingsCard({ team, users }) {
   const detail = useTeam(team.key)
@@ -95,7 +43,6 @@ export default function TeamSettingsCard({ team, users }) {
             </button>
           </div>
         </form>
-        <CycleSettings team={team} updateTeam={updateTeam} />
         {error && <p className="settings-feedback inline-error" role="alert">{error.message}</p>}
         <QueryState query={detail} label="members" skeleton="settings" skeletonProps={{ count: 3, bare: true }}>
           {data => {
@@ -171,7 +118,7 @@ export default function TeamSettingsCard({ team, users }) {
           onClose={() => { setConfirmArchive(false); setArchived.reset() }}
           onConfirm={() => setArchived.mutate({ key: team.key, archived: true })}
         >
-          <p>{team.key} issues, projects and cycles will be hidden from everyone, including admins. Nothing is deleted.</p>
+          <p>{team.key} issues and projects will be hidden from everyone, including admins. Nothing is deleted.</p>
           <p>You can restore the team from this page at any time.</p>
         </ConfirmDialog>
       )}

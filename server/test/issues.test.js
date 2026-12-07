@@ -39,7 +39,6 @@ test('issue input is checked on the server', async () => {
     { teamKey: 'ENG', title: '   ', status: 'TODO' },
     { teamKey: 'ENG', title: 'X', status: 'FINISHED' },
     { teamKey: 'ENG', title: 'X', status: 'TODO', priority: 'SUPER' },
-    { teamKey: 'ENG', title: 'X', status: 'TODO', dueDate: 'tomorrow' },
     { teamKey: 'ENG', title: 'X'.repeat(201), status: 'TODO' },
     { teamKey: 'ENG', title: 'X', status: 'TODO', labelIds: ['not-an-id'] },
   ]
@@ -130,14 +129,12 @@ test('changing an issue saves it and records the activity', async () => {
       priority: 'HIGH',
       assigneeId: fixtures.engUser.id,
       projectId: fixtures.engProject.id,
-      dueDate: '2026-12-31',
       labelIds: [fixtures.bug.id],
       description: 'More detail',
     },
   })
   assert.equal(response.status, 200)
   assert.equal(response.body.status, 'IN_PROGRESS')
-  assert.equal(response.body.dueDate, '2026-12-31')
   assert.deepEqual(response.body.labels.map(label => label.name), ['Bug'])
 
   const detail = await server.call('GET', '/api/issues/ENG-1', { as: engMember })
@@ -148,7 +145,6 @@ test('changing an issue saves it and records the activity', async () => {
     ['priority', 'NO_PRIORITY', 'HIGH'],
     ['assignee', null, 'Eng Person'],
     ['project', null, 'Eng project'],
-    ['dueDate', null, '2026-12-31'],
     ['labels', null, 'Bug'],
     ['description', null, null],
   ])

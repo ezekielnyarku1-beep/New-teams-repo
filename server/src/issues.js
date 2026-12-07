@@ -1,8 +1,6 @@
 import { seesEveryTeam } from './access.js'
 import { recordAudit } from './audit.js'
-import { startOfTodayUtc } from './cycles.js'
 import { HttpError } from './errors.js'
-import { toDateString } from './serializers.js'
 
 export async function createIssue(tx, { teamId, actorId, labelIds = [], ...fields }, include) {
   const team = await tx.team.update({
@@ -21,7 +19,7 @@ export async function createIssue(tx, { teamId, actorId, labelIds = [], ...field
   })
 }
 
-export async function checkIssueReferences(tx, teamId, { assigneeId, projectId, cycleId, labelIds, parentId }, { issueId, actor } = {}) {
+export async function checkIssueReferences(tx, teamId, { assigneeId, projectId, labelIds, parentId }, { issueId, actor } = {}) {
   if (parentId) await checkParent(tx, teamId, parentId, issueId)
   if (assigneeId) {
     const membership = await tx.teamMember.findUnique({ where: { teamId_userId: { teamId, userId: assigneeId } } })
@@ -32,12 +30,6 @@ export async function checkIssueReferences(tx, teamId, { assigneeId, projectId, 
   if (projectId) {
     const project = await tx.project.findFirst({ where: { id: projectId, teamId, archivedAt: null } })
     if (!project) throw new HttpError(400, 'The project must belong to the same team and not be archived.')
-  }
-  if (cycleId) {
-    const cycle = await tx.cycle.findFirst({
-      where: { id: cycleId, teamId, endDate: { gte: startOfTodayUtc() }, team: { cycleWeeks: { not: null } } },
-    })
-    if (!cycle) throw new HttpError(400, 'Pick a current or upcoming cycle from the same team, with cycles turned on.')
   }
   if (labelIds?.length) {
     const found = await tx.label.count({ where: { id: { in: labelIds } } })
@@ -65,7 +57,6 @@ async function checkParent(tx, teamId, parentId, issueId) {
 
 const issueKey = issue => (issue ? `${issue.team.key}-${issue.number}` : null)
 const joinNames = labels => labels.map(label => label.name).sort().join(', ') || null
-const cycleName = cycle => (cycle ? `Cycle ${cycle.number}` : null)
 const percentText = value => (value === null || value === undefined ? null : String(value))
 
 export async function notifyAssignee(tx, { issueId, assigneeId, actorId }) {
@@ -93,8 +84,6 @@ export function describeChanges(before, after) {
     ['type', before.type, after.type],
     ['assignee', before.assignee?.name ?? null, after.assignee?.name ?? null],
     ['project', before.project?.name ?? null, after.project?.name ?? null],
-    ['cycle', cycleName(before.cycle), cycleName(after.cycle)],
-    ['dueDate', toDateString(before.dueDate), toDateString(after.dueDate)],
     ['progress', percentText(before.progress), percentText(after.progress)],
     ['labels', joinNames(before.labels), joinNames(after.labels)],
     ['parent', issueKey(before.parent), issueKey(after.parent)],

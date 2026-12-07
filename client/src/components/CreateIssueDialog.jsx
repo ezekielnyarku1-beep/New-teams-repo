@@ -22,7 +22,7 @@ function initialTeamKey(teams, defaultTeamKey, project) {
   return teams.some(team => team.key === defaultTeamKey) ? defaultTeamKey : teams[0].key
 }
 
-function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, parent, assignToMe = false, onClose }) {
+function CreateIssueForm({ teams, projects, defaultTeamKey, projectId, parent, assignToMe = false, onClose }) {
   const createIssue = useCreateIssue()
   const { showIssueCreated } = useShell()
   const me = useMe().data
@@ -68,13 +68,11 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
   function submit(event) {
     event?.preventDefault()
     if (!fields.title.trim() || createIssue.isPending) return
-    const inCycle = cycleId && fields.teamKey === defaultTeamKey
     const { projectId: chosenProject, assigneeId: chosenAssignee, ...rest } = fields
     const validAssignee = canAssign && chosenAssignee && people.some(person => person.id === chosenAssignee) ? chosenAssignee : ''
     createIssue.mutate({
       ...rest,
       ...(chosenProject && { projectId: chosenProject }),
-      ...(inCycle && { cycleId }),
       ...(parent && { parentId: parent.id }),
       ...(validAssignee && { assigneeId: validAssignee }),
     }, {
@@ -247,7 +245,7 @@ function CreateIssueForm({ teams, projects, defaultTeamKey, cycleId, projectId, 
   )
 }
 
-export default function CreateIssueDialog({ defaultTeamKey, cycleId, projectId, parent, assignToMe, onClose }) {
+export default function CreateIssueDialog({ defaultTeamKey, projectId, parent, assignToMe, onClose }) {
   const teams = useTeams()
   const projects = useProjects()
   return (
@@ -261,7 +259,6 @@ export default function CreateIssueDialog({ defaultTeamKey, cycleId, projectId, 
                   teams={teamList}
                   projects={projectList}
                   defaultTeamKey={defaultTeamKey}
-                  cycleId={cycleId}
                   projectId={projectId}
                   parent={parent}
                   assignToMe={assignToMe}

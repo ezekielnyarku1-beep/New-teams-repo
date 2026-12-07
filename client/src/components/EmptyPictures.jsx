@@ -118,15 +118,6 @@ export function Signpost() {
   )
 }
 
-export function Cycle() {
-  return (
-    <Picture>
-      <circle className="wash" cx="42" cy="42" r="23" />
-      <g className="motion-turn"><path d="M26 40a16 16 0 0 1 29-7l-1-8m1 8-8-1" /></g>
-    </Picture>
-  )
-}
-
 export function Activity() {
   return (
     <Picture>

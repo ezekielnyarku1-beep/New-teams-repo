@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { prisma } from '../db.js'
 import { visibleTeamsWhere } from '../access.js'
 import { latestActivityAt, readSince } from '../activityFeed.js'
-import { startOfTodayUtc } from '../cycles.js'
+import { startOfTodayUtc } from '../dates.js'
 import { loadMomentum } from '../momentum.js'
 import { personSelect } from '../serializers.js'
 

@@ -141,7 +141,7 @@ export default function IssueComments({ issue }) {
           <p>
             {deleting.author.id === me?.id
               ? 'Your comment will be removed. This can’t be undone.'
-              : `${deleting.author.name}’s comment will be removed, and the deletion will be recorded in the audit log. This can’t be undone.`}
+              : `${deleting.author.name}’s comment will be removed. This can’t be undone.`}
           </p>
         </ConfirmDialog>
       )}

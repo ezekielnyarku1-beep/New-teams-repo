@@ -22,8 +22,6 @@ const columns = [
   ['Assignee', issue => issue.assignee?.name],
   ['Labels', issue => issue.labels?.map(label => label.name).join('; ')],
   ['Project', issue => issue.project?.name],
-  ['Cycle', issue => (issue.cycle ? `Cycle ${issue.cycle.number}` : '')],
-  ['Due date', issue => issue.dueDate],
   ['Parent', issue => issue.parent?.identifier],
   ['Sub-issues done', issue => (issue.subIssues ? `${issue.subIssues.done} of ${issue.subIssues.total}` : '')],
   ['Created', issue => issue.createdAt?.slice(0, 10)],

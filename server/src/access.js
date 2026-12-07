@@ -39,8 +39,6 @@ export async function findVisibleTeam(user, key) {
 
 const identifierPattern = /^([A-Z][A-Z0-9]{1,9})-(\d{1,9})$/
 
-export const teamKeyOf = identifier => identifierPattern.exec(identifier)?.[1] ?? null
-
 export async function findVisibleIssue(user, identifier, include) {
   const match = identifierPattern.exec(identifier)
   const visible = visibleIssuesWhere(user)

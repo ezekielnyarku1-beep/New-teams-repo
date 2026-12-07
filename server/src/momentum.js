@@ -1,6 +1,6 @@
 import { prisma } from './db.js'
 import { countEvents, countFeed, inTeams, loadFeed } from './activityFeed.js'
-import { addDays } from './cycles.js'
+import { addDays } from './dates.js'
 
 // Seven counts, oldest day first: how many things a member did on each day of the week.
 function countByDay(events, weekStart) {

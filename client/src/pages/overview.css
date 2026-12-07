@@ -99,14 +99,9 @@
 }
 
 .overview-issue-text > span,
-.overview-due,
 .overview-project-team {
   font-size: var(--text-small);
   color: var(--mut);
-}
-
-.overview-due {
-  flex: none;
 }
 
 .overview-priority {
@@ -114,10 +109,6 @@
   align-items: center;
   gap: var(--space-1);
   vertical-align: middle;
-}
-
-.overview-due.is-overdue {
-  color: var(--danger);
 }
 
 .overview-project {
@@ -255,11 +246,6 @@
     min-height: var(--tap-target);
   }
 
-  .overview-due {
-    width: 100%;
-    padding-left: calc(16px + var(--space-2));
-  }
-
   .overview-section-heading a {
     display: inline-block;
     padding: var(--space-3) 0;
@@ -275,9 +261,3 @@
   }
 }
 
-@media (max-width: 768px) {
-  /* "No due date" on its own line under every issue only adds height on phones. */
-  .overview-due.is-empty {
-    display: none;
-  }
-}

@@ -10,18 +10,15 @@ import LoginPage from './pages/auth/LoginPage.jsx'
 import ResetPasswordPage from './pages/auth/ResetPasswordPage.jsx'
 import VerifyEmailPage from './pages/auth/VerifyEmailPage.jsx'
 import SignUpPage from './pages/auth/SignUpPage.jsx'
-import CyclePage from './pages/CyclePage.jsx'
 import IssuePage from './pages/IssuePage.jsx'
 import MyIssuesPage from './pages/MyIssuesPage.jsx'
 import OverviewPage from './pages/OverviewPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import ProjectPage from './pages/ProjectPage.jsx'
 import ProjectsPage from './pages/ProjectsPage.jsx'
-import TeamCyclesPage from './pages/TeamCyclesPage.jsx'
 import TeamIssuesPage from './pages/TeamIssuesPage.jsx'
 import MomentumPage from './pages/MomentumPage.jsx'
 import PersonPage from './pages/PersonPage.jsx'
-import AuditLogPage from './pages/settings/AuditLogPage.jsx'
 import LabelsSettingsPage from './pages/settings/LabelsSettingsPage.jsx'
 import ProjectsSettingsPage from './pages/settings/ProjectsSettingsPage.jsx'
 import PersonalSettingsPage from './pages/settings/PersonalSettingsPage.jsx'
@@ -51,8 +48,6 @@ export default function App() {
           <Route element={<RequirePermission page="issues" />}>
             <Route path="my-issues" element={<MyIssuesPage />} />
             <Route path="team/:teamKey" element={<TeamIssuesPage />} />
-            <Route path="team/:teamKey/cycles" element={<TeamCyclesPage />} />
-            <Route path="team/:teamKey/cycles/:cycleNumber" element={<CyclePage />} />
           </Route>
           <Route element={<RequirePermission page="projects" />}>
             <Route path="projects" element={<ProjectsPage />} />
@@ -72,7 +67,6 @@ export default function App() {
             <Route index element={<Navigate to="personal" replace />} />
             <Route path="personal" element={<PersonalSettingsPage />} />
             {Object.entries({
-              audit: <AuditLogPage />,
               workspace: <WorkspaceSettingsPage />,
               users: <UsersSettingsPage />,
               roles: <RolesSettingsPage />,

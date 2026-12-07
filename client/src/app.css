@@ -1,6 +1,6 @@
 .shell {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 240px minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -287,11 +287,6 @@
 .type-icon.is-BUG { color: var(--danger); }
 .status-icon.is-DONE { color: var(--status-done); }
 
-.issue-row-date.is-overdue {
-  color: var(--danger);
-  font-weight: 500;
-}
-
 .property-button {
   gap: var(--space-2);
 }
@@ -452,7 +447,7 @@ span.priority-icon {
   .issue-table-head,
   .issue-row {
     display: grid;
-    grid-template-columns: 16px 64px minmax(0, 1fr) 88px 96px 104px 152px 56px;
+    grid-template-columns: 16px 64px minmax(0, 1fr) 88px 96px 104px 152px;
     align-items: center;
     column-gap: var(--space-3);
   }
@@ -469,14 +464,6 @@ span.priority-icon {
 
   .issue-cell.is-status { display: inline-flex; }
   .issue-cell-text { display: block; }
-  .issue-row-date { text-align: left; }
-}
-
-.issue-row-date {
-  min-width: 44px;
-  font-size: var(--text-small);
-  color: var(--mut);
-  text-align: right;
 }
 
 .board {
@@ -909,12 +896,9 @@ span.priority-icon {
 .page-header-meta,
 .issue-group-heading,
 .issue-row-id,
-.issue-row-date,
 .issue-detail-id,
 .project-summary,
-.progress-ring-label,
-.simple-row.is-cycle,
-.overview-due {
+.progress-ring-label {
   font-variant-numeric: tabular-nums;
 }
 
@@ -1057,10 +1041,6 @@ span.priority-icon {
   border-bottom: 1px solid var(--line);
 }
 
-.simple-row.is-cycle {
-  grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr) minmax(200px, 1.4fr);
-}
-
 .simple-row.is-view {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 96px;
 }
@@ -1081,25 +1061,9 @@ span.priority-icon {
   white-space: nowrap;
 }
 
-.simple-row-meta,
-.cycle-state {
+.simple-row-meta {
   font-size: var(--text-small);
   color: var(--mut);
-}
-
-.cycle-state.is-current {
-  color: var(--acc);
-  font-weight: var(--weight-medium);
-}
-
-.cycle-summary-links {
-  display: inline-flex;
-  gap: var(--space-4);
-  margin-left: var(--space-4);
-}
-
-.cycle-summary-links a {
-  color: var(--acc);
 }
 
 .page-header-error {
@@ -1186,8 +1150,6 @@ span.priority-icon {
     display: none;
   }
 
-  .issue-row-date:empty { display: none; }
-
   .board-card {
     min-width: 0;
     grid-template-columns: minmax(0, 1fr);
@@ -1221,7 +1183,6 @@ span.priority-icon {
     padding: var(--space-4) var(--page-padding);
   }
 
-  .simple-row.is-cycle,
   .simple-row.is-view {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-1) var(--space-3);
@@ -1232,7 +1193,6 @@ span.priority-icon {
     grid-column: 1 / -1;
   }
 
-  .simple-row.is-cycle .simple-row-meta,
   .simple-row.is-view .simple-row-meta:last-child {
     grid-column: 1 / -1;
   }
@@ -1242,22 +1202,12 @@ span.priority-icon {
   }
 
   .simple-row-meta { overflow-wrap: anywhere; }
-
-  .cycle-summary-links {
-    display: flex;
-    margin: var(--space-1) 0 0;
-  }
-
-  .cycle-summary-links a {
-    padding: var(--space-3) 0;
-    margin: calc(-1 * var(--space-3)) 0;
-  }
 }
 
 @media (max-width: 480px) {
   .issue-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) repeat(4, auto);
+    grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
     gap: var(--space-1) var(--space-2);
     padding-block: var(--space-2);
   }

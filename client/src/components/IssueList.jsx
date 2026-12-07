@@ -29,7 +29,6 @@ export default function IssueList({ issues, onMenu }) {
         <span>Status</span>
         <span>Priority</span>
         <span>Assignee</span>
-        <span>Due</span>
       </div>
       {groups.map(group => (
         <section key={group.value} aria-labelledby={`group-${group.value}`}>

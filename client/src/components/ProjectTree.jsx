@@ -200,8 +200,6 @@ const teamFacts = team => (
     <dd>{team.key}</dd>
     <dt>Members</dt>
     <dd>{team.members?.length ?? 0}</dd>
-    <dt>Cycles</dt>
-    <dd>{!team.cycleWeeks ? 'Off' : team.cycleWeeks === 1 ? 'Every week' : `Every ${team.cycleWeeks} weeks`}</dd>
   </>
 )
 

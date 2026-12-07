@@ -5,7 +5,7 @@ import { can, canOpen, deniedMessage, homePath, pageDeniedMessage } from '../lib
 import { useMe } from '../lib/queries.js'
 
 // Pages a role doesn't include show a plain "no access" page instead of a load error from the server.
-// Pass `page` (overview, issues, projects, people, momentum, audit, or work for any page with issues) or `permissions`,
+// Pass `page` (overview, issues, projects, people, momentum, or work for any page with issues) or `permissions`,
 // a list of which any one is enough.
 export default function RequirePermission({ page, permissions = [] }) {
   const me = useMe()
