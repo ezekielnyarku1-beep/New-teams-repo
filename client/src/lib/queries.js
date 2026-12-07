@@ -45,6 +45,35 @@ export function prefetchPage(path) {
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: api.getMe })
 // Whether the signed-in person's role grants this permission (see lib/permissions.js).
 export const useCan = permission => can(useMe().data, permission)
+
+// Assignments, @mentions, comments and status changes on the person's issues. Checked every 30 seconds: quick enough
+// for a mention, without much load.
+export const useNotifications = (enabled = true) =>
+  useQuery({ queryKey: ['notifications'], queryFn: api.getNotifications, enabled, refetchInterval: 30000 })
+
+// Marks one notification read or unread ({ id, read }), or all of them read (no argument). The bell updates at once.
+export function useMarkNotifications() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: change => (change ? api.markNotification(change.id, change.read) : api.markAllNotificationsRead()),
+    onMutate: async change => {
+      await client.cancelQueries({ queryKey: ['notifications'] })
+      const previous = client.getQueryData(['notifications'])
+      if (previous) {
+        const notifications = previous.notifications.map(item =>
+          !change || item.id === change.id ? { ...item, read: change ? change.read : true } : item)
+        // The server counts all unread ones, not only the 50 shown, so adjust its count rather than recount the list.
+        const target = change && previous.notifications.find(item => item.id === change.id)
+        const delta = target && target.read !== change.read ? (change.read ? -1 : 1) : 0
+        const unreadCount = change ? Math.max(0, previous.unreadCount + delta) : 0
+        client.setQueryData(['notifications'], { notifications, unreadCount })
+      }
+      return { previous }
+    },
+    onError: (error, change, context) => { if (context?.previous) client.setQueryData(['notifications'], context.previous) },
+    onSettled: () => client.invalidateQueries({ queryKey: ['notifications'] }),
+  })
+}
 // `enabled` is false for someone whose role shows no teams, so nothing asks the server for what it would refuse.
 export const useTeams = (enabled = true) => useQuery({ queryKey: ['teams'], queryFn: api.getTeams, enabled })
 export const useTeam = key => useQuery(teamQuery(key))

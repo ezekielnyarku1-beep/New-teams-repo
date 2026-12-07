@@ -187,6 +187,12 @@ span.settings-access-role { flex: none; font-size: var(--text-small); text-align
   .settings-pair > .settings-inline { width: 100%; min-width: 0; }
   .settings-pair .settings-inline > .input { width: 100%; min-width: 0; }
   .color-input { width: var(--tap-target); height: var(--tap-target); }
+  /* People: name and email get the whole first line, then teams, then the role picker and Deactivate. */
+  .settings-row:has(.settings-role) > .settings-row-main { flex: 1 1 calc(100% - 40px); }
+  .settings-row:has(.settings-role) > .settings-row-meta { order: 1; padding-inline-start: 28px; }
+  .settings-row:has(.settings-role) > .popover { order: 2; flex: 1; min-width: 0; }
+  .settings-row:has(.settings-role) .settings-role { width: 100%; }
+  .settings-row:has(.settings-role) > .button { order: 2; }
 }
 
 @media (max-width: 768px) {

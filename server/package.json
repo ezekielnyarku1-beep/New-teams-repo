@@ -7,7 +7,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "node --watch --env-file-if-exists=.env src/index.js",
+    "dev": "node scripts/dev.js",
     "start": "node --env-file-if-exists=.env src/index.js",
     "test": "node --env-file=.env.test --test --test-concurrency=1",
     "test:db:setup": "node --env-file=.env.test node_modules/prisma/build/index.js migrate deploy",

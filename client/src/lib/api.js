@@ -95,6 +95,9 @@ const encode = encodeURIComponent
 
 export const getMe = () => request('GET', '/api/me')
 export const updateMyName = name => request('PATCH', '/api/me', { name })
+export const getNotifications = () => request('GET', '/api/notifications')
+export const markNotification = (id, read) => request('PATCH', `/api/notifications/${encode(id)}`, { read })
+export const markAllNotificationsRead = () => request('POST', '/api/notifications/read-all')
 export const getTeams = () => request('GET', '/api/teams')
 export const getTeam = key => request('GET', `/api/teams/${encode(key)}`)
 export const getPerson = (id, since) => request('GET', `/api/people/${encode(id)}${since ? `?since=${encode(since)}` : ''}`)

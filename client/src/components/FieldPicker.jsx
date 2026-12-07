@@ -4,7 +4,7 @@ import { iconProps } from '../lib/icons.js'
 import Picker from './Picker.jsx'
 
 export default function FieldPicker({ label, children, value, onChange, className, 'aria-label': accessibleLabel, ...triggerProps }) {
-  const options = Children.toArray(children).map(({ props }) => ({ value: props.value, label: props.children }))
+  const options = Children.toArray(children).map(({ props }) => ({ value: props.value, label: props.children, disabled: Boolean(props.disabled) }))
   const selected = options.find(option => option.value === value)?.label
   return (
     <Picker

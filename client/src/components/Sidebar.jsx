@@ -5,6 +5,7 @@ import { matchPath, useLocation, useSearchParams } from 'react-router'
 import { Activity as ActivityIcon, ChevronDown, CircleDot, Gauge, IterationCcw, Folder, LayoutGrid, ListChecks, Menu, ScrollText, Search, SquarePen, X } from 'lucide-react'
 import AccountMenu from './AccountMenu.jsx'
 import ContextLink from './ContextLink.jsx'
+import NotificationBell from './NotificationBell.jsx'
 import Dialog from './Dialog.jsx'
 import { canOpen } from '../lib/permissions.js'
 import { prefetchPage, useCan, useMe, useTeams } from '../lib/queries.js'
@@ -134,6 +135,8 @@ export default function Sidebar() {
         {can('work') && <button type="button" className="icon-button" aria-label="Search" title="Search · Ctrl K" onClick={() => { closeMenu(); openCommandMenu() }}>
           <Search {...iconProps} />
         </button>}
+        {/* On a phone the bell sits in the top bar, so the menu does not repeat it. */}
+        {can('issues') && !isMobile && <NotificationBell />}
         {canCreate && <button type="button" className="icon-button" aria-label="New issue" title="New issue · C" onClick={() => { closeMenu(); openCreateIssue() }}>
           <SquarePen {...iconProps} />
         </button>}
@@ -248,6 +251,7 @@ export default function Sidebar() {
         {can('work') && <button type="button" className="icon-button" aria-label="Search" onClick={openCommandMenu}>
           <Search {...iconProps} size={20} />
         </button>}
+        {can('issues') && <NotificationBell size={20} />}
         {canCreate && <button type="button" className="icon-button" aria-label="New issue" onClick={() => openCreateIssue()}>
           <SquarePen {...iconProps} size={20} />
         </button>}

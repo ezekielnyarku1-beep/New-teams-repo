@@ -17,7 +17,7 @@ function WorkspaceForm({ currentName, canEdit }) {
         <div className="settings-row-main">
           <label htmlFor="workspace-name" className="settings-row-title">Workspace name</label>
           <span className="settings-description" id="workspace-name-description">
-            Shown to everyone in the workspace.{!canEdit && ' Only a super admin can change it.'}
+            Shown to everyone in the workspace.{!canEdit && ' Only an owner can change it.'}
           </span>
         </div>
         <div className="settings-inline">

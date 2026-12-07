@@ -1,0 +1,170 @@
+/* The bell in the sidebar and the phone top bar, and the panel it opens. */
+.notification-bell {
+  position: relative;
+}
+
+/* The sidebar stretches its pop-up buttons to fill the row, which is meant for the account button, not the bell. */
+.sidebar-top .popover:has(> .notification-bell) {
+  flex: none;
+}
+
+.popover:has(> .notification-bell) > .popover-panel {
+  width: min(22.5rem, var(--popover-available-width, calc(100vw - 16px)));
+}
+
+.notification-count {
+  position: absolute;
+  inset-block-start: 1px;
+  inset-inline-end: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  text-align: center;
+  color: var(--panel);
+  background: var(--danger);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.notification-panel {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.notification-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+}
+
+.notification-panel-head h2 {
+  margin: 0;
+  font-size: var(--text-body, 14px);
+  font-weight: var(--weight-medium);
+}
+
+.notification-mark-all {
+  min-height: 28px;
+  padding-block: 0;
+  font-size: var(--text-small);
+}
+
+.notification-empty {
+  margin: 0;
+  padding: var(--space-3) var(--space-2);
+  font-size: var(--text-small);
+  color: var(--mut);
+}
+
+.notification-list {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notification-item {
+  display: flex;
+  align-items: flex-start;
+  border-radius: 8px;
+}
+
+.notification-item:hover,
+.notification-item:focus-within {
+  background: var(--hover);
+}
+
+.notification-open {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  font: inherit;
+  text-align: start;
+  color: var(--mut);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.notification-item.is-unread .notification-open {
+  color: var(--tx);
+}
+
+.notification-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-small);
+}
+
+.notification-text strong {
+  font-weight: var(--weight-medium);
+  color: var(--tx);
+}
+
+.notification-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--tx);
+}
+
+.notification-title > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notification-text time {
+  color: var(--mut);
+}
+
+/* A dot that shows unread, and doubles as the button to mark it read or unread. */
+.notification-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: var(--space-1);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.notification-toggle:hover {
+  background: var(--panel);
+}
+
+.notification-dot {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--mut);
+  border-radius: 50%;
+}
+
+.notification-toggle.is-unread .notification-dot {
+  background: var(--status-active);
+  border-color: var(--status-active);
+}
+
+@media (max-width: 768px) {
+  .notification-toggle {
+    width: var(--tap-target, 44px);
+    height: var(--tap-target, 44px);
+  }
+}

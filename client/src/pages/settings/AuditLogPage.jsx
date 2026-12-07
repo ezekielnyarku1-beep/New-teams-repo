@@ -245,7 +245,7 @@ const initialFilters = { query: '', category: 'all', actorId: 'all', destructive
 
 export default function AuditLogPage() {
   const log = useAuditLog()
-  // Admins can read the log; exporting a copy of it is for super admins.
+  // Admins can read the log; exporting a copy of it is for owners.
   const canExport = useCan('audit.export')
   const [filters, setFilters] = useState(initialFilters)
   const entries = log.data ?? []

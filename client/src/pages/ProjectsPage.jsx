@@ -56,7 +56,7 @@ function sortProjects(list, { key, direction }) {
 
 function ProgressCell({ progress, compact = false }) {
   return <span className={compact ? 'projects-progress is-compact' : 'projects-progress'}>
-    <ProgressRing done={progress.donePercent} inProgress={progress.inProgressPercent} showLabel={!compact} title={progressCaption(progress)} />
+    <ProgressRing done={progress.donePercent} inProgress={progress.inProgressPercent} showLabel title={progressCaption(progress)} />
   </span>
 }
 

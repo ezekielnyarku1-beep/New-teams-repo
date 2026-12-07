@@ -40,7 +40,7 @@ function PickerList({ label, options: allOptions, value, multiple, onPick }) {
       event.preventDefault()
       setUsingKeys(true)
       setActiveIndex(Math.min(Math.max(moves[event.key], 0), options.length - 1))
-    } else if ((event.key === 'Enter' || (event.key === ' ' && !searchable)) && options[active]) {
+    } else if ((event.key === 'Enter' || (event.key === ' ' && !searchable)) && options[active] && !options[active].disabled) {
       event.preventDefault()
       onPick(options[active].value)
     }
@@ -65,6 +65,7 @@ function PickerList({ label, options: allOptions, value, multiple, onPick }) {
             id={`${listId}-${index}`}
             role="option"
             aria-selected={isSelected(option)}
+            aria-disabled={option.disabled || undefined}
             className={usingKeys && index === active ? 'is-active' : undefined}
             onPointerMove={event => {
               if (event.pointerType === 'mouse') {
@@ -72,7 +73,8 @@ function PickerList({ label, options: allOptions, value, multiple, onPick }) {
                 setActiveIndex(index)
               }
             }}
-            onClick={event => { event.preventDefault(); onPick(option.value) }}
+            // A disabled option stays visible, so people can see it exists, but it can't be picked.
+            onClick={event => { event.preventDefault(); if (!option.disabled) onPick(option.value) }}
           >
             {option.icon && <span className="picker-icon">{option.icon}</span>}
             <span className="picker-label">{option.label}</span>

@@ -428,6 +428,9 @@ kbd {
   padding: var(--space-3) var(--page-padding);
   border-bottom: 1px solid var(--line);
 }
+/* On a phone the placeholder bars shrink instead of pushing the page wider than the screen. */
+.skeleton-page-header > * { min-width: 0; }
+.skeleton-page-header .skeleton-actions { overflow: hidden; }
 .skeleton-row {
   display: flex;
   align-items: center;
