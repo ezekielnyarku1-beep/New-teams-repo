@@ -22,7 +22,7 @@ export const permissionGroups = [
     icon: Folder,
     permissions: [
       { key: 'project.view', label: 'See projects', description: 'Open project lists and project pages in their teams.', denied: 'see projects' },
-      { key: 'project.manage', label: 'Manage projects', description: 'Create, edit, archive and restore projects.', denied: 'manage projects', needs: 'project.view' },
+      { key: 'project.manage', label: 'Manage projects', description: 'Create, edit and delete projects.', denied: 'manage projects', needs: 'project.view' },
     ],
   },
   {

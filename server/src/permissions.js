@@ -23,7 +23,7 @@ export const permissionGroups = [
     label: 'Projects',
     permissions: [
       { key: 'project.view', label: 'See projects', description: 'Open project lists and project pages in their teams.', denied: 'see projects' },
-      { key: 'project.manage', label: 'Manage projects', description: 'Create, edit, archive and restore projects.', denied: 'manage projects', needs: 'project.view' },
+      { key: 'project.manage', label: 'Manage projects', description: 'Create, edit and delete projects.', denied: 'manage projects', needs: 'project.view' },
     ],
   },
   {
@@ -57,11 +57,19 @@ export const allPermissions = definitions.map(permission => permission.key)
 export const ownerOnlyPermissions = ['audit.export']
 
 // The built-in roles. Owner and Admin take their permissions from here, always, so nobody can edit them into a lockout,
-// and permissions added later reach them without a migration. Member and Viewer start with these and can be edited.
-// Kept in step with prisma/migrations/20261207120000_workspace_roles.
+// and permissions added later reach them without a migration. The rest start with these and can be edited. Listed in
+// the order Settings shows them, most power first. Kept in step with prisma/migrations/20261207120000_workspace_roles
+// and 20261209130000_more_built_in_roles.
 export const systemRoles = [
   { id: 'role_owner', key: 'owner', name: 'Owner', description: 'Full control, including managing admins and exporting the audit log.', permissions: [] },
   { id: 'role_admin', key: 'admin', name: 'Admin', description: 'Everything except managing owners and exporting the audit log.', permissions: [] },
+  {
+    id: 'role_lead',
+    key: 'lead',
+    name: 'Lead',
+    description: 'Runs a team: everything a Member does, plus projects, labels, team momentum and removing anyone’s issues or comments.',
+    permissions: ['issue.view', 'issue.create', 'issue.edit', 'issue.assign', 'issue.delete', 'comment.write', 'project.view', 'project.manage', 'activity.view', 'momentum.view', 'labels.manage', 'content.moderate'],
+  },
   {
     id: 'role_member',
     key: 'member',
@@ -75,6 +83,13 @@ export const systemRoles = [
     name: 'Viewer',
     description: 'Can look at issues and projects in their teams, but not change them.',
     permissions: ['issue.view', 'project.view'],
+  },
+  {
+    id: 'role_auditor',
+    key: 'auditor',
+    name: 'Auditor',
+    description: 'Checks what happened: the audit log, people’s activity and team momentum, but no issues.',
+    permissions: ['activity.view', 'momentum.view', 'audit.view'],
   },
 ]
 export const ownerRoleId = 'role_owner'

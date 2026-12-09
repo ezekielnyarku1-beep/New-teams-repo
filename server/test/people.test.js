@@ -55,6 +55,18 @@ test('people in other teams cannot see a profile, and admins see everyone', asyn
   assert.equal(missing.status, 404)
 })
 
+test('only the person and those who manage people see someone’s role', async () => {
+  // A teammate who shares Engineering with Eng Person.
+  const teammate = await prisma.user.create({ data: { email: 'teammate@test.example', name: 'Team Mate', roleId: 'role_admin' } })
+  await prisma.teamMember.create({ data: { teamId: fixtures.eng.id, userId: teammate.id } })
+
+  const asMember = await server.call('GET', `/api/people/${teammate.id}`, { as: engMember })
+  assert.equal(asMember.status, 200)
+  assert.equal(asMember.body.role, null, 'a member doesn’t see a teammate’s role')
+  assert.equal((await server.call('GET', `/api/people/${fixtures.engUser.id}`, { as: engMember })).body.role.key, 'member', 'but sees their own')
+  assert.equal((await server.call('GET', `/api/people/${fixtures.engUser.id}`, { as: admin })).body.role.key, 'member', 'and admins see everyone’s')
+})
+
 test('a profile only shows work in teams the viewer can see', async () => {
   await prisma.teamMember.create({ data: { teamId: fixtures.des.id, userId: fixtures.engUser.id } })
   await doSomeWork(engMember, 'DES')

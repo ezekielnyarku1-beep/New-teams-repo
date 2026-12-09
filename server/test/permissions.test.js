@@ -41,6 +41,29 @@ test('the built-in Member and Viewer roles', () => {
   assert.deepEqual(permissionsOfRole(builtIn('viewer').role), ['issue.view', 'project.view'])
 })
 
+test('the built-in Lead and Auditor roles', () => {
+  const lead = builtIn('lead')
+  for (const key of ['project.manage', 'labels.manage', 'content.moderate', 'momentum.view']) assert.ok(can(lead, key), key)
+  for (const key of ['members.manage', 'roles.manage', 'teams.manage', 'audit.view']) assert.ok(!can(lead, key), key)
+
+  const auditor = builtIn('auditor')
+  assert.equal(passes(auditor, '/admin/audit'), true)
+  assert.throws(() => passes(auditor, '/issues'), { status: 403 })
+  assert.ok(!can(auditor, 'audit.export'))
+
+  // Each role sees only its own part: a Viewer gets nothing a Member has beyond looking at issues and projects.
+  const viewer = builtIn('viewer')
+  for (const path of ['/people/x', '/activity/momentum', '/admin/audit']) {
+    assert.throws(() => passes(viewer, path), { status: 403 }, path)
+  }
+  for (const [method, path] of [['POST', '/issues'], ['PATCH', '/issues/ENG-1'], ['POST', '/issues/ENG-1/comments'], ['DELETE', '/issues/ENG-1']]) {
+    assert.throws(() => passes(viewer, path, method), { status: 403 }, `${method} ${path}`)
+  }
+
+  // Every built-in role's list is already clean, so what's stored is what applies.
+  for (const role of systemRoles) assert.deepEqual(cleanPermissions(role.permissions), role.permissions, role.name)
+})
+
 test('nobody can grant a permission they lack', () => {
   assert.ok(canGrant(builtIn('admin'), ['members.manage', 'issue.view']))
   assert.ok(!canGrant(builtIn('admin'), ['audit.export']))

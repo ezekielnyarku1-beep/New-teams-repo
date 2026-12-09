@@ -27,7 +27,7 @@ const auditSummaries = async () => (await server.call('GET', '/api/admin/audit',
 test('roles list the built-in ones first, and only people who manage roles change them', async () => {
   const list = await server.call('GET', '/api/roles', { as: admin })
   assert.equal(list.status, 200)
-  assert.deepEqual(list.body.map(role => role.name), ['Owner', 'Admin', 'Member', 'Viewer'])
+  assert.deepEqual(list.body.map(role => role.name), ['Owner', 'Admin', 'Lead', 'Member', 'Viewer', 'Auditor'])
   const member = list.body.find(role => role.key === 'member')
   assert.equal(member.isDefault, true)
   assert.equal(member.memberCount, 2)
@@ -51,18 +51,18 @@ test('a new role must make sense', async () => {
   assert.equal(created.body.builtIn, false)
 })
 
-test('an auditor sees only the audit log', async () => {
-  const auditor = await createRole({ name: 'Auditor', permissions: ['audit.view'] })
+test('a role with only the audit log sees nothing else', async () => {
+  const auditor = await createRole({ name: 'Log reader', permissions: ['audit.view'] })
   assert.equal((await giveRole(fixtures.engUser, auditor.body.id)).status, 200)
 
   const me = (await server.call('GET', '/api/me', { as: engMember })).body
-  assert.equal(me.role.name, 'Auditor')
+  assert.equal(me.role.name, 'Log reader')
   assert.deepEqual(me.permissions, ['audit.view'])
 
   const log = await server.call('GET', '/api/admin/audit', { as: engMember })
   assert.equal(log.status, 200)
-  assert.ok(log.body.some(entry => entry.summary === 'Created role Auditor: See the audit log'))
-  assert.ok(log.body.some(entry => entry.summary === 'Changed Eng Person’s role from Member to Auditor'))
+  assert.ok(log.body.some(entry => entry.summary === 'Created role Log reader: See the audit log'))
+  assert.ok(log.body.some(entry => entry.summary === 'Changed Eng Person’s role from Member to Log reader'))
   for (const path of ['/api/issues', '/api/projects', '/api/teams', '/api/labels', '/api/notifications', `/api/people/${fixtures.engUser.id}`, '/api/activity/momentum', '/api/users', '/api/roles']) {
     assert.equal((await server.call('GET', path, { as: engMember })).status, 403, path)
   }
@@ -70,6 +70,9 @@ test('an auditor sees only the audit log', async () => {
 
 test('a viewer can look at issues in their teams but change nothing', async () => {
   await giveRole(fixtures.engUser, 'role_viewer')
+  for (const path of ['/api/users', '/api/roles', '/api/admin/audit', '/api/activity/momentum']) {
+    assert.equal((await server.call('GET', path, { as: engMember })).status, 403, path)
+  }
   const list = await server.call('GET', '/api/issues', { as: engMember })
   assert.equal(list.status, 200)
   assert.deepEqual(list.body.map(issue => issue.title), ['Eng work'], 'teams decide what they see')
@@ -99,7 +102,7 @@ test('changing Member changes it for every member at once', async () => {
   assert.equal(created.roleId, 'role_member')
 })
 
-test('built-in roles keep their place: Owner and Admin never change, Member and Viewer keep their names', async () => {
+test('built-in roles keep their place: Owner and Admin never change, the others keep their names', async () => {
   assert.equal((await editRole('role_owner', { permissions: ['issue.view'] })).status, 400)
   assert.equal((await editRole('role_admin', { description: 'x' })).status, 400)
   assert.equal((await editRole('role_member', { name: 'Staff' })).status, 400)
