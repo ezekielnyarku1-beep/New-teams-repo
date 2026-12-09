@@ -56,13 +56,13 @@ export const allPermissions = definitions.map(permission => permission.key)
 // Only owners have these, so admins can't change owners or give anyone owner power (see canGrant).
 export const ownerOnlyPermissions = ['audit.export']
 
-// The built-in roles. Owner and Admin take their permissions from here, always, so nobody can edit them into a lockout,
+// The built-in roles. Super admin (key "owner") and Admin take their permissions from here, always, so nobody can edit them into a lockout,
 // and permissions added later reach them without a migration. The rest start with these and can be edited. Listed in
 // the order Settings shows them, most power first. Kept in step with prisma/migrations/20261207120000_workspace_roles
-// and 20261209130000_more_built_in_roles.
+// and 20261209130000_more_built_in_roles, renamed in 20261209140000_owner_to_super_admin, Auditor trimmed in 20261209150000_auditor_only_audit_log.
 export const systemRoles = [
-  { id: 'role_owner', key: 'owner', name: 'Owner', description: 'Full control, including managing admins and exporting the audit log.', permissions: [] },
-  { id: 'role_admin', key: 'admin', name: 'Admin', description: 'Everything except managing owners and exporting the audit log.', permissions: [] },
+  { id: 'role_owner', key: 'owner', name: 'Super admin', description: 'Full control, including managing admins and exporting the audit log.', permissions: [] },
+  { id: 'role_admin', key: 'admin', name: 'Admin', description: 'Everything except managing super admins and exporting the audit log.', permissions: [] },
   {
     id: 'role_lead',
     key: 'lead',
@@ -88,8 +88,8 @@ export const systemRoles = [
     id: 'role_auditor',
     key: 'auditor',
     name: 'Auditor',
-    description: 'Checks what happened: the audit log, people’s activity and team momentum, but no issues.',
-    permissions: ['activity.view', 'momentum.view', 'audit.view'],
+    description: 'Checks what happened in the audit log, and nothing else.',
+    permissions: ['audit.view'],
   },
 ]
 export const ownerRoleId = 'role_owner'

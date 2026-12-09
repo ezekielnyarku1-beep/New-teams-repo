@@ -39,7 +39,7 @@ test('nobody can give a role with more power than their own', async () => {
   assert.equal((await setRole(fixtures.engUser, 'role_admin', engMember)).status, 403)
   const ownerByAdmin = await setRole(fixtures.engUser, 'role_owner', admin)
   assert.equal(ownerByAdmin.status, 403)
-  assert.equal(ownerByAdmin.body.error, 'You can’t give the role Owner: it can do things yours can’t.')
+  assert.equal(ownerByAdmin.body.error, 'You can’t give the role Super admin: it can do things yours can’t.')
   const promoted = await setRole(fixtures.engUser, 'role_admin', admin)
   assert.equal(promoted.status, 200)
   assert.equal(promoted.body.role.key, 'admin')

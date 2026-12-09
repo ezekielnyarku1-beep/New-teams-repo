@@ -27,7 +27,7 @@ const auditSummaries = async () => (await server.call('GET', '/api/admin/audit',
 test('roles list the built-in ones first, and only people who manage roles change them', async () => {
   const list = await server.call('GET', '/api/roles', { as: admin })
   assert.equal(list.status, 200)
-  assert.deepEqual(list.body.map(role => role.name), ['Owner', 'Admin', 'Lead', 'Member', 'Viewer', 'Auditor'])
+  assert.deepEqual(list.body.map(role => role.name), ['Super admin', 'Admin', 'Lead', 'Member', 'Viewer', 'Auditor'])
   const member = list.body.find(role => role.key === 'member')
   assert.equal(member.isDefault, true)
   assert.equal(member.memberCount, 2)
@@ -102,7 +102,7 @@ test('changing Member changes it for every member at once', async () => {
   assert.equal(created.roleId, 'role_member')
 })
 
-test('built-in roles keep their place: Owner and Admin never change, the others keep their names', async () => {
+test('built-in roles keep their place: Super admin and Admin never change, the others keep their names', async () => {
   assert.equal((await editRole('role_owner', { permissions: ['issue.view'] })).status, 400)
   assert.equal((await editRole('role_admin', { description: 'x' })).status, 400)
   assert.equal((await editRole('role_member', { name: 'Staff' })).status, 400)

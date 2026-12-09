@@ -18,7 +18,7 @@ function summarize(permissions) {
   return parts.join(' · ')
 }
 
-// The permissions, grouped by area. Read-only for Owner and Admin; a permission the editor doesn't have is shown but
+// The permissions, grouped by area. Read-only for Super admin and Admin; a permission the editor doesn't have is shown but
 // can't be ticked, since nobody can give what they don't have.
 function PermissionChecklist({ selected, onChange, readOnly, me }) {
   return (
@@ -70,7 +70,7 @@ function RoleForm({ role, roles, onClose }) {
     <form className="dialog-form role-form" onSubmit={submit}>
       <h2>{role ? (readOnly ? role.name : `Edit ${role.name}`) : 'New role'}</h2>
       {readOnly && (
-        <p className="role-note"><Lock size={14} aria-hidden="true" />{role.name} is built in and always has these permissions, so it can’t be changed.</p>
+        <p className="role-note"><Lock size={14} aria-hidden="true" />{role.name} always has these permissions, so it can’t be changed.</p>
       )}
       {!readOnly && (
         <>
@@ -119,8 +119,6 @@ function RoleRow({ role, onOpen, onDelete, onShowPeople }) {
       <span className="settings-row-main">
         <span className="settings-row-title">
           {role.name}
-          {role.locked && <span className="role-badge"><Lock size={11} aria-hidden="true" />Built in</span>}
-          {role.builtIn && !role.locked && <span className="role-badge">Built in</span>}
           {role.isDefault && <span className="role-badge">New people get this</span>}
         </span>
         {role.description && <span className="settings-description">{role.description}</span>}
@@ -191,7 +189,7 @@ export default function RolesSettings({ onShowPeople }) {
       <section className="settings-section" aria-label="Roles">
         <div className="roles-header">
           <p className="muted roles-lead">
-            A role is a list of what someone can do. Owner and Admin are built in and can’t be changed; you can adjust the
+            A role is a list of what someone can do. Super admin and Admin can’t be changed; you can adjust the
             others or make your own.
           </p>
           <button type="button" className="button is-primary" onClick={() => setCreating(true)}><Plus {...iconProps} />New role</button>

@@ -15,8 +15,8 @@ import {
 } from '../permissions.js'
 import { readBody, readText } from '../validation.js'
 
-// Roles: a name and a set of permissions. Owner, Admin, Lead, Member, Viewer and Auditor are built in
-// (systemRoles). Owner and Admin can't be changed; the others can have their permissions changed but keep their names; admins add as many of their own
+// Roles: a name and a set of permissions. Super admin, Admin, Lead, Member, Viewer and Auditor are built in
+// (systemRoles). Super admin and Admin can't be changed; the others can have their permissions changed but keep their names; admins add as many of their own
 // as they like. Nobody can put a permission into a role that they don't have themselves.
 export const rolesRouter = Router()
 

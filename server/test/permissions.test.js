@@ -47,6 +47,8 @@ test('the built-in Lead and Auditor roles', () => {
   for (const key of ['members.manage', 'roles.manage', 'teams.manage', 'audit.view']) assert.ok(!can(lead, key), key)
 
   const auditor = builtIn('auditor')
+  assert.deepEqual(permissionsOfRole(auditor.role), ['audit.view'], 'only the audit log')
+  for (const path of ['/activity/momentum', '/people/x']) assert.throws(() => passes(auditor, path), { status: 403 }, path)
   assert.equal(passes(auditor, '/admin/audit'), true)
   assert.throws(() => passes(auditor, '/issues'), { status: 403 })
   assert.ok(!can(auditor, 'audit.export'))

@@ -22,6 +22,10 @@ export function canOpen(me, page) {
   return can(me, pagePermission[page])
 }
 
+// Auditors (anyone who reads the audit log but runs nothing in Settings) get the log in the app itself, in the main
+// sidebar, instead of having to go into Settings for it. Admins keep it in Settings with the rest of what they run.
+export const auditInApp = me => can(me, 'audit.view') && !['members.manage', 'roles.manage', 'teams.manage'].some(permission => can(me, permission))
+
 // Where someone lands after signing in: the first page their role lets them open.
 export function homePath(me) {
   if (!me?.permissions) return '/overview'
@@ -29,7 +33,7 @@ export function homePath(me) {
   if (canOpen(me, 'projects')) return '/projects'
   if (canOpen(me, 'people')) return `/people/${me.id}`
   if (canOpen(me, 'momentum')) return '/momentum'
-  if (canOpen(me, 'audit')) return '/settings/audit'
+  if (canOpen(me, 'audit')) return auditInApp(me) ? '/audit' : '/settings/audit'
   return '/settings/personal'
 }
 

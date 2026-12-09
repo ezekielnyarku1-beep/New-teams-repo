@@ -260,3 +260,13 @@ a.audit-issue-link:hover { text-decoration: underline; }
     padding-top: 0;
   }
 }
+
+/* The log as its own page of the app, for Auditors: the same width and spacing as in Settings. */
+.audit-page {
+  display: grid;
+  align-content: start;
+  gap: var(--section-gap);
+  width: min(100% - 2 * var(--page-padding), 880px);
+  margin-inline: auto;
+  padding-block: var(--space-6) var(--space-7);
+}

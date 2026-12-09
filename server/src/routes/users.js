@@ -62,7 +62,7 @@ usersRouter.patch('/:id', async (request, response) => {
     if (!canGrant(request.user, permissionsOfRole(role))) {
       throw new HttpError(403, `You can’t give the role ${role.name}: it can do things yours can’t.`)
     }
-    requireAnotherOwner(user, owners, 'There must be at least one owner. Make someone else an owner first.')
+    requireAnotherOwner(user, owners, 'There must be at least one super admin. Make someone else a super admin first.')
     await recordAudit(tx, request.user, 'user.role', `Changed ${user.name}’s role from ${user.role.name} to ${role.name}`)
     return tx.user.update({ where: { id: user.id }, data: { roleId: role.id }, include: userInclude })
   }, transactionOptions)
@@ -77,7 +77,7 @@ usersRouter.post('/:id/deactivate', async (request, response) => {
     if (user.id === request.user.id) throw new HttpError(400, 'You can’t deactivate your own account.')
     if (user.deactivatedAt) throw new HttpError(409, `${user.name} is already deactivated.`)
     requireNoMorePowerful(request.user, user, 'deactivate')
-    requireAnotherOwner(user, owners, 'There must be at least one owner.')
+    requireAnotherOwner(user, owners, 'There must be at least one super admin.')
     await tx.teamMember.deleteMany({ where: { userId: user.id } })
     // As when someone leaves a team, their issues are unassigned (and it shows in each issue's history), so work does
     // not sit with someone who can no longer sign in.

@@ -21,6 +21,7 @@ import MomentumPage from './pages/MomentumPage.jsx'
 import PersonPage from './pages/PersonPage.jsx'
 import PersonalSettingsPage from './pages/settings/PersonalSettingsPage.jsx'
 import AuditLogPage from './pages/settings/AuditLogPage.jsx'
+import AuditPage from './pages/AuditPage.jsx'
 import SettingsLayout from './pages/settings/SettingsLayout.jsx'
 import TeamsSettingsPage from './pages/settings/TeamsSettingsPage.jsx'
 import UsersSettingsPage from './pages/settings/UsersSettingsPage.jsx'
@@ -56,6 +57,9 @@ export default function App() {
           </Route>
           <Route element={<RequirePermission page="momentum" />}>
             <Route path="momentum" element={<MomentumPage />} />
+          </Route>
+          <Route element={<RequirePermission page="audit" />}>
+            <Route path="audit" element={<AuditPage />} />
           </Route>
           <Route element={<RequirePermission page="people" />}>
             <Route path="people/:userId" element={<PersonPage />} />

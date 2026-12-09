@@ -40,7 +40,8 @@ import {
 } from '../../lib/auditLog.js'
 import { countOf, formatDateTime } from '../../lib/format.js'
 import { iconProps } from '../../lib/icons.js'
-import { useAuditLog, useCan } from '../../lib/queries.js'
+import { canOpen } from '../../lib/permissions.js'
+import { useAuditLog, useCan, useMe } from '../../lib/queries.js'
 import './audit.css'
 
 const icons = {
@@ -104,7 +105,12 @@ function AuditOverview({ stats }) {
   )
 }
 
+// Issues and people link to their pages only for someone who can open them; an Auditor, who sees only the log,
+// gets plain text instead of links to pages they'd be turned away from.
 function AuditRow({ entry }) {
+  const me = useMe().data
+  const opensIssues = canOpen(me, 'work')
+  const opensPeople = canOpen(me, 'people')
   const Icon = icons[entry.action] ?? Pencil
   const meta = describeAuditAction(entry.action)
   const toneClass = meta.tone === 'destructive' ? ' is-destructive' : meta.tone === 'positive' ? ' is-positive' : ''
@@ -115,15 +121,19 @@ function AuditRow({ entry }) {
         <Icon {...iconProps} />
       </span>
       <div className="audit-main">
-        {entry.kind === 'activity'
+        {entry.kind === 'activity' && opensIssues
           ? <ActivityIssueLink issue={entry.issue} className="audit-summary audit-issue-link">{entry.summary}</ActivityIssueLink>
           : <span className="audit-summary">{entry.summary}</span>}
         {entry.action === 'comment.added' && entry.body && <blockquote className="audit-quote">{entry.body}</blockquote>}
         <div className="audit-meta">
-          <ContextLink to={`/people/${entry.actor.id}`} className="audit-actor" name={entry.actor.name} openLabel="Open activity">
-            <Avatar name={entry.actor.name} />
-            <span>{entry.actor.name}</span>
-          </ContextLink>
+          {opensPeople
+            ? (
+              <ContextLink to={`/people/${entry.actor.id}`} className="audit-actor" name={entry.actor.name} openLabel="Open activity">
+                <Avatar name={entry.actor.name} />
+                <span>{entry.actor.name}</span>
+              </ContextLink>
+            )
+            : <span className="audit-actor"><Avatar name={entry.actor.name} /><span>{entry.actor.name}</span></span>}
           <span className={`audit-badge${toneClass}`} title={entry.action}>{meta.label}</span>
         </div>
       </div>

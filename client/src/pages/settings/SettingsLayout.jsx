@@ -6,7 +6,7 @@ import { ArrowLeft, ChevronDown, ScrollText, Settings2, UserRound, UsersRound, N
 import Popover from '../../components/Popover.jsx'
 import { useMe } from '../../lib/queries.js'
 import { iconProps } from '../../lib/icons.js'
-import { can, homePath, settingsPermissions } from '../../lib/permissions.js'
+import { auditInApp, can, homePath, settingsPermissions } from '../../lib/permissions.js'
 import './settings.css'
 
 // Each page shows for anyone whose role has one of its `permissions` (App.jsx guards the same way).
@@ -70,7 +70,9 @@ export default function SettingsLayout() {
   const { data: user } = useMe()
   const { pathname } = useLocation()
   const current = pathname.toLowerCase().replace(/\/$/, '')
-  const items = destinations.filter(item => !item.permissions || item.permissions.some(permission => can(user, permission)))
+  // Auditors read the audit log in the app (see auditInApp), so Settings doesn't list it for them.
+  const items = destinations.filter(item => (!item.permissions || item.permissions.some(permission => can(user, permission)))
+    && !(item.path === '/settings/audit' && auditInApp(user)))
 
   return (
     <div className="settings">
