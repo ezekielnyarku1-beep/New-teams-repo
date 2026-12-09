@@ -17,9 +17,9 @@ test('priorities are in the order from the prompt', () => {
   assert.deepEqual(Object.values(IssuePriority), ['NO_PRIORITY', 'URGENT', 'HIGH', 'MEDIUM', 'LOW'])
 })
 
-test('the built-in roles are owner, admin, member and viewer', async () => {
+test('the built-in roles are owner, admin, lead, member, viewer and auditor', async () => {
   const keys = (await prisma.role.findMany({ where: { key: { not: null } } })).map(role => role.key).sort()
-  assert.deepEqual(keys, ['admin', 'member', 'owner', 'viewer'])
+  assert.deepEqual(keys, ['admin', 'auditor', 'lead', 'member', 'owner', 'viewer'])
 })
 
 test('the database is reachable and has every table', async () => {

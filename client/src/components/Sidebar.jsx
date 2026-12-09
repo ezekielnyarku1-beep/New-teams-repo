@@ -2,12 +2,12 @@ import EmptyState from './EmptyState.jsx'
 import { People } from './EmptyPictures.jsx'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { matchPath, useLocation, useSearchParams } from 'react-router'
-import { Activity as ActivityIcon, ChevronDown, CircleDot, Gauge, Folder, LayoutGrid, ListChecks, Menu, Search, SquarePen, X } from 'lucide-react'
+import { ChevronDown, CircleDot, Gauge, Folder, LayoutGrid, ListChecks, Menu, ScrollText, Search, SquarePen, X } from 'lucide-react'
 import AccountMenu from './AccountMenu.jsx'
 import ContextLink from './ContextLink.jsx'
 import NotificationBell from './NotificationBell.jsx'
 import Dialog from './Dialog.jsx'
-import { canOpen } from '../lib/permissions.js'
+import { auditInApp, canOpen } from '../lib/permissions.js'
 import { prefetchPage, useCan, useMe, useTeams } from '../lib/queries.js'
 import { iconProps } from '../lib/icons.js'
 import { useShell } from '../lib/shellContext.js'
@@ -19,8 +19,8 @@ const icons = {
   myIssues: ListChecks,
   issues: CircleDot,
   projects: Folder,
-  activity: ActivityIcon,
   momentum: Gauge,
+  audit: ScrollText,
 }
 
 const mobileNavigation = window.matchMedia('(max-width: 768px)')
@@ -147,14 +147,14 @@ export default function Sidebar() {
               <SidebarLink to="/overview" active={onPath('/overview')} icon={icons.overview}>Overview</SidebarLink>
             </li>
           )}
+          {auditInApp(me.data) && (
+            <li>
+              <SidebarLink to="/audit" active={onPath('/audit')} icon={icons.audit}>Audit log</SidebarLink>
+            </li>
+          )}
           {can('issues') && (
             <li>
               <SidebarLink to="/my-issues" active={onPath('/my-issues')} icon={icons.myIssues}>My issues</SidebarLink>
-            </li>
-          )}
-          {me.data && can('people') && (
-            <li>
-              <SidebarLink to={`/people/${me.data.id}`} active={pathname === `/people/${me.data.id}`} icon={icons.activity}>My activity</SidebarLink>
             </li>
           )}
         </ul>

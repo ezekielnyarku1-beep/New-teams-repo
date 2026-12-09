@@ -20,7 +20,9 @@ after(async () => {
   await prisma.$disconnect()
 })
 
-const auditActions = async () => (await server.call('GET', '/api/admin/audit', { as: admin })).body.map(entry => entry.action)
+// The audit log also lists work on issues; these tests are about what admins changed.
+const adminEntries = async () => (await server.call('GET', '/api/admin/audit', { as: admin })).body.filter(entry => entry.kind === 'admin')
+const auditActions = async () => (await adminEntries()).map(entry => entry.action)
 
 test('only admins can archive a team, which hides it and its issues until it is restored', async () => {
   await addIssue(fixtures.eng, fixtures.engUser, { title: 'Hidden with the team', status: 'TODO' })
@@ -44,27 +46,21 @@ test('only admins can archive a team, which hides it and its issues until it is 
   assert.deepEqual(await auditActions(), ['team.restored', 'team.archived'])
 })
 
-test('an archived project leaves the lists and cannot be picked for an issue, and can be restored', async () => {
-  const issue = await addIssue(fixtures.eng, fixtures.engUser, { title: 'Keeps its project', status: 'TODO', projectId: fixtures.engProject.id })
-  assert.equal((await server.call('POST', `/api/projects/${fixtures.engProject.id}/archive`, { as: engMember })).status, 403)
-  const archived = await server.call('POST', `/api/projects/${fixtures.engProject.id}/archive`, { as: admin })
-  assert.ok(archived.body.archivedAt)
+test('deleting a project is permanent, keeps its issues and is recorded in the audit log', async () => {
+  const issue = await addIssue(fixtures.eng, fixtures.engUser, { title: 'Outlives its project', status: 'TODO', projectId: fixtures.engProject.id })
+  const path = `/api/projects/${fixtures.engProject.id}`
+  assert.equal((await server.call('DELETE', path, { as: engMember })).status, 403)
+  assert.equal((await server.call('DELETE', path, { as: admin })).status, 204)
 
-  const listed = await server.call('GET', '/api/projects?team=ENG', { as: engMember })
-  assert.deepEqual(listed.body, [])
-  assert.equal((await server.call('GET', `/api/projects/${fixtures.engProject.id}`, { as: engMember })).status, 200)
+  assert.equal((await server.call('GET', path, { as: admin })).status, 404)
+  assert.deepEqual((await server.call('GET', '/api/projects?team=ENG', { as: engMember })).body, [])
   const kept = await server.call('GET', `/api/issues/ENG-${issue.number}`, { as: engMember })
-  assert.equal(kept.body.project.id, fixtures.engProject.id)
-  const other = await addIssue(fixtures.eng, fixtures.engUser, { title: 'Wants the project', status: 'TODO' })
-  const picked = await server.call('PATCH', `/api/issues/ENG-${other.number}`, { as: engMember, body: { projectId: fixtures.engProject.id } })
-  assert.equal(picked.status, 400)
-  const archivedList = await server.call('GET', '/api/admin/archived', { as: admin })
-  assert.deepEqual(archivedList.body.projects.map(project => project.name), ['Eng project'])
-
-  assert.equal((await server.call('POST', `/api/projects/${fixtures.engProject.id}/archive`, { as: admin })).status, 409)
-  const restored = await server.call('POST', `/api/projects/${fixtures.engProject.id}/restore`, { as: admin })
-  assert.equal(restored.body.archivedAt, null)
-  assert.equal((await server.call('GET', '/api/projects?team=ENG', { as: engMember })).body.length, 1)
+  assert.equal(kept.status, 200)
+  assert.equal(kept.body.project, null)
+  assert.equal((await server.call('DELETE', path, { as: admin })).status, 404)
+  const [entry] = await adminEntries()
+  assert.equal(entry.action, 'project.deleted')
+  assert.equal(entry.summary, 'Deleted project Eng project in Engineering (1 issue kept, no longer in a project)')
 })
 
 test('a deactivated person is removed from their teams and cannot use the app until reactivated', async () => {
@@ -125,7 +121,7 @@ test('only admins can delete a label, which takes it off every issue', async () 
   assert.equal(deleted.status, 204)
   const read = await server.call('GET', `/api/issues/ENG-${issue.number}`, { as: engMember })
   assert.deepEqual(read.body.labels, [])
-  const [entry] = (await server.call('GET', '/api/admin/audit', { as: admin })).body
+  const [entry] = await adminEntries()
   assert.equal(entry.summary, 'Deleted label Bug (removed from 1 issue)')
   assert.equal(entry.actor.name, 'Admin Person')
 })
@@ -156,6 +152,23 @@ test('the audit log needs audit.view and lists the newest actions first', async 
   assert.equal((await server.call('GET', '/api/admin/audit', { as: engMember })).status, 403)
   await server.call('PATCH', `/api/users/${fixtures.engUser.id}`, { as: admin, body: { roleId: 'role_admin' } })
   await server.call('POST', '/api/teams', { as: admin, body: { key: 'OPS', name: 'Operations' } })
-  const entries = (await server.call('GET', '/api/admin/audit', { as: admin })).body
+  const entries = await adminEntries()
   assert.deepEqual(entries.map(entry => entry.summary), ['Created team Operations (OPS)', 'Changed Eng Person’s role from Member to Admin'])
+})
+
+test('the audit log also lists everyone’s work on issues, with who did it', async () => {
+  const created = await server.call('POST', '/api/issues', { as: engMember, body: { teamKey: 'ENG', title: 'Logged work', status: 'TODO' } })
+  assert.equal(created.status, 201)
+  const path = `/api/issues/${created.body.identifier}`
+  await server.call('PATCH', path, { as: engMember, body: { status: 'DONE' } })
+  await server.call('POST', `${path}/comments`, { as: engMember, body: { body: 'Shipped it' } })
+  await server.call('POST', '/api/teams', { as: admin, body: { key: 'OPS', name: 'Operations' } })
+
+  const entries = (await server.call('GET', '/api/admin/audit', { as: admin })).body
+  assert.deepEqual(entries.map(entry => entry.action), ['team.created', 'comment.added', 'issue.completed', 'issue.created'])
+  const comment = entries.find(entry => entry.action === 'comment.added')
+  assert.equal(comment.kind, 'activity')
+  assert.equal(comment.actor.name, 'Eng Person')
+  assert.equal(comment.body, 'Shipped it')
+  assert.equal(comment.issue.identifier, created.body.identifier)
 })

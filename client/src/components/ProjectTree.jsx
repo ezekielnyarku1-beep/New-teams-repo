@@ -295,7 +295,7 @@ export default function ProjectTree({ project, team, issues, allIssues = issues 
   if (!issues.length) {
     return (
       <EmptyState illustration={Folder} title={`No issues in this ${project ? 'project' : 'team'} yet`}
-        description={owner.archivedAt ? 'This project is archived. Restore it in Settings to add issues.' : `Issues you add to this ${project ? 'project' : 'team'} appear here as a tree.`}>
+        description={owner.archivedAt ? 'This project is archived. Restore it in Settings to add issues.' : `Issues ${canCreate ? 'you add to' : 'in'} this ${project ? 'project' : 'team'} appear here as a tree.`}>
         {!owner.archivedAt && canCreate && (
           <button type="button" className="button is-primary" onClick={() => openCreateIssue(teamKey)}>Add issue</button>
         )}

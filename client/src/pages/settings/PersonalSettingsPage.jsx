@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useOutletContext } from 'react-router'
 import QueryState from '../../components/QueryState.jsx'
 import { appearances, getAppearance, changeAppearance as switchAppearance } from '../../lib/appearance.js'
-import { useMe, useUpdateMyName } from '../../lib/queries.js'
+import { useCan, useMe, useUpdateMyName } from '../../lib/queries.js'
+import LabelsSettings from './LabelsSettings.jsx'
 
-function Preferences() {
+function Appearance() {
   const [appearance, setAppearance] = useState(getAppearance)
   const [saved, setSaved] = useState(true)
 
@@ -20,30 +20,27 @@ function Preferences() {
   }
 
   return (
-    <>
-      <h1>Preferences</h1>
-      <section className="settings-section" aria-labelledby="appearance-heading">
-        <h2 id="appearance-heading">Appearance</h2>
-        <div className="settings-card">
-          <div className="settings-row settings-pair">
-            <div className="settings-row-main">
-              <span id="appearance-label" className="settings-row-title">Color theme</span>
-              <span id="appearance-description" className="settings-description">Choose how the app looks on this device.</span>
-            </div>
-            <div id="appearance" role="radiogroup" aria-labelledby="appearance-label" aria-describedby="appearance-description" className="appearance-slider" style={{ '--theme-index': appearances.indexOf(appearance) }}>
-              <span className="appearance-slider-thumb" aria-hidden="true" />
-              {appearances.map(theme => (
-                <label key={theme} className="appearance-slider-option">
-                  <input type="radio" name="appearance" value={theme} checked={appearance === theme} onChange={changeAppearance} />
-                  <span>{theme[0].toUpperCase() + theme.slice(1)}</span>
-                </label>
-              ))}
-            </div>
+    <section className="settings-section" aria-labelledby="appearance-heading">
+      <h2 id="appearance-heading">Appearance</h2>
+      <div className="settings-card">
+        <div className="settings-row settings-pair">
+          <div className="settings-row-main">
+            <span id="appearance-label" className="settings-row-title">Color theme</span>
+            <span id="appearance-description" className="settings-description">Choose how the app looks on this device.</span>
           </div>
-          {!saved && <p className="settings-feedback muted" role="status">This browser could not save your theme.</p>}
+          <div id="appearance" role="radiogroup" aria-labelledby="appearance-label" aria-describedby="appearance-description" className="appearance-slider" style={{ '--theme-index': appearances.indexOf(appearance) }}>
+            <span className="appearance-slider-thumb" aria-hidden="true" />
+            {appearances.map(theme => (
+              <label key={theme} className="appearance-slider-option">
+                <input type="radio" name="appearance" value={theme} checked={appearance === theme} onChange={changeAppearance} />
+                <span>{theme[0].toUpperCase() + theme.slice(1)}</span>
+              </label>
+            ))}
+          </div>
         </div>
-      </section>
-    </>
+        {!saved && <p className="settings-feedback muted" role="status">This browser could not save your theme.</p>}
+      </div>
+    </section>
   )
 }
 
@@ -80,35 +77,38 @@ function Profile() {
   const me = useMe()
 
   return (
-    <>
-      <h1>Profile</h1>
-      <section className="settings-section" aria-labelledby="profile-heading">
-        <h2 id="profile-heading">Account details</h2>
-        <div className="settings-card">
-          <QueryState query={me} label="your profile" skeleton="profile">
-            {user => (
-              <>
+    <section className="settings-section" aria-labelledby="profile-heading">
+      <h2 id="profile-heading">Profile</h2>
+      <div className="settings-card">
+        <QueryState query={me} label="your profile" skeleton="profile">
+          {user => (
+            <>
               <NameForm user={user} />
+              {/* The account menu in the sidebar already shows the email, so it is not repeated here. */}
               <dl className="settings-profile">
-                <div className="settings-row settings-pair">
-                  <dt><strong>Email</strong><span className="settings-description">The email address on your account.</span></dt>
-                  <dd>{user.email}</dd>
-                </div>
                 <div className="settings-row settings-pair">
                   <dt><strong>Role</strong><span className="settings-description">What you can do in this workspace. Someone who manages people can change it.</span></dt>
                   <dd>{user.role?.name ?? 'Member'}</dd>
                 </div>
               </dl>
-              </>
-            )}
-          </QueryState>
-        </div>
-      </section>
-    </>
+            </>
+          )}
+        </QueryState>
+      </div>
+    </section>
   )
 }
 
+// Settings → Preferences: your name and role, how the app looks, and (for people who manage them) labels.
+// Everyone can open it.
 export default function PersonalSettingsPage() {
-  const profile = useOutletContext()
-  return profile ? <Profile /> : <Preferences />
+  const managesLabels = useCan('labels.manage')
+  return (
+    <>
+      <h1>Preferences</h1>
+      <Profile />
+      <Appearance />
+      {managesLabels && <LabelsSettings />}
+    </>
+  )
 }

@@ -7,7 +7,7 @@ import Sidebar from './Sidebar.jsx'
 import Toast from './Toast.jsx'
 import IssueCreatedToast from './IssueCreatedToast.jsx'
 import { recall, remember } from '../lib/pageMemory.js'
-import { canOpen, deniedMessage } from '../lib/permissions.js'
+import { canOpen } from '../lib/permissions.js'
 import { useCan, useMe } from '../lib/queries.js'
 import { ShellContext } from '../lib/shellContext.js'
 
@@ -63,12 +63,10 @@ export default function Shell() {
   const me = useMe().data
   const canCreate = useCan('issue.create')
   const canSearch = canOpen(me, 'work')
-  // With creating turned off (buttons are hidden then), the C shortcut explains why instead of opening a form the server
-  // would refuse. Someone whose role shows no issues at all gets no shortcuts.
+  // Without issue.create the buttons are hidden and the C shortcut does nothing, so nobody is shown what they can't do.
   const openCreateIssue = useCallback(
     teamKey => {
-      if (!canSearch) return
-      if (!canCreate) return setToast({ message: deniedMessage('issue.create'), id: crypto.randomUUID() })
+      if (!canSearch || !canCreate) return
       setCreateIssue({ open: true, id: crypto.randomUUID(), teamKey: teamKey ?? pageTeamKey, projectId: pageProjectId, assignToMe: onMyIssues })
     },
     [canSearch, canCreate, pageTeamKey, pageProjectId, onMyIssues],

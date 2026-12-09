@@ -165,7 +165,7 @@ export default function ProjectsPage() {
       <QueryState query={projects} label="projects" skeleton={false}>
         {() =>
           inScope.length === 0 ? (
-            <EmptyState illustration={Folder} title={teamKey ? `No projects in ${teamKey} yet` : 'No projects yet'} description="Admins can create projects for their teams.">
+            <EmptyState illustration={Folder} title={teamKey ? `No projects in ${teamKey} yet` : 'No projects yet'} description={isAdmin ? 'Create a project to group your team’s issues.' : 'Projects in your teams appear here.'}>
               {newProject}
             </EmptyState>
           ) : (

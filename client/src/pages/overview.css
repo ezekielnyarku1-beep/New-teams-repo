@@ -130,90 +130,6 @@
   color: var(--mut);
 }
 
-.overview-activity-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-2) var(--space-2);
-  color: var(--mut);
-  font-size: var(--text-small);
-  font-variant-numeric: tabular-nums;
-}
-
-.overview-activity-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 6px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--panel);
-}
-
-.overview-activity-pill strong {
-  color: var(--tx);
-  font-weight: var(--weight-medium);
-}
-
-.overview-activity-row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: var(--row-list);
-  padding: var(--space-3) var(--space-2);
-  border-bottom: 1px solid var(--line);
-}
-
-.overview-activity-row:hover {
-  background: var(--hover);
-}
-
-.overview-activity-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--panel);
-  color: var(--mut);
-}
-
-.overview-activity-icon.is-completed {
-  color: var(--status-done);
-}
-
-.overview-activity-text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  gap: 2px;
-  overflow-wrap: anywhere;
-}
-
-.overview-activity-summary strong {
-  font-weight: var(--weight-medium);
-}
-
-.overview-activity-title {
-  color: var(--mut);
-  font-size: var(--text-small);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.overview-activity-time {
-  flex: none;
-  padding-top: 2px;
-  color: var(--mut);
-  font-size: var(--text-small);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 @media (max-width: 1100px) {
   .overview-columns {
     grid-template-columns: minmax(0, 1fr);
@@ -255,8 +171,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .overview-issue,
-  .overview-projects .context-link-row,
-  .overview-activity-row {
+  .overview-projects .context-link-row {
     transition: background-color var(--motion-fast) ease-out;
   }
 }

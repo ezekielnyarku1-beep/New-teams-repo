@@ -1,6 +1,6 @@
 /* Settings → Roles: every role in one list, and the form that makes, edits or shows one. */
-.roles-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
-.roles-header > div { display: grid; gap: var(--space-2); min-width: 0; }
+.roles-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+
 .roles-header > .button { flex: none; }
 .roles-lead { margin: 0; max-width: 60ch; }
 
@@ -23,9 +23,9 @@
 /* One checkbox with its name and a line saying what it allows. Overrides the dialog's stacked labels. */
 .dialog-form label.role-check { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2); border-radius: var(--radius); color: var(--tx); font-weight: var(--weight-regular); cursor: pointer; }
 .dialog-form label.role-check:hover { background: var(--hover); }
-.dialog-form label.role-check.is-unavailable { cursor: not-allowed; opacity: .55; }
-.dialog-form label.role-check:has(input:disabled):not(.is-unavailable) { cursor: default; }
-.dialog-form label.role-check:has(input:disabled):hover { background: none; }
+.dialog-form label.role-check.is-view { cursor: default; }
+.dialog-form label.role-check.is-view:hover { background: none; }
+.role-check-mark { flex: none; margin-top: 3px; color: var(--tx); }
 .role-check input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--tx); }
 .role-check > span { display: grid; gap: 2px; min-width: 0; }
 .role-permission-name { font-weight: var(--weight-medium); }
@@ -34,7 +34,7 @@
 
 /* Phones: the dialog fills the screen, rows stack, and every checkbox row is an easy tap target. */
 @media (max-width: 640px) {
-  .roles-header { flex-direction: column; }
+  .roles-header { flex-direction: column; align-items: stretch; }
   .roles-header > .button { width: 100%; justify-content: center; }
   .role-row { flex-wrap: wrap; }
   .role-row > .settings-row-main { flex-basis: 100%; }

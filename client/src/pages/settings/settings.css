@@ -241,3 +241,45 @@ span.settings-access-role { flex: none; font-size: var(--text-small); text-align
 .settings-inline-link { color: var(--tx); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .settings-inline-link:hover { text-decoration-color: currentColor; }
 
+
+/* People and roles: a header, two tabs, and one tab's content at a time. */
+.people-header { display: grid; gap: var(--space-2); }
+.people-header p { margin: 0; max-width: 60ch; }
+.people-tabs {
+  display: flex;
+  gap: var(--space-4);
+  margin-bottom: calc(-1 * var(--section-gap) + var(--space-4));
+  border-bottom: 1px solid var(--line);
+}
+.people-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-bottom: -1px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--mut);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.people-tabs button:hover { color: var(--tx); }
+.people-tabs button[aria-selected="true"] { border-bottom-color: var(--tx); color: var(--tx); }
+.people-tabs button span { font-variant-numeric: tabular-nums; font-weight: var(--weight-regular); opacity: 0.72; }
+.people-panel { display: grid; gap: var(--section-gap); min-width: 0; }
+.people-toolbar { display: flex; gap: var(--space-2); }
+.people-search { flex: 1; min-width: 0; }
+.people-role-filter { width: 10rem; }
+.people-results { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); color: var(--mut); font-size: var(--text-small); }
+.people-deactivated > summary { width: fit-content; font-size: var(--text-section-title); font-weight: var(--weight-semibold); cursor: pointer; }
+.people-deactivated > summary > .muted { font-weight: var(--weight-regular); }
+.people-deactivated > p { margin: 0; }
+.role-people { display: inline-flex; align-items: center; gap: 4px; color: inherit; }
+.role-people:hover { color: var(--tx); }
+@media (max-width: 600px) {
+  .people-toolbar { flex-wrap: wrap; }
+  .people-toolbar > .popover, .people-role-filter { width: 100%; }
+}
+.settings-role-static { flex: none; color: var(--mut); font-size: var(--text-small); text-align: right; }

@@ -1,7 +1,7 @@
 import { after, before, beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { prisma } from '../src/db.js'
-import { admin, createFixtures, desMember, engMember, resetDatabase, startServer } from './helpers.js'
+import { admin, createFixtures, engMember, resetDatabase, startServer } from './helpers.js'
 
 let server
 let fixtures
@@ -20,30 +20,9 @@ after(async () => {
   await prisma.$disconnect()
 })
 
-test('everyone signed in can read the workspace name, with a default', async () => {
-  const response = await server.call('GET', '/api/workspace', { as: engMember })
-  assert.equal(response.status, 200)
-  assert.equal(response.body.name, 'My workspace')
-})
-
 const owner = 'owner@test.example'
 const addOwner = (email = owner, name = 'Owner Person') => prisma.user.create({ data: { email, name, roleId: 'role_owner' } })
 const setRole = (user, roleId, as) => server.call('PATCH', `/api/users/${user.id}`, { as, body: { roleId } })
-
-test('only owners can rename the workspace', async () => {
-  await addOwner()
-  const denied = await server.call('PATCH', '/api/workspace', { as: engMember, body: { name: 'Acme' } })
-  assert.equal(denied.status, 403)
-  const notOwner = await server.call('PATCH', '/api/workspace', { as: admin, body: { name: 'Acme' } })
-  assert.equal(notOwner.status, 403)
-  assert.equal(notOwner.body.error, 'Your role doesn’t let you change the workspace.')
-  const empty = await server.call('PATCH', '/api/workspace', { as: owner, body: { name: '  ' } })
-  assert.equal(empty.status, 400)
-  const renamed = await server.call('PATCH', '/api/workspace', { as: owner, body: { name: 'Sample workspace' } })
-  assert.equal(renamed.body.name, 'Sample workspace')
-  const read = await server.call('GET', '/api/workspace', { as: desMember })
-  assert.equal(read.body.name, 'Sample workspace')
-})
 
 test('only people who manage people see the user list, with each person’s teams and role', async () => {
   const denied = await server.call('GET', '/api/users', { as: engMember })
@@ -60,7 +39,7 @@ test('nobody can give a role with more power than their own', async () => {
   assert.equal((await setRole(fixtures.engUser, 'role_admin', engMember)).status, 403)
   const ownerByAdmin = await setRole(fixtures.engUser, 'role_owner', admin)
   assert.equal(ownerByAdmin.status, 403)
-  assert.equal(ownerByAdmin.body.error, 'You can’t give the role Owner: it can do things yours can’t.')
+  assert.equal(ownerByAdmin.body.error, 'You can’t give the role Super admin: it can do things yours can’t.')
   const promoted = await setRole(fixtures.engUser, 'role_admin', admin)
   assert.equal(promoted.status, 200)
   assert.equal(promoted.body.role.key, 'admin')

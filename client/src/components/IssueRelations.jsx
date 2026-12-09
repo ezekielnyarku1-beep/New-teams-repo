@@ -1,5 +1,5 @@
 import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link2, Plus, Search, X } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import Avatar from './Avatar.jsx'
 import CreateIssueDialog from './CreateIssueDialog.jsx'
 import IssueContextMenu from './IssueContextMenu.jsx'
@@ -9,7 +9,7 @@ import ProgressRing from './ProgressRing.jsx'
 import StatusIcon from './StatusIcon.jsx'
 import { iconProps } from '../lib/icons.js'
 import { statusLabel } from '../lib/issueOptions.js'
-import { fetchIssue, useCan, useIssue, useIssues, useUpdateIssue } from '../lib/queries.js'
+import { fetchIssue, useCan, useIssue } from '../lib/queries.js'
 import { useCancelPendingMenu, useIssueMenu } from '../lib/useIssueMenu.js'
 import { useShell } from '../lib/shellContext.js'
 import {
@@ -72,74 +72,6 @@ const SubIssueCard = memo(function SubIssueCard({ child, compact, onRegister, on
   )
 })
 
-function LinkExistingPanel({ issue, childrenIds, onClose }) {
-  const [query, setQuery] = useState('')
-  const teamIssues = useIssues({ team: issue.team.key })
-  const updateIssue = useUpdateIssue()
-  const needle = query.trim().toLowerCase()
-
-  const candidates = (teamIssues.data ?? [])
-    .filter(item => item.id !== issue.id && item.id !== issue.parent?.id && !childrenIds.has(item.id))
-    .filter(item => !needle || `${item.identifier} ${item.title}`.toLowerCase().includes(needle))
-    .slice(0, 20)
-
-  function linkIssue(target) {
-    updateIssue.mutate(
-      { identifier: target.identifier, changes: { parentId: issue.id } },
-      { onSuccess: onClose },
-    )
-  }
-
-  return (
-    <div className="subissues-link-panel">
-      <div className="subissues-link-search">
-        <Search size={14} aria-hidden="true" />
-        <label htmlFor={`link-subissue-${issue.id}`} className="visually-hidden">Search issues to link</label>
-        <input
-          id={`link-subissue-${issue.id}`}
-          type="search"
-          autoFocus
-          placeholder="Search team issues by key or title…"
-          value={query}
-          onChange={event => setQuery(event.target.value)}
-          onKeyDown={event => { if (event.key === 'Escape') onClose() }}
-        />
-        <button type="button" className="icon-button" aria-label="Close issue linker" onClick={onClose}>
-          <X size={14} aria-hidden="true" />
-        </button>
-      </div>
-      {updateIssue.isError && <p className="inline-error subissues-link-error" role="alert">{updateIssue.error.message}</p>}
-      <div className="subissues-link-list">
-        {teamIssues.isPending ? (
-          <p className="picker-empty">Loading team issues…</p>
-        ) : !candidates.length ? (
-          <p className="picker-empty">{needle ? `No issues match “${query.trim()}”` : 'No linkable issues in this team'}</p>
-        ) : (
-          candidates.map(item => (
-            <button
-              key={item.id}
-              type="button"
-              className="subissues-link-option"
-              disabled={updateIssue.isPending}
-              onClick={() => linkIssue(item)}
-            >
-              <StatusIcon status={item.status} />
-              <span className="subissue-key">{item.identifier}</span>
-              <span className="subissue-title">{item.title}</span>
-            </button>
-          ))
-        )}
-      </div>
-    </div>
-  )
-}
-
-// The lines between the cards and the parent card. It keeps its own state, so redrawing the lines (on every scroll
-// frame, as the parent card is sticky) never re-renders the cards themselves. Also used by the project tree map.
-// `drawIn` plays the one-time draw-in; pass false for lines that appear later (an opened branch), so it never replays.
-// `followScroll` re-measures while scrolling, needed only when one end is sticky. `className` is added to the svg.
-// How far a card is shifted by its hover lift. Only a hovered or focused card, or one still sliding back, can be shifted;
-// the rest skip reading the computed style, which is the costly part of measuring.
 function shiftOf(el) {
   if (!el.matches(':hover, :focus-within') && !el.getAnimations().length) return 0
   return new DOMMatrixReadOnly(getComputedStyle(el).transform).m41 || 0
@@ -228,11 +160,9 @@ export function ConnectorLines({ diagramRef, parentRef, cardRefs, visibleIds, ho
 
 export default function IssueRelations({ issue }) {
   const canCreate = useCan('issue.create')
-  const canEdit = useCan('issue.edit')
   const [expanded, setExpanded] = useState(false)
   const [hoveredId, setHoveredId] = useState(null)
   const [creating, setCreating] = useState(false)
-  const [linking, setLinking] = useState(false)
 
   const diagramRef = useRef(null)
   const parentRef = useRef(null)
@@ -269,9 +199,8 @@ export default function IssueRelations({ issue }) {
   const visibleKey = visible.map(child => child.id).join(',')
   const visibleIds = useMemo(() => (visibleKey ? visibleKey.split(',') : []), [visibleKey])
   const progress = useMemo(() => subIssueProgress(children), [children])
-  const childrenIds = useMemo(() => new Set(children.map(child => child.id)), [children])
 
-  if (!children.length && !canCreate && !canEdit) return null
+  if (!children.length && !canCreate) return null
 
   return (
     <section className="issue-section" aria-labelledby={`sub-issues-${issue.id}`}>
@@ -324,21 +253,7 @@ export default function IssueRelations({ issue }) {
             Add sub-issue
           </button>
         )}
-        {canEdit && (
-          <button type="button" className="button" onClick={() => setLinking(value => !value)}>
-            <Link2 {...iconProps} />
-            Link existing
-          </button>
-        )}
       </div>
-
-      {linking && (
-        <LinkExistingPanel
-          issue={issue}
-          childrenIds={childrenIds}
-          onClose={() => setLinking(false)}
-        />
-      )}
 
       {menuIssue && (
         <IssueContextMenu key={`${menuIssue.identifier}-${anchor.x}-${anchor.y}`} issue={menuIssue} x={anchor.x} y={anchor.y}

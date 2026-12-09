@@ -4,6 +4,7 @@ import { seesEveryTeam, visibleTeamsWhere } from '../access.js'
 import { countEvents, countFeed, loadFeed, maxFeedDays, readSince } from '../activityFeed.js'
 import { addDays } from '../dates.js'
 import { HttpError } from '../errors.js'
+import { can } from '../permissions.js'
 import { teamSelect, serializeRoleRef } from '../serializers.js'
 import { isId } from '../validation.js'
 
@@ -40,7 +41,8 @@ peopleRouter.get('/:id', async (request, response) => {
   response.json({
     id: person.id,
     name: person.name,
-    role: serializeRoleRef(person.role),
+    // Someone's role is theirs and their managers' business: others see who they are and what they did, not their role.
+    role: person.id === viewer.id || can(viewer, 'members.manage') ? serializeRoleRef(person.role) : null,
     joinedAt: person.createdAt.toISOString(),
     teams: person.memberships.map(membership => membership.team),
     events,

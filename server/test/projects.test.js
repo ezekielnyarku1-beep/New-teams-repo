@@ -78,12 +78,12 @@ test('only admins can create and edit projects', async () => {
   assert.equal(edited.body.name, 'Renamed')
   assert.equal(edited.body.targetDate, '2027-01-15')
 
-  const [entry] = (await server.call('GET', '/api/admin/audit', { as: admin })).body
+  const [entry] = (await server.call('GET', '/api/admin/audit', { as: admin })).body.filter(entry => entry.kind === 'admin')
   assert.equal(entry.action, 'project.updated')
   assert.equal(entry.summary, 'Updated project Renamed in Engineering: renamed from New project to Renamed; set the start date to 2026-12-01; set the target date to 2027-01-15')
   const unchanged = await server.call('PATCH', `/api/projects/${created.body.id}`, { as: admin, body: { name: 'Renamed' } })
   assert.equal(unchanged.status, 200)
-  const [latest] = (await server.call('GET', '/api/admin/audit', { as: admin })).body
+  const [latest] = (await server.call('GET', '/api/admin/audit', { as: admin })).body.filter(entry => entry.kind === 'admin')
   assert.equal(latest.id, entry.id)
 })
 

@@ -64,7 +64,7 @@ test('me returns the signed-in user', async () => {
   assert.equal(response.body.email, admin)
   assert.equal(response.body.role.key, 'admin')
   assert.ok(response.body.permissions.includes('members.manage'))
-  assert.ok(!response.body.permissions.includes('workspace.manage'), 'only owners manage the workspace')
+  assert.ok(!response.body.permissions.includes('audit.export'), 'only owners export the audit log')
 })
 
 test('anyone can change their own name, but not to blank, and email and role stay put', async () => {
