@@ -113,11 +113,13 @@ function IssueEditor({ issue }) {
   return (
     <article className="issue-detail">
       <h1 className="issue-detail-id">
+        {/* Says up front whether this is a top-level issue or a sub-issue of another one. */}
+        <span className={`issue-kind${issue.parent ? ' is-sub' : ''}`}>{issue.parent ? 'Sub-issue' : 'Issue'}</span>
         {issue.identifier} <span className="muted">in {issue.team.name}</span>
       </h1>
       {issue.parent && (
         <p className="issue-parent">
-          Parent:{' '}
+          Sub-issue of{' '}
           <IssueLink identifier={issue.parent.identifier} contextActions>
             {issue.parent.identifier} {issue.parent.title}
           </IssueLink>

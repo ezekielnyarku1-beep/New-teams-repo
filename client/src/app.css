@@ -590,9 +590,32 @@ span.priority-icon {
 }
 
 .issue-detail-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
 }
+
+/* "Issue" or "Sub-issue", before the identifier. A sub-issue gets a dashed outline, like a branch of its parent. */
+.issue-kind {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--tx);
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.issue-kind.is-sub {
+  border-style: dashed;
+  color: var(--mut);
+}
+
 
 .issue-title-input,
 .issue-description-input {
