@@ -20,7 +20,6 @@ import TeamIssuesPage from './pages/TeamIssuesPage.jsx'
 import MomentumPage from './pages/MomentumPage.jsx'
 import PersonPage from './pages/PersonPage.jsx'
 import PersonalSettingsPage from './pages/settings/PersonalSettingsPage.jsx'
-import RolesSettingsPage from './pages/settings/RolesSettingsPage.jsx'
 import AuditLogPage from './pages/settings/AuditLogPage.jsx'
 import SettingsLayout from './pages/settings/SettingsLayout.jsx'
 import TeamsSettingsPage from './pages/settings/TeamsSettingsPage.jsx'
@@ -64,13 +63,13 @@ export default function App() {
           <Route path="settings" element={<SettingsLayout />}>
             <Route index element={<Navigate to="personal" replace />} />
             <Route path="personal" element={<PersonalSettingsPage />} />
-            {/* These pages were folded into Preferences (labels) or removed (workspace, projects); old links land there. */}
+            {/* These pages were folded into Preferences (labels), People (roles) or removed (workspace, projects); old links land there. */}
             <Route path="workspace" element={<Navigate to="/settings/personal" replace />} />
             <Route path="labels" element={<Navigate to="/settings/personal" replace />} />
             <Route path="projects" element={<Navigate to="/settings/personal" replace />} />
+            <Route path="roles" element={<Navigate to="/settings/users" replace />} />
             {Object.entries({
               users: <UsersSettingsPage />,
-              roles: <RolesSettingsPage />,
               teams: <TeamsSettingsPage />,
               audit: <AuditLogPage />,
             }).map(([path, page]) => (

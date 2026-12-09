@@ -2,7 +2,7 @@
 import { Search } from '../../components/EmptyPictures.jsx'
 import { useId, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
-import { ArrowLeft, BadgeCheck, ChevronDown, ScrollText, Settings2, UserRound, UsersRound, Network } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ScrollText, Settings2, UserRound, UsersRound, Network } from 'lucide-react'
 import Popover from '../../components/Popover.jsx'
 import { useMe } from '../../lib/queries.js'
 import { iconProps } from '../../lib/icons.js'
@@ -12,8 +12,7 @@ import './settings.css'
 // Each page shows for anyone whose role has one of its `permissions` (App.jsx guards the same way).
 const destinations = [
   { path: '/settings/personal', label: 'Preferences', icon: UserRound },
-  { path: '/settings/users', label: 'People', icon: UsersRound, permissions: settingsPermissions.users },
-  { path: '/settings/roles', label: 'Roles', icon: BadgeCheck, permissions: settingsPermissions.roles },
+  { path: '/settings/users', label: 'People and roles', icon: UsersRound, permissions: settingsPermissions.users },
   { path: '/settings/teams', label: 'Teams', icon: Network, permissions: settingsPermissions.teams },
   { path: '/settings/audit', label: 'Audit log', icon: ScrollText, permissions: settingsPermissions.audit },
 ]

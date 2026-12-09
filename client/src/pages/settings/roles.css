@@ -1,6 +1,6 @@
 /* Settings → Roles: every role in one list, and the form that makes, edits or shows one. */
-.roles-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
-.roles-header > div { display: grid; gap: var(--space-2); min-width: 0; }
+.roles-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+
 .roles-header > .button { flex: none; }
 .roles-lead { margin: 0; max-width: 60ch; }
 
@@ -34,7 +34,7 @@
 
 /* Phones: the dialog fills the screen, rows stack, and every checkbox row is an easy tap target. */
 @media (max-width: 640px) {
-  .roles-header { flex-direction: column; }
+  .roles-header { flex-direction: column; align-items: stretch; }
   .roles-header > .button { width: 100%; justify-content: center; }
   .role-row { flex-wrap: wrap; }
   .role-row > .settings-row-main { flex-basis: 100%; }

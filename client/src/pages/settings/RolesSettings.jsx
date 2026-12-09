@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
 import { Lock, Plus, UsersRound } from 'lucide-react'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import Dialog from '../../components/Dialog.jsx'
@@ -113,7 +112,7 @@ function RoleForm({ role, roles, onClose }) {
   )
 }
 
-function RoleRow({ role, onOpen, onDelete }) {
+function RoleRow({ role, onOpen, onDelete, onShowPeople }) {
   const people = role.memberCount === 1 ? '1 person' : `${role.memberCount} people`
   return (
     <li className="settings-row role-row">
@@ -127,7 +126,11 @@ function RoleRow({ role, onOpen, onDelete }) {
         {role.description && <span className="settings-description">{role.description}</span>}
         <span className="role-facts">
           <span>{summarize(role.permissions)}</span>
-          <span><UsersRound size={13} aria-hidden="true" />{people}</span>
+          {role.memberCount && onShowPeople
+            ? <button type="button" className="link-button role-people" onClick={() => onShowPeople(role.id)}>
+                <UsersRound size={13} aria-hidden="true" />{people}<span className="visually-hidden"> with {role.name}</span> ›
+              </button>
+            : <span><UsersRound size={13} aria-hidden="true" />{people}</span>}
         </span>
       </span>
       <button type="button" className="button" onClick={() => onOpen(role)}>
@@ -142,9 +145,8 @@ function RoleRow({ role, onOpen, onDelete }) {
   )
 }
 
-function RoleList({ roles }) {
+function RoleList({ roles, onShowPeople }) {
   const remove = useDeleteRole()
-  const navigate = useNavigate()
   const [open, setOpen] = useState(null)
   const [deleting, setDeleting] = useState(null)
 
@@ -156,7 +158,7 @@ function RoleList({ roles }) {
   return (
     <>
       <ul className="settings-card settings-list">
-        {roles.map(role => <RoleRow key={role.id} role={role} onOpen={setOpen} onDelete={setDeleting} />)}
+        {roles.map(role => <RoleRow key={role.id} role={role} onOpen={setOpen} onDelete={setDeleting} onShowPeople={onShowPeople} />)}
       </ul>
       {open && (
         <Dialog label={open.name} className="is-form" onClose={() => setOpen(null)}>
@@ -164,8 +166,8 @@ function RoleList({ roles }) {
         </Dialog>
       )}
       {deleting && (deleting.memberCount ? (
-        <ConfirmDialog title={`${deleting.name} is still in use`} confirmLabel="Go to People" onClose={closeDelete}
-          onConfirm={() => navigate('/settings/users')}>
+        <ConfirmDialog title={`${deleting.name} is still in use`} confirmLabel={onShowPeople ? 'Show them' : 'OK'} onClose={closeDelete}
+          onConfirm={() => { closeDelete(); onShowPeople?.(deleting.id) }}>
           <p>{deleting.memberCount === 1 ? '1 person has' : `${deleting.memberCount} people have`} this role. Give them another role before deleting it.</p>
         </ConfirmDialog>
       ) : (
@@ -178,25 +180,24 @@ function RoleList({ roles }) {
   )
 }
 
-export default function RolesSettingsPage() {
+// The Roles tab of People and roles: shown to anyone who can manage roles. onShowPeople(roleId), when given, opens
+// the People tab filtered to that role.
+export default function RolesSettings({ onShowPeople }) {
   const roles = useRoles()
   const [creating, setCreating] = useState(false)
 
   return (
     <>
-      <header className="roles-header">
-        <div>
-          <h1>Roles</h1>
-          <p className="muted roles-lead">
-            Each person has one role, and a role is a list of what they can do. Owner and Admin are built in. Change Member
-            or Viewer, or make your own, then give roles to people in <Link to="/settings/users" className="settings-inline-link">People</Link>.
-          </p>
-        </div>
-        <button type="button" className="button is-primary" onClick={() => setCreating(true)}><Plus {...iconProps} />New role</button>
-      </header>
       <section className="settings-section" aria-label="Roles">
+        <div className="roles-header">
+          <p className="muted roles-lead">
+            A role is a list of what someone can do. Owner and Admin are built in and can’t be changed; you can adjust the
+            others or make your own.
+          </p>
+          <button type="button" className="button is-primary" onClick={() => setCreating(true)}><Plus {...iconProps} />New role</button>
+        </div>
         <QueryState query={roles} label="roles" skeleton="settings">
-          {data => <RoleList roles={data} />}
+          {data => <RoleList roles={data} onShowPeople={onShowPeople} />}
         </QueryState>
       </section>
       {creating && roles.data && (

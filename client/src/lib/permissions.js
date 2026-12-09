@@ -43,8 +43,7 @@ export const isLockedRole = role => role?.key === 'owner' || role?.key === 'admi
 
 // The Settings pages and the permissions that open them: any one is enough. Preferences is everyone's (its Labels section needs labels.manage).
 export const settingsPermissions = {
-  users: ['members.manage'],
-  roles: ['roles.manage'],
+  users: ['members.manage', 'roles.manage'],
   teams: ['teams.manage'],
   audit: ['audit.view'],
 }
