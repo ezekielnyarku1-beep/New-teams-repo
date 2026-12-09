@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import IssueActivity from './IssueActivity.jsx'
 import IssueComments from './IssueComments.jsx'
 import IssueLink from './IssueLink.jsx'
 import IssueProperties from './IssueProperties.jsx'
@@ -152,7 +151,6 @@ function IssueEditor({ issue }) {
       <IssueRelations issue={issue} />
       <IssueAttachments issue={issue} />
       <IssueComments issue={issue} />
-      <IssueActivity issue={issue} />
     </article>
   )
 }

@@ -23,7 +23,7 @@ function LabelList({ labels }) {
   return (
     <section className="settings-section" aria-labelledby="labels-heading">
       <div className="labels-section-head">
-        <h2 id="labels-heading">Workspace labels <span className="muted">{labels.length}</span></h2>
+        <h2 id="labels-heading">Labels <span className="muted">{labels.length}</span></h2>
         {labels.length > 5 && (
           <label className="labels-search">
             <Search size={14} aria-hidden="true" />
@@ -46,7 +46,8 @@ function LabelList({ labels }) {
   )
 }
 
-export default function LabelsSettingsPage() {
+// The Labels section of Settings → Preferences, for people who manage labels.
+export default function LabelsSettings() {
   const labels = useLabels()
   const createLabel = useCreateLabel()
   const [name, setName] = useState('')
@@ -65,13 +66,9 @@ export default function LabelsSettingsPage() {
 
   return (
     <>
-      <header className="labels-header">
-        <h1>Labels</h1>
-        <p className="muted labels-lead">Organize issues across every team with shared workspace labels.</p>
-      </header>
-
       <section className="settings-section" aria-labelledby="new-label-heading">
         <h2 id="new-label-heading">New label</h2>
+        <p className="muted labels-lead">Labels organize issues across every team.</p>
         <form className="settings-card labels-card label-create" onSubmit={submit}>
           <div className="label-create-top">
             <label htmlFor="new-label-name" className="visually-hidden">

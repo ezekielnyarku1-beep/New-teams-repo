@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as api from './api.js'
 import { queryClient } from './queryClient.js'
+import { withAuditSummaries } from './auditLog.js'
 import { can } from './permissions.js'
 import { useShell } from './shellContext.js'
 
@@ -105,7 +106,6 @@ export const useIssueSearch = text => useQuery({ ...issuesQuery({ search: text }
 export const useIssue = (identifier, options) => useQuery({ ...issueQuery(identifier), placeholderData: () => issueFromLists(identifier), ...options })
 export const useLabels = () => useQuery(labelsQuery)
 export const useUsers = () => useQuery({ queryKey: ['users'], queryFn: api.getUsers })
-export const useWorkspace = () => useQuery({ queryKey: ['workspace'], queryFn: api.getWorkspace })
 
 // Only team members can be assigned, but people who manage teams open every team without being in it. Assigning
 // themselves joins the team, so they are always offered as an assignee.
@@ -130,7 +130,6 @@ function useSaving(mutationFn, keysToRefresh) {
 
 // A name shows up across the app (assignees, members, history), so everything that lists people is refreshed.
 export const useUpdateMyName = () => useSaving(api.updateMyName, ['me', 'users', ...workDataKeys])
-export const useUpdateWorkspace =() => useSaving(api.updateWorkspace, ['workspace'])
 export const useUpdateUserRole = () => useSaving(({ id, roleId }) => api.updateUserRole(id, roleId), ['users', 'roles', 'me'])
 export const useCreateTeam = () => useSaving(api.createTeam, ['teams', 'users'])
 export const useUpdateTeam = () => useSaving(({ key, fields }) => api.updateTeam(key, fields), ['teams', 'team', 'issues', 'issue'])
@@ -218,17 +217,16 @@ export function useIssueFiles(identifier) {
   }
 }
 
-// Admin controls in Settings. Each refreshes the lists it changes.
+// Admin controls in Settings. Each refreshes the lists it changes. The audit log reloads each time it opens.
+export const useAuditLog = () => useQuery({ queryKey: ['audit'], queryFn: api.getAuditLog, select: withAuditSummaries, staleTime: 0 })
 export const useArchived = () => useQuery({ queryKey: ['archived'], queryFn: api.getArchived })
 export const useDeleteLabel = () => useSaving(api.deleteLabel, ['labels', 'issues', 'issue'])
 export const useSetTeamArchived = () => useSaving(
   ({ key, archived }) => (archived ? api.archiveTeam(key) : api.restoreTeam(key)),
   [...workDataKeys, 'archived'],
 )
-export const useSetProjectArchived = () => useSaving(
-  ({ id, archived }) => (archived ? api.archiveProject(id) : api.restoreProject(id)),
-  ['projects', 'project', 'archived'],
-)
+// Permanent. Issues lose their project, so they are refreshed too.
+export const useDeleteProject = () => useSaving(api.deleteProject, ['projects', 'project', 'issues', 'issue', 'audit'])
 export const useSetUserActive = () => useSaving(
   ({ id, active }) => (active ? api.reactivateUser(id) : api.deactivateUser(id)),
   ['users', 'team', 'teams', 'momentum'],

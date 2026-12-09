@@ -30,9 +30,9 @@ export const permissionGroups = [
     key: 'insight',
     label: 'Activity and reports',
     permissions: [
-      { key: 'activity.view', label: 'See activity', description: 'Activity pages for people, and the history of changes on issues.', denied: 'see activity' },
+      { key: 'activity.view', label: 'See activity', description: 'Activity pages for people.', denied: 'see activity' },
       { key: 'momentum.view', label: 'See team momentum', description: 'What everyone did today and this week.', denied: 'see team momentum' },
-      { key: 'audit.view', label: 'See the audit log', description: 'Everything admins changed in Settings.', denied: 'see the audit log' },
+      { key: 'audit.view', label: 'See the audit log', description: 'Everything people did: work on issues, comments and changes in Settings.', denied: 'see the audit log' },
       { key: 'audit.export', label: 'Export the audit log', description: 'Download the audit log as a spreadsheet.', denied: 'export the audit log', needs: 'audit.view' },
     ],
   },
@@ -45,7 +45,6 @@ export const permissionGroups = [
       { key: 'teams.manage', label: 'Manage teams', description: 'Create and archive teams, choose who is in them, and see every team.', denied: 'manage teams' },
       { key: 'labels.manage', label: 'Manage labels', description: 'Create, rename and delete labels.', denied: 'manage labels' },
       { key: 'content.moderate', label: 'Moderate', description: 'Delete anyone’s issues and comments.', denied: 'delete other people’s work' },
-      { key: 'workspace.manage', label: 'Manage the workspace', description: 'Rename the workspace.', denied: 'change the workspace' },
     ],
   },
 ]
@@ -55,14 +54,14 @@ const definitionOf = Object.fromEntries(definitions.map(permission => [permissio
 export const allPermissions = definitions.map(permission => permission.key)
 
 // Only owners have these, so admins can't change owners or give anyone owner power (see canGrant).
-export const ownerOnlyPermissions = ['workspace.manage', 'audit.export']
+export const ownerOnlyPermissions = ['audit.export']
 
 // The built-in roles. Owner and Admin take their permissions from here, always, so nobody can edit them into a lockout,
 // and permissions added later reach them without a migration. Member and Viewer start with these and can be edited.
 // Kept in step with prisma/migrations/20261207120000_workspace_roles.
 export const systemRoles = [
-  { id: 'role_owner', key: 'owner', name: 'Owner', description: 'Full control, including managing admins and the workspace.', permissions: [] },
-  { id: 'role_admin', key: 'admin', name: 'Admin', description: 'Everything except managing owners and the workspace.', permissions: [] },
+  { id: 'role_owner', key: 'owner', name: 'Owner', description: 'Full control, including managing admins and exporting the audit log.', permissions: [] },
+  { id: 'role_admin', key: 'admin', name: 'Admin', description: 'Everything except managing owners and exporting the audit log.', permissions: [] },
   {
     id: 'role_member',
     key: 'member',

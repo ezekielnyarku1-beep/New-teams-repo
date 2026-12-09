@@ -17,7 +17,6 @@ import { projectsRouter } from './routes/projects.js'
 import { rolesRouter } from './routes/roles.js'
 import { teamsRouter } from './routes/teams.js'
 import { usersRouter } from './routes/users.js'
-import { workspaceRouter } from './routes/workspace.js'
 
 export function createApp({ clientOrigin, authenticate, writeLimiter = createWriteLimiter() }) {
   const app = express()
@@ -38,7 +37,6 @@ export function createApp({ clientOrigin, authenticate, writeLimiter = createWri
   app.use('/api/issues', issueFilesRouter)
   app.use('/api/labels', labelsRouter)
   app.use('/api/users', usersRouter)
-  app.use('/api/workspace', workspaceRouter)
   app.use('/api/notifications', notificationsRouter)
   app.use('/api/activity', activityRouter)
   app.use('/api/people', peopleRouter)

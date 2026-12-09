@@ -1,5 +1,6 @@
 import { prisma } from './db.js'
 import { HttpError } from './errors.js'
+import { personSelect } from './serializers.js'
 
 // Everything a member does inside the app, read from what is already recorded:
 // issue activity (create and every field change) plus comments.
@@ -25,18 +26,22 @@ const issueRef = entry => (entry.issue
   ? { identifier: `${entry.issue.team.key}-${entry.issue.number}`, title: entry.issue.title, status: entry.issue.status, deleted: false }
   : { identifier: entry.issueKey, title: entry.issueTitle, status: null, deleted: true })
 
-export async function loadFeed({ userId, teamWhere, since, limit = 500 }) {
+// Pass `everyone: true` instead of a userId for the work of every person in those teams (the audit log); each event
+// then also says who did it.
+export async function loadFeed({ userId, everyone = false, teamWhere, since, limit = 500 }) {
+  if (!everyone && !userId) throw new Error('loadFeed needs a userId, or everyone: true.')
   const scope = inTeams(teamWhere)
+  const actor = everyone && personSelect
   const [activities, comments] = await Promise.all([
     prisma.issueActivity.findMany({
-      where: { actorId: userId, createdAt: { gte: since }, ...scope },
-      include: { issue: issueRefSelect },
+      where: { ...(!everyone && { actorId: userId }), createdAt: { gte: since }, ...scope },
+      include: { issue: issueRefSelect, actor },
       orderBy: { createdAt: 'desc' },
       take: limit,
     }),
     prisma.comment.findMany({
-      where: { authorId: userId, createdAt: { gte: since }, ...scope },
-      include: { issue: issueRefSelect },
+      where: { ...(!everyone && { authorId: userId }), createdAt: { gte: since }, ...scope },
+      include: { issue: issueRefSelect, author: actor },
       orderBy: { createdAt: 'desc' },
       take: limit,
     }),
@@ -50,6 +55,7 @@ export async function loadFeed({ userId, teamWhere, since, limit = 500 }) {
       fromValue: entry.fromValue,
       toValue: entry.toValue,
       issue: issueRef(entry),
+      ...(everyone && { actor: entry.actor }),
     })),
     ...comments.map(comment => ({
       id: comment.id,
@@ -59,6 +65,7 @@ export async function loadFeed({ userId, teamWhere, since, limit = 500 }) {
       body: comment.deletedAt ? null : excerpt(comment.body),
       deleted: Boolean(comment.deletedAt),
       issue: issueRef(comment),
+      ...(everyone && { actor: comment.author }),
     })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit)
 }

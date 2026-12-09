@@ -111,20 +111,15 @@ projectsRouter.patch('/:id', requirePermission('project.manage'), async (request
   response.json(serialized)
 })
 
-// Archived projects leave the project lists and pickers; their page still opens, and their issues keep the project.
-async function setArchived(request, response, archived) {
+// Deleting a project is permanent. Its issues are kept and simply no longer belong to a project (the database clears
+// their projectId). The audit log keeps a record of what was deleted.
+projectsRouter.delete('/:id', requirePermission('project.manage'), async (request, response) => {
   const project = await findVisibleProject(request.user, request.params.id)
-  if (Boolean(project.archivedAt) === archived) {
-    throw new HttpError(409, archived ? 'This project is already archived.' : 'This project is not archived.')
-  }
-  const [updated] = await prisma.$transaction([
-    prisma.project.update({ where: { id: project.id }, data: { archivedAt: archived ? new Date() : null }, include: projectInclude }),
-    recordAudit(prisma, request.user, archived ? 'project.archived' : 'project.restored',
-      `${archived ? 'Archived' : 'Restored'} project ${project.name} in ${project.team.name}`),
-  ])
-  const [serialized] = await serializeWithProgress([updated])
-  response.json(serialized)
-}
-
-projectsRouter.post('/:id/archive', requirePermission('project.manage'), (request, response) => setArchived(request, response, true))
-projectsRouter.post('/:id/restore', requirePermission('project.manage'), (request, response) => setArchived(request, response, false))
+  await prisma.$transaction(async tx => {
+    const issueCount = await tx.issue.count({ where: { projectId: project.id } })
+    await tx.project.delete({ where: { id: project.id } })
+    const freed = issueCount ? ` (${issueCount} ${issueCount === 1 ? 'issue' : 'issues'} kept, no longer in a project)` : ''
+    await recordAudit(tx, request.user, 'project.deleted', `Deleted project ${project.name} in ${project.team.name}${freed}`)
+  })
+  response.status(204).end()
+})

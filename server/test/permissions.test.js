@@ -43,7 +43,7 @@ test('the built-in Member and Viewer roles', () => {
 
 test('nobody can grant a permission they lack', () => {
   assert.ok(canGrant(builtIn('admin'), ['members.manage', 'issue.view']))
-  assert.ok(!canGrant(builtIn('admin'), ['workspace.manage']))
+  assert.ok(!canGrant(builtIn('admin'), ['audit.export']))
   assert.ok(canGrant(builtIn('owner'), allPermissions))
 })
 

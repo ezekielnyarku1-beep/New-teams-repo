@@ -766,18 +766,6 @@ span.priority-icon {
 .comment-edit { margin: var(--space-2) 0 0 calc(20px + var(--space-2)); justify-items: stretch; }
 .comment-edit-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 
-.activity-list {
-  display: grid;
-  gap: var(--space-2);
-  font-size: var(--text-small);
-  color: var(--mut);
-}
-
-.activity-actor {
-  font-weight: var(--weight-medium);
-  color: var(--tx);
-}
-
 .issue-page {
   max-width: 760px;
   margin: 0 auto;

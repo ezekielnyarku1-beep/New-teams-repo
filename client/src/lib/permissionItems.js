@@ -30,8 +30,10 @@ export const permissionGroups = [
     label: 'Activity and reports',
     icon: Activity,
     permissions: [
-      { key: 'activity.view', label: 'See activity', description: 'Activity pages for people, and the history of changes on issues.', denied: 'see activity' },
+      { key: 'activity.view', label: 'See activity', description: 'Activity pages for people.', denied: 'see activity' },
       { key: 'momentum.view', label: 'See team momentum', description: 'What everyone did today and this week.', denied: 'see team momentum' },
+      { key: 'audit.view', label: 'See the audit log', description: 'Everything people did: work on issues, comments and changes in Settings.', denied: 'see the audit log' },
+      { key: 'audit.export', label: 'Export the audit log', description: 'Download the audit log as a spreadsheet.', denied: 'export the audit log', needs: 'audit.view' },
     ],
   },
   {
@@ -44,7 +46,6 @@ export const permissionGroups = [
       { key: 'teams.manage', label: 'Manage teams', description: 'Create and archive teams, choose who is in them, and see every team.', denied: 'manage teams' },
       { key: 'labels.manage', label: 'Manage labels', description: 'Create, rename and delete labels.', denied: 'manage labels' },
       { key: 'content.moderate', label: 'Moderate', description: 'Delete anyone’s issues and comments.', denied: 'delete other people’s work' },
-      { key: 'workspace.manage', label: 'Manage the workspace', description: 'Rename the workspace.', denied: 'change the workspace' },
     ],
   },
 ]

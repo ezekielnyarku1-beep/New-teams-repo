@@ -2,7 +2,7 @@ import EmptyState from './EmptyState.jsx'
 import { People } from './EmptyPictures.jsx'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { matchPath, useLocation, useSearchParams } from 'react-router'
-import { Activity as ActivityIcon, ChevronDown, CircleDot, Gauge, Folder, LayoutGrid, ListChecks, Menu, Search, SquarePen, X } from 'lucide-react'
+import { ChevronDown, CircleDot, Gauge, Folder, LayoutGrid, ListChecks, Menu, Search, SquarePen, X } from 'lucide-react'
 import AccountMenu from './AccountMenu.jsx'
 import ContextLink from './ContextLink.jsx'
 import NotificationBell from './NotificationBell.jsx'
@@ -19,7 +19,6 @@ const icons = {
   myIssues: ListChecks,
   issues: CircleDot,
   projects: Folder,
-  activity: ActivityIcon,
   momentum: Gauge,
 }
 
@@ -150,11 +149,6 @@ export default function Sidebar() {
           {can('issues') && (
             <li>
               <SidebarLink to="/my-issues" active={onPath('/my-issues')} icon={icons.myIssues}>My issues</SidebarLink>
-            </li>
-          )}
-          {me.data && can('people') && (
-            <li>
-              <SidebarLink to={`/people/${me.data.id}`} active={pathname === `/people/${me.data.id}`} icon={icons.activity}>My activity</SidebarLink>
             </li>
           )}
         </ul>

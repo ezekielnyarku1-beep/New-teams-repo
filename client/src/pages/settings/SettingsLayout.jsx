@@ -2,7 +2,7 @@
 import { Search } from '../../components/EmptyPictures.jsx'
 import { useId, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
-import { ArrowLeft, BadgeCheck, Building2, ChevronDown, FolderKanban, Settings2, Tags, UserRound, UsersRound, Network } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, ChevronDown, ScrollText, Settings2, UserRound, UsersRound, Network } from 'lucide-react'
 import Popover from '../../components/Popover.jsx'
 import { useMe } from '../../lib/queries.js'
 import { iconProps } from '../../lib/icons.js'
@@ -11,14 +11,11 @@ import './settings.css'
 
 // Each page shows for anyone whose role has one of its `permissions` (App.jsx guards the same way).
 const destinations = [
-  { path: '/settings/personal', label: 'Preferences', icon: Settings2 },
-  { path: '/settings/personal?view=profile', label: 'Profile', icon: UserRound },
-  { path: '/settings/workspace', label: 'Workspace details', icon: Building2, permissions: settingsPermissions.workspace },
+  { path: '/settings/personal', label: 'Preferences', icon: UserRound },
   { path: '/settings/users', label: 'People', icon: UsersRound, permissions: settingsPermissions.users },
   { path: '/settings/roles', label: 'Roles', icon: BadgeCheck, permissions: settingsPermissions.roles },
   { path: '/settings/teams', label: 'Teams', icon: Network, permissions: settingsPermissions.teams },
-  { path: '/settings/projects', label: 'Projects', icon: FolderKanban, permissions: settingsPermissions.projects },
-  { path: '/settings/labels', label: 'Labels', icon: Tags, permissions: settingsPermissions.labels },
+  { path: '/settings/audit', label: 'Audit log', icon: ScrollText, permissions: settingsPermissions.audit },
 ]
 
 function SettingsDirectory({ current, items, onChoose, className }) {
@@ -53,7 +50,7 @@ function SettingsNavigation({ current, items, home }) {
 
   return (
     <nav className="settings-sidebar" aria-label="Settings">
-      {/* Someone whose only page is in Settings (rare) has no app to go back to. */}
+      {/* Someone whose only page is in Settings (an auditor, say) has no app to go back to. */}
       {home.startsWith('/settings') ? <span className="settings-back" aria-hidden="true" /> : <Link to={home} className="settings-back"><ArrowLeft {...iconProps} />Back to app</Link>}
       <div className="settings-mobile-directory">
         <Popover
@@ -72,16 +69,14 @@ function SettingsNavigation({ current, items, home }) {
 
 export default function SettingsLayout() {
   const { data: user } = useMe()
-  const { pathname, search } = useLocation()
-  const path = pathname.toLowerCase().replace(/\/$/, '')
-  const profile = path === '/settings/personal' && new URLSearchParams(search).get('view') === 'profile'
-  const current = path + (profile ? '?view=profile' : '')
+  const { pathname } = useLocation()
+  const current = pathname.toLowerCase().replace(/\/$/, '')
   const items = destinations.filter(item => !item.permissions || item.permissions.some(permission => can(user, permission)))
 
   return (
     <div className="settings">
       <SettingsNavigation key={current} current={current} items={items} home={homePath(user)} />
-      <div className="settings-body"><Outlet context={profile} /></div>
+      <div className="settings-body"><Outlet /></div>
     </div>
   )
 }

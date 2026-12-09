@@ -404,7 +404,6 @@ kbd {
   padding: var(--space-3) var(--space-2);
   border-bottom: 1px solid var(--line);
 }
-.skeleton-pills { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) var(--space-2) var(--space-2); }
 
 /* Fades in only when loading takes a moment, so quick pages never flash grey. */
 .skeleton-wrap { min-width: 0; }
@@ -498,6 +497,13 @@ kbd {
 .skeleton-chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); }
 .skeleton-chart-day { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-1); }
 
+/* Settings → Audit log. */
+.skeleton-audit { display: grid; gap: var(--section-gap); }
+.skeleton-audit-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; }
+.skeleton-audit-overview > div { padding: var(--space-3) var(--space-4); }
+.skeleton-audit-overview > div + div { border-left: 1px solid var(--line); }
+.skeleton-audit-controls { display: grid; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
+
 .skeleton-form { display: grid; gap: var(--space-4); padding: var(--dialog-padding); }
 
 .skeleton-app { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
@@ -534,4 +540,6 @@ kbd {
   .skeleton-momentum-chart { padding: var(--space-4); }
   .skeleton-chart { gap: var(--space-1); }
   .skeleton-chart-day .skeleton-ring { width: 38px !important; height: 38px !important; }
+  .skeleton-audit-overview { grid-template-columns: minmax(0, 1fr); }
+  .skeleton-audit-overview > div + div { border-left: 0; border-top: 1px solid var(--line); }
 }

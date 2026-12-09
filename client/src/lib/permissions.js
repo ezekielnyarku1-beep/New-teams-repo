@@ -15,6 +15,7 @@ const pagePermission = {
   projects: 'project.view',
   people: 'activity.view',
   momentum: 'momentum.view',
+  audit: 'audit.view',
 }
 export function canOpen(me, page) {
   if (page === 'work') return can(me, 'issue.view') || can(me, 'project.view')
@@ -28,6 +29,7 @@ export function homePath(me) {
   if (canOpen(me, 'projects')) return '/projects'
   if (canOpen(me, 'people')) return `/people/${me.id}`
   if (canOpen(me, 'momentum')) return '/momentum'
+  if (canOpen(me, 'audit')) return '/settings/audit'
   return '/settings/personal'
 }
 
@@ -39,12 +41,10 @@ export const pageDeniedMessage = page => deniedMessage(pageDenied[page])
 // Owner and Admin are built in and can't be edited; the rest are what admins made of them.
 export const isLockedRole = role => role?.key === 'owner' || role?.key === 'admin'
 
-// The Settings pages and the permissions that open them: any one is enough. Preferences and Profile are everyone's.
+// The Settings pages and the permissions that open them: any one is enough. Preferences is everyone's (its Labels section needs labels.manage).
 export const settingsPermissions = {
-  workspace: ['workspace.manage', 'members.manage'],
   users: ['members.manage'],
   roles: ['roles.manage'],
   teams: ['teams.manage'],
-  projects: ['project.manage'],
-  labels: ['labels.manage'],
+  audit: ['audit.view'],
 }

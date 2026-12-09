@@ -19,14 +19,12 @@ import ProjectsPage from './pages/ProjectsPage.jsx'
 import TeamIssuesPage from './pages/TeamIssuesPage.jsx'
 import MomentumPage from './pages/MomentumPage.jsx'
 import PersonPage from './pages/PersonPage.jsx'
-import LabelsSettingsPage from './pages/settings/LabelsSettingsPage.jsx'
-import ProjectsSettingsPage from './pages/settings/ProjectsSettingsPage.jsx'
 import PersonalSettingsPage from './pages/settings/PersonalSettingsPage.jsx'
 import RolesSettingsPage from './pages/settings/RolesSettingsPage.jsx'
+import AuditLogPage from './pages/settings/AuditLogPage.jsx'
 import SettingsLayout from './pages/settings/SettingsLayout.jsx'
 import TeamsSettingsPage from './pages/settings/TeamsSettingsPage.jsx'
 import UsersSettingsPage from './pages/settings/UsersSettingsPage.jsx'
-import WorkspaceSettingsPage from './pages/settings/WorkspaceSettingsPage.jsx'
 
 export default function App() {
   return (
@@ -66,13 +64,15 @@ export default function App() {
           <Route path="settings" element={<SettingsLayout />}>
             <Route index element={<Navigate to="personal" replace />} />
             <Route path="personal" element={<PersonalSettingsPage />} />
+            {/* These pages were folded into Preferences (labels) or removed (workspace, projects); old links land there. */}
+            <Route path="workspace" element={<Navigate to="/settings/personal" replace />} />
+            <Route path="labels" element={<Navigate to="/settings/personal" replace />} />
+            <Route path="projects" element={<Navigate to="/settings/personal" replace />} />
             {Object.entries({
-              workspace: <WorkspaceSettingsPage />,
               users: <UsersSettingsPage />,
               roles: <RolesSettingsPage />,
               teams: <TeamsSettingsPage />,
-              projects: <ProjectsSettingsPage />,
-              labels: <LabelsSettingsPage />,
+              audit: <AuditLogPage />,
             }).map(([path, page]) => (
               <Route key={path} element={<RequirePermission permissions={settingsPermissions[path]} />}>
                 <Route path={path} element={page} />
