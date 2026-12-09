@@ -249,63 +249,6 @@
   margin-top: var(--space-3);
 }
 
-/* Link existing sub-issue picker */
-.subissues-link-error {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-}
-
-
-.subissues-link-panel {
-  margin-top: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel);
-  overflow: hidden;
-  max-width: 420px;
-}
-
-.subissues-link-search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-3);
-  min-height: 36px;
-  border-bottom: 1px solid var(--line);
-  color: var(--mut);
-}
-
-.subissues-link-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--tx);
-  font: inherit;
-}
-
-.subissues-link-list {
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.subissues-link-option {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  background: transparent;
-  color: var(--tx);
-  text-align: left;
-  cursor: pointer;
-}
-
-.subissues-link-option:hover:not(:disabled) { background: var(--hover); }
-.subissues-link-option + .subissues-link-option { border-top: 1px solid var(--line); }
-
 /* Mobile (< 560px): stack parent on top, cards below with a thin vertical line on the left */
 @media (max-width: 560px) {
   .subissues-diagram {
