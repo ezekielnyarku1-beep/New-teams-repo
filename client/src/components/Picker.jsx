@@ -112,10 +112,12 @@ function PickerList({ label, options: allOptions, value, multiple, onPick }) {
   )
 }
 
-export default function Picker({ label, options, value, onChange, multiple = false, buttonContent, buttonClassName, triggerProps, disabled = false, disabledReason }) {
-  const trigger = disabled ? { ...triggerProps, disabled: true, title: disabledReason } : triggerProps
+// readOnly: for someone whose role can't change this value. They see the value as plain text, with no control and no
+// "you can't" message, so nothing on the page looks like something they could do.
+export default function Picker({ label, options, value, onChange, multiple = false, buttonContent, buttonClassName, triggerProps, readOnly = false }) {
+  if (readOnly) return <span className={`${buttonClassName} is-static`}>{buttonContent}</span>
   return (
-    <Popover triggerProps={trigger} label={label} buttonContent={buttonContent} buttonClassName={buttonClassName} popupRole="listbox">
+    <Popover triggerProps={triggerProps} label={label} buttonContent={buttonContent} buttonClassName={buttonClassName} popupRole="listbox">
       {close => (
         <PickerList
           label={label}

@@ -5,7 +5,7 @@ import Avatar from './Avatar.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import MentionTextarea, { MentionText } from './MentionTextarea.jsx'
 import { formatDateTime } from '../lib/format.js'
-import { can, deniedMessage } from '../lib/permissions.js'
+import { can } from '../lib/permissions.js'
 import { useAddComment, useCan, useCommentActions, useMe, useTeam } from '../lib/queries.js'
 
 function CommentEditor({ comment, people, actions, onDone }) {
@@ -101,7 +101,6 @@ export default function IssueComments({ issue }) {
           )
         })}
       </ul>
-      {!canEdit && <p className="muted" role="note">{deniedMessage('comment.write')}</p>}
       {canEdit && <form className="comment-form" onSubmit={submit}>
         <label htmlFor={`new-comment-${issue.id}`} className="visually-hidden">
           Write a comment

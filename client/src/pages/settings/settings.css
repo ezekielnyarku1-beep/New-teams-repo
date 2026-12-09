@@ -282,3 +282,4 @@ span.settings-access-role { flex: none; font-size: var(--text-small); text-align
   .people-toolbar { flex-wrap: wrap; }
   .people-toolbar > .popover, .people-role-filter { width: 100%; }
 }
+.settings-role-static { flex: none; color: var(--mut); font-size: var(--text-small); text-align: right; }

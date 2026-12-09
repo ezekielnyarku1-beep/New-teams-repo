@@ -5,7 +5,6 @@ import IssueProperties from './IssueProperties.jsx'
 import IssueAttachments from './IssueAttachments.jsx'
 import IssueRelations from './IssueRelations.jsx'
 import QueryState from './QueryState.jsx'
-import { deniedMessage } from '../lib/permissions.js'
 import { useCan, useIssue, useUpdateIssue } from '../lib/queries.js'
 
 const trimTitle = value => value.trim()
@@ -125,7 +124,6 @@ function IssueEditor({ issue }) {
           </IssueLink>
         </p>
       )}
-      {!canEdit && <p className="muted issue-locked-note" role="note">{deniedMessage('issue.edit')} You can still read this issue.</p>}
       {updateProperties.isError && (
         <p className="inline-error" role="alert">
           The change was not saved: {updateProperties.error.message}
@@ -142,7 +140,7 @@ function IssueEditor({ issue }) {
       <textarea
         id={`description-${issue.id}`}
         className="issue-description-input"
-        placeholder="Add a description…"
+        placeholder={canEdit ? 'Add a description…' : 'No description'}
         rows={4}
         maxLength={10000}
         readOnly={!canEdit}

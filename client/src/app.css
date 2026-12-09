@@ -1685,3 +1685,8 @@ html:has(.navigation-drawer[open]) { overflow: hidden; }
     transform: none;
   }
 }
+
+/* A value someone's role can't change: shown as plain text, with no control around it. */
+.is-static { display: inline-flex; align-items: center; gap: var(--space-2); cursor: default; }
+.issue-properties .property-button.is-static { border-color: transparent; background: none; padding-inline: 0; }
+.issue-properties .property-button.is-static::after { content: none; }

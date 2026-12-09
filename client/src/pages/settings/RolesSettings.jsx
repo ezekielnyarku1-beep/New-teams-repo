@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Lock, Plus, UsersRound } from 'lucide-react'
+import { Check, Plus, UsersRound } from 'lucide-react'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import Dialog from '../../components/Dialog.jsx'
 import QueryState from '../../components/QueryState.jsx'
 import { iconProps } from '../../lib/icons.js'
-import { can } from '../../lib/permissions.js'
+import { can, canAll } from '../../lib/permissions.js'
 import { permissionGroups, togglePermission } from '../../lib/permissionItems.js'
 import { useDeleteRole, useMe, useRoles, useSaveRole } from '../../lib/queries.js'
 import './roles.css'
@@ -18,24 +18,25 @@ function summarize(permissions) {
   return parts.join(' · ')
 }
 
-// The permissions, grouped by area. Read-only for Super admin and Admin; a permission the editor doesn't have is shown but
-// can't be ticked, since nobody can give what they don't have.
+// The permissions, grouped by area. Viewing a role lists only what it allows. Editing one lists only the permissions
+// the editor has, since nobody can give what they don't have (the server checks the same).
 function PermissionChecklist({ selected, onChange, readOnly, me }) {
+  const shown = permission => (readOnly ? selected.includes(permission.key) : can(me, permission.key))
   return (
     <div className="role-groups">
-      {permissionGroups.map(group => {
+      {permissionGroups.filter(group => group.permissions.some(shown)).map(group => {
         const Icon = group.icon
         return (
           <fieldset key={group.key} className="role-fieldset">
             <legend><Icon size={14} aria-hidden="true" />{group.label}</legend>
-            {group.permissions.map(permission => {
-              const mine = can(me, permission.key)
+            {group.permissions.filter(shown).map(permission => {
               const checked = selected.includes(permission.key)
               return (
-                <label key={permission.key} className={`role-check${!readOnly && !mine ? ' is-unavailable' : ''}`}
-                  title={!readOnly && !mine ? 'Your own role doesn’t have this, so you can’t give it.' : undefined}>
-                  <input type="checkbox" checked={checked} disabled={readOnly || (!mine && !checked)}
-                    onChange={event => onChange(togglePermission(selected, permission.key, event.target.checked))} />
+                <label key={permission.key} className={`role-check${readOnly ? ' is-view' : ''}`}>
+                  {readOnly
+                    ? <Check size={14} aria-hidden="true" className="role-check-mark" />
+                    : <input type="checkbox" checked={checked}
+                      onChange={event => onChange(togglePermission(selected, permission.key, event.target.checked))} />}
                   <span>
                     <span className="role-permission-name">{permission.label}</span>
                     <span className="role-permission-description">{permission.description}</span>
@@ -53,7 +54,9 @@ function PermissionChecklist({ selected, onChange, readOnly, me }) {
 function RoleForm({ role, roles, onClose }) {
   const save = useSaveRole()
   const me = useMe().data
-  const readOnly = Boolean(role?.locked)
+  // Super admin and Admin never change; a role that can do more than yours can only be looked at.
+  const readOnly = Boolean(role?.locked) || (role && !canAll(me, role.permissions))
+  const startingPoints = roles.filter(each => canAll(me, each.permissions))
   const [name, setName] = useState(role?.name ?? '')
   const [description, setDescription] = useState(role?.description ?? '')
   const [permissions, setPermissions] = useState(role?.permissions ?? roles.find(each => each.key === 'viewer')?.permissions ?? [])
@@ -69,16 +72,16 @@ function RoleForm({ role, roles, onClose }) {
   return (
     <form className="dialog-form role-form" onSubmit={submit}>
       <h2>{role ? (readOnly ? role.name : `Edit ${role.name}`) : 'New role'}</h2>
-      {readOnly && (
-        <p className="role-note"><Lock size={14} aria-hidden="true" />{role.name} always has these permissions, so it can’t be changed.</p>
-      )}
+      {readOnly && role.description && <p className="muted role-hint">{role.description}</p>}
       {!readOnly && (
         <>
-          <label>
-            Name
-            <input className="input" value={name} maxLength={40} required data-autofocus disabled={role?.builtIn}
-              placeholder="For example: Auditor, Team lead, Client" onChange={event => setName(event.target.value)} />
-          </label>
+          {!role?.builtIn && (
+            <label>
+              Name
+              <input className="input" value={name} maxLength={40} required data-autofocus
+                placeholder="For example: Auditor, Team lead, Client" onChange={event => setName(event.target.value)} />
+            </label>
+          )}
           <label>
             Description <span className="role-optional">(optional)</span>
             <input className="input" value={description} maxLength={200} placeholder="Who this role is for"
@@ -90,7 +93,7 @@ function RoleForm({ role, roles, onClose }) {
               <select className="input" defaultValue="role_viewer"
                 onChange={event => setPermissions(roles.find(each => each.id === event.target.value)?.permissions ?? [])}>
                 <option value="" disabled>Choose a role to copy</option>
-                {roles.map(each => <option key={each.id} value={each.id}>{each.name}</option>)}
+                {startingPoints.map(each => <option key={each.id} value={each.id}>{each.name}</option>)}
               </select>
             </label>
           )}
@@ -113,6 +116,9 @@ function RoleForm({ role, roles, onClose }) {
 }
 
 function RoleRow({ role, onOpen, onDelete, onShowPeople }) {
+  const me = useMe().data
+  // Only roles that can do no more than yours can be edited or deleted; the rest can be looked at.
+  const editable = !role.locked && canAll(me, role.permissions)
   const people = role.memberCount === 1 ? '1 person' : `${role.memberCount} people`
   return (
     <li className="settings-row role-row">
@@ -132,9 +138,9 @@ function RoleRow({ role, onOpen, onDelete, onShowPeople }) {
         </span>
       </span>
       <button type="button" className="button" onClick={() => onOpen(role)}>
-        {role.locked ? 'View' : 'Edit'}<span className="visually-hidden"> {role.name}</span>
+        {editable ? 'Edit' : 'View'}<span className="visually-hidden"> {role.name}</span>
       </button>
-      {!role.builtIn && (
+      {!role.builtIn && editable && (
         <button type="button" className="button settings-danger" onClick={() => onDelete(role)}>
           Delete<span className="visually-hidden"> {role.name}</span>
         </button>

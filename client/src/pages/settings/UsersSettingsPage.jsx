@@ -13,25 +13,22 @@ import { useCan, useMe, useRoles, useSetUserActive, useUpdateUserRole, useUsers 
 import RolesSettings from './RolesSettings.jsx'
 
 // Each person has one role. You can only give, change or take away a role that can do no more than yours (the server
-// checks the same), which is what keeps admins from changing owners.
-const strongerMessage = 'Their role can do things yours can’t, so you can’t change it.'
-
+// checks the same), which is what keeps admins from changing super admins. What you can't change shows as plain text,
+// and roles you can't give aren't offered.
 function RolePicker({ user, isSelf, roles, me, updateRole }) {
   const current = roles.find(role => role.id === user.role?.id)
   const stronger = current && !canAll(me, current.permissions)
   const saving = updateRole.isPending && updateRole.variables?.id === user.id
+  if (isSelf || stronger || !roles.length) return <span className="settings-role settings-role-static">{user.role?.name}</span>
   return (
     <FieldPicker label="Role"
       className="input settings-role"
       aria-label={`Role for ${user.name}`}
       value={user.role?.id ?? ''}
-      disabled={isSelf || stronger || saving || !roles.length}
-      title={isSelf ? 'Someone else who manages people has to change your role.' : stronger ? strongerMessage : undefined}
+      disabled={saving}
       onChange={event => updateRole.mutate({ id: user.id, roleId: event.target.value })}
     >
-      {roles.map(role => (
-        <option key={role.id} value={role.id} disabled={!canAll(me, role.permissions)}>{role.name}</option>
-      ))}
+      {roles.filter(role => canAll(me, role.permissions)).map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
     </FieldPicker>
   )
 }
@@ -129,11 +126,12 @@ function PeopleList({ users, me, roleFilter, onRoleFilter }) {
                   <span className="settings-row-title">{user.name}</span>
                   <span className="settings-description">{user.email} · {user.role?.name} · deactivated {formatDayOf(user.deactivatedAt)}</span>
                 </span>
-                <button type="button" className="button" disabled={setActive.isPending || strongerThanMe(user)}
-                  title={strongerThanMe(user) ? strongerMessage : undefined}
-                  onClick={() => setActive.mutate({ id: user.id, active: true })}>
-                  Reactivate
-                </button>
+                {!strongerThanMe(user) && (
+                  <button type="button" className="button" disabled={setActive.isPending}
+                    onClick={() => setActive.mutate({ id: user.id, active: true })}>
+                    Reactivate
+                  </button>
+                )}
               </li>
             ))}
           </ul>

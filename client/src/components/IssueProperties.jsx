@@ -6,7 +6,6 @@ import PriorityIcon from './PriorityIcon.jsx'
 import StatusPicker from './StatusPicker.jsx'
 import TypeIcon from './TypeIcon.jsx'
 import { priorities, priorityLabel, typeLabel, types } from '../lib/issueOptions.js'
-import { deniedMessage } from '../lib/permissions.js'
 import { useAssignable, useCan, useLabels, useProjects } from '../lib/queries.js'
 
 const priorityOptions = priorities.map(priority => ({ ...priority, icon: <PriorityIcon priority={priority.value} /> }))
@@ -26,7 +25,7 @@ const progressOptions = [
 export default function IssueProperties({ issue, onSave }) {
   const canEdit = useCan('issue.edit')
   const canAssign = useCan('issue.assign')
-  const locked = { disabled: !canEdit, disabledReason: deniedMessage('issue.edit') }
+  const locked = { readOnly: !canEdit }
   const { team, people } = useAssignable(issue.team.key)
   const labels = useLabels()
   const projects = useProjects({ team: issue.team.key })
@@ -115,8 +114,7 @@ export default function IssueProperties({ issue, onSave }) {
             options={assigneeOptions}
             value={issue.assignee?.id ?? noneValue}
             onChange={assigneeId => onSave({ assigneeId: assigneeId || null })}
-            disabled={!canEdit || !canAssign}
-            disabledReason={canEdit ? deniedMessage('issue.assign') : deniedMessage('issue.edit')}
+            readOnly={!canEdit || !canAssign}
             buttonClassName="property-button"
             buttonContent={
               <>

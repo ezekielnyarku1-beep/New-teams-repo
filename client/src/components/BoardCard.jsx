@@ -11,7 +11,6 @@ import PriorityIcon from './PriorityIcon.jsx'
 import StatusPicker from './StatusPicker.jsx'
 import TypeIcon from './TypeIcon.jsx'
 import { priorityLabel, typeLabel } from '../lib/issueOptions.js'
-import { deniedMessage } from '../lib/permissions.js'
 import { useCan } from '../lib/queries.js'
 
 export default function BoardCard({ issue, onMenu, onStatusChange }) {
@@ -73,7 +72,7 @@ export default function BoardCard({ issue, onMenu, onStatusChange }) {
         {issue.title}
       </IssueLink>
       <div className="board-card-bottom">
-        <StatusPicker issue={issue} onChange={status => onStatusChange(issue, status)} disabled={!canEdit} disabledReason={deniedMessage('issue.edit')} />
+        <StatusPicker issue={issue} onChange={status => onStatusChange(issue, status)} readOnly={!canEdit} />
         <IssueMarkers issue={issue} />
         <LabelList labels={issue.labels} />
         {issue.assignee && <Avatar name={issue.assignee.name} />}

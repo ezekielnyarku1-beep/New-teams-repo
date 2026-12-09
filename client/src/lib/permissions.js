@@ -1,8 +1,5 @@
 // Mirrors server/src/permissions.js so the app hides what the server would refuse. Each person has one role; /api/me
 // sends its name and the list of permissions it grants. The server checks every request on its own.
-import { permissionGroups } from './permissionItems.js'
-
-const definitionOf = Object.fromEntries(permissionGroups.flatMap(group => group.permissions).map(permission => [permission.key, permission]))
 
 export const can = (me, permission) => Boolean(me?.permissions?.includes(permission))
 // Can they do everything in this list? Used to offer only roles someone is allowed to give.
@@ -37,10 +34,6 @@ export function homePath(me) {
   return '/settings/personal'
 }
 
-// In the same words the server uses.
-export const deniedMessage = permission => `Your role doesn’t let you ${definitionOf[permission]?.denied ?? 'do this'}.`
-const pageDenied = { work: 'issue.view', ...pagePermission }
-export const pageDeniedMessage = page => deniedMessage(pageDenied[page])
 
 // Owner and Admin are built in and can't be edited; the rest are what admins made of them.
 export const isLockedRole = role => role?.key === 'owner' || role?.key === 'admin'
