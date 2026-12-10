@@ -2,7 +2,9 @@ import { changeTheme } from './themeTransition.js'
 
 export const appearances = ['system', 'light', 'dark']
 
-const storageKey = 'overview-teams-appearance'
+const storageKey = 'crewboard-appearance'
+// Before the rename to Crewboard the theme was saved under this key; it is still read until a new choice is saved.
+const oldStorageKey = 'overview-teams-appearance'
 let selectionVersion = 0
 
 const themeOf = appearance => (appearance === 'system'
@@ -26,7 +28,7 @@ export function changeAppearance(appearance, onApplied, fromElement) {
 
 export function getAppearance() {
   try {
-    const saved = window.localStorage.getItem(storageKey)
+    const saved = window.localStorage.getItem(storageKey) ?? window.localStorage.getItem(oldStorageKey)
     if (appearances.includes(saved)) return saved
   } catch {
     return document.documentElement.dataset.appearance ?? 'system'

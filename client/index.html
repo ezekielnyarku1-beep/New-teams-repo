@@ -6,7 +6,8 @@
       (() => {
         let theme = 'system'
         try {
-          const saved = localStorage.getItem('overview-teams-appearance')
+          // The old key is still read once, so a saved theme survives the rename to Crewboard.
+          const saved = localStorage.getItem('crewboard-appearance') ?? localStorage.getItem('overview-teams-appearance')
           if (['light', 'dark', 'system'].includes(saved)) theme = saved
         } catch {}
         document.documentElement.dataset.appearance = theme
@@ -18,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Overview Teams</title>
+    <title>Crewboard</title>
   </head>
   <body>
     <div id="root"></div>

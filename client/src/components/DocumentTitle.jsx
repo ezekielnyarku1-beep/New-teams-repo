@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-const appName = 'Overview Teams'
+const appName = 'Crewboard'
 
 // Keeps the browser tab title in step with the page heading (the h1), so tabs, history and screen readers say which
 // page this is instead of the app name on every page. Headings that load later, like an issue title, are picked up.

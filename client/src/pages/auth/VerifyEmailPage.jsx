@@ -9,7 +9,7 @@ import { useFormAction } from '../../lib/useFormAction.js'
 
 const cooldownSeconds = 60
 const emptyCode = () => Array(codeLength).fill('')
-const cooldownKey = email => `overview-teams-code-sent-${email.toLowerCase()}`
+const cooldownKey = email => `crewboard-code-sent-${email.toLowerCase()}`
 
 function readSentAt(email, justSent) {
   try {

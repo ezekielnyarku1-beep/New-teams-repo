@@ -45,7 +45,7 @@ export default function LoginPage({ onGoogle }) {
       subtitle="Welcome back. Pick up where your team left off."
       footer={
         <>
-          New to Overview Teams? <Link to="/signup">Create an account</Link>
+          New to Crewboard? <Link to="/signup">Create an account</Link>
         </>
       }
     >

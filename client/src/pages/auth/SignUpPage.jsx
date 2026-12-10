@@ -40,7 +40,7 @@ export default function SignUpPage({ onGoogle }) {
   return (
     <AuthLayout
       title="Create your account"
-      subtitle="Join your team on Overview Teams."
+      subtitle="Join your team on Crewboard."
       footer={
         <>
           Already have an account? <Link to="/login">Log in</Link>

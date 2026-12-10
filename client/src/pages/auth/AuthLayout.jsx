@@ -3,7 +3,7 @@ import './auth.css'
 function Brand() {
   return (
     <div className="hero-brand">
-      <p className="hero-name">Overview Teams</p>
+      <p className="hero-name">Crewboard</p>
     </div>
   )
 }
@@ -11,14 +11,14 @@ function Brand() {
 export default function AuthLayout({ title, subtitle, footer, showCheck = false, children }) {
   return (
     <div className="auth">
-      <aside className="auth-hero" aria-label="About Overview Teams">
+      <aside className="auth-hero" aria-label="About Crewboard">
         <Brand />
         <div className="hero-body">
           <p className="hero-eyebrow">Innovation &amp; Excellence</p>
           <p className="hero-headline">Forward-Thinking Solutions For <em>Tomorrow’s Challenges.</em></p>
         </div>
         <div className="auth-sculpture" aria-hidden="true" />
-        <p className="hero-foot">Overview Teams</p>
+        <p className="hero-foot">Crewboard</p>
       </aside>
 
       <main className="auth-form">

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-const storageKey = name => `overview-teams-sidebar-${name}`
+const storageKey = name => `crewboard-sidebar-${name}`
 
 function readList(name) {
   try {

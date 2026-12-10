@@ -1,4 +1,4 @@
-const storageKey = (kind, locationKey) => `overview-teams-${kind}-${locationKey}`
+const storageKey = (kind, locationKey) => `crewboard-${kind}-${locationKey}`
 
 export function remember(kind, locationKey, value) {
   try {
